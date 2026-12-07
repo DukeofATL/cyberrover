@@ -18,6 +18,7 @@ import { formatOffsetISO, tripAbs, tripInstant } from "../conditions/time";
 import { scheduleFlags, scheduleTone, type DaySchedule, type ScheduleStop } from "../rover/schedule";
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { BREAK_MIN } from "../rover/breaks";
+import { deadlineText } from "../rover/deadlines";
 import { pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
 import { Glyph, RangeBar, SOL, Status, StopIcon, type Tone } from "./parts";
@@ -73,7 +74,12 @@ export function Today(props: {
   const decisions = useMemo(() => {
     const report = live?.decisions ?? decisionDeadlines(input, plan);
     return {
-      deadlines: report.deadlines.filter((d) => d.dayId === dayId && d.atAbs <= day.arriveAbs.likely - 15),
+      deadlines: report.deadlines
+        .filter((d) => d.dayId === dayId && d.atAbs <= day.arriveAbs.likely - 15)
+        .flatMap((d) => {
+          const text = deadlineText(d, input.selections[d.dayId]);
+          return text ? [{ ...d, text }] : [];
+        }),
       late: report.lateArrivals.filter((l) => l.dayId === dayId),
     };
   }, [live, input, plan, dayId, day.arriveAbs.likely]);
@@ -334,10 +340,8 @@ export function Today(props: {
             <div className="flag" key={`${d.letter}-${d.atAbs}`}>
               <Glyph tone="warn" />
               <div>
-                <div className="t">
-                  Last call for {d.letter} ({d.name}): {d.clock}
-                </div>
-                <div className="c">{d.reason}</div>
+                <div className="t">{d.text.title}</div>
+                <div className="c">{d.text.detail}</div>
               </div>
             </div>
           ))}

@@ -36,7 +36,11 @@ export interface DecisionDeadline {
   at: string;
   clock: string;
   reason: string;
+  /** depart: the options split at the start; pass: one option's hotel is on the other's road; split: they part mid-route. */
+  kind?: DeadlineKind;
 }
+
+export type DeadlineKind = "depart" | "pass" | "split";
 
 export interface LateArrival {
   dayId: DayId;
@@ -148,6 +152,7 @@ export function decisionDeadlines(
     const end = nodePoint(picked.chain[picked.chain.length - 1]);
     const day = dayById(plan, dayId);
     let atAbs = day.departAbs;
+    let kind: DeadlineKind = "depart";
     let reason = `${picked.letter} and the other option split at ${nearestName(picked.point, picked.chain)}. Choose before leaving.`;
     if (haversine(picked.point, start) <= 3) {
       atAbs = day.departAbs;
@@ -158,6 +163,7 @@ export function decisionDeadlines(
         selections: { ...input.selections, [dayId]: picked.letter },
       });
       atAbs = dayById(alt, dayId).arriveAbs.likely;
+      kind = "pass";
       const name = nodeById(picked.chain[picked.chain.length - 1]).name;
       reason = `${name} is the last place ${picked.letter === "B" ? "C" : "B"} is still ahead of you. After that the routes have split.`;
     } else {
@@ -165,6 +171,7 @@ export function decisionDeadlines(
       const total = polylineMiles(line) || 1;
       const fraction = Math.min(1, picked.miles / total);
       atAbs = day.departAbs + fraction * driveMinutes(picked.chain, options?.legMinutes, input.route, input.model === "ROVER");
+      kind = "split";
       reason = `B and C share the road until ${nearestName(picked.point, [...chainB, ...chainC])}.`;
     }
     const name = nearestName(picked.point, [...chainB, ...chainC]);
@@ -179,6 +186,7 @@ export function decisionDeadlines(
       at: formatOffsetISO(tripInstant(atAbs)),
       clock: formatClock(atAbs),
       reason,
+      kind,
     });
   }
 

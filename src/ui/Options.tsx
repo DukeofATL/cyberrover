@@ -37,9 +37,12 @@ export function Options(props: { input: PlanInput; plan: TripPlan; onPick: (day:
         <p className="note">
           Share of 300 simulated runs, with drive times drawn from each day's best-to-worst window, where every affected
           day stays under 8.5 hours of driving and Bethany comes in before 7:00 PM. Bars show each affected day's drive
-          against the 8.5-hour line.
+          against the 8.5-hour line. Today's "holds" covers that one day alone, so it can read higher.
         </p>
       </details>
+      <p className="note" style={{ margin: "0 2px" }}>
+        Times here use typical traffic and charging only. Today adds live traffic and Nash's throw, so it can differ by a few minutes.
+      </p>
       {DAYS.map((d) => (
         <section className="panel opt-day" key={d.id} aria-label={d.title}>
           <div className="row">
