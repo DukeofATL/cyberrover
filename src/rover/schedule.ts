@@ -88,7 +88,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   const day = dayById(plan, dayId);
   const chain = chainsForPlan(input)[dayId];
   const route = input.route ?? "I95";
-  const legs = chain.slice(0, -1).map((from, i) => legBetween(from, chain[i + 1], route));
+  const legs = chain.slice(0, -1).map((from, i) => legBetween(from, chain[i + 1], route, input.model === "ROVER"));
 
   // Route outline with mile marks scaled to the routed miles of each leg.
   const line: LatLon[] = [nodePoint(chain[0])];
@@ -340,4 +340,26 @@ export function plannedAbsAtMile(schedule: DaySchedule, mile: number): number {
     }
   }
   return stops[stops.length - 1].arriveAbs;
+}
+
+/**
+ * The engine flags a dark dog field from its midday estimate. When the schedule found a
+ * daylight stop for the throw (home before leaving, a morning at the hotel), that flag is
+ * handled, so it becomes a note.
+ */
+export function scheduleFlags(schedule: DaySchedule): { flags: DayPlan["flags"]; fieldMoved: ScheduleStop | null } {
+  const day = schedule.day;
+  const fieldStop = schedule.stops.find((stop) => stop.field) ?? null;
+  const clock = (abs: number) => ((abs % 1440) + 1440) % 1440;
+  const light =
+    fieldStop != null && clock(fieldStop.arriveAbs) >= day.sunrise && clock(fieldStop.arriveAbs) + FIELD_MIN <= day.sunset;
+  if (!light) return { flags: day.flags, fieldMoved: null };
+  return { flags: day.flags.filter((flag) => flag.ruleId !== "DAYLIGHT_FIELDS"), fieldMoved: fieldStop };
+}
+
+export function scheduleTone(schedule: DaySchedule): "ok" | "warn" | "fail" {
+  const { flags } = scheduleFlags(schedule);
+  if (flags.some((flag) => flag.severity === "fail")) return "fail";
+  if (flags.some((flag) => flag.severity === "warn")) return "warn";
+  return "ok";
 }

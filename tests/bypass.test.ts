@@ -70,3 +70,15 @@ describe("bypass versus I-95 with live traffic", () => {
     expect(fri?.bypassSavesMinutes).toBeCloseTo(45, 5);
   });
 });
+
+describe("verified hotel addresses", () => {
+  it("drives the re-routed legs in the ROVER model and the sheet's legs in the workbook", () => {
+    const rover = legBetween("FLORENCE", "THU_A", "I95", true);
+    const sheet = legBetween("FLORENCE", "THU_A", "I95", false);
+    expect(rover.fixed).toBe(true);
+    expect(sheet.fixed).toBeUndefined();
+    expect(rover.miles).not.toBeCloseTo(sheet.miles, 1);
+    const plan = planTrip({ ...APP_DEFAULTS, selections: { ...APP_DEFAULTS.selections, THU: "A" } });
+    expect(dayById(plan, "THU").toName).toMatch(/Wilson I-95/);
+  });
+});

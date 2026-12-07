@@ -15,8 +15,8 @@ import type { LatLon } from "./types";
 const CHOICE_DAYS: ChoiceDayId[] = ["WED", "THU", "MON", "TUE"];
 
 /** The leg the engine actually drives on this route (the bypass version when there is one). */
-function routedLeg(id: string, route: RouteId | undefined) {
-  return legRecord(id, route ?? "I95");
+function routedLeg(id: string, input: PlanInput) {
+  return legRecord(id, input.route ?? "I95", input.model === "ROVER");
 }
 
 /** Live minutes on both NYC routes for one leg, from the same traffic call. */
@@ -64,7 +64,7 @@ function schedule(input: PlanInput, plan: TripPlan): ScheduledLeg[] {
     let cursor = day.departAbs;
     for (let i = 0; i < chain.length - 1; i += 1) {
       const id = legId(chain[i], chain[i + 1]);
-      const record = routedLeg(id, input.route);
+      const record = routedLeg(id, input);
       const planned = record ? legRange(record).likely : 0;
       out.push({ id, fromId: chain[i], toId: chain[i + 1], departAbs: cursor, plannedMinutes: planned });
       cursor += planned;
@@ -84,7 +84,7 @@ function choiceSchedule(input: PlanInput, plan: TripPlan, selected: ScheduledLeg
       let cursor = day.departAbs;
       for (let i = 0; i < chain.length - 1; i += 1) {
         const id = legId(chain[i], chain[i + 1]);
-        const record = routedLeg(id, input.route);
+        const record = routedLeg(id, input);
         const planned = record ? legRange(record).likely : 0;
         if (!known.has(id)) {
           known.add(id);
@@ -154,7 +154,7 @@ export async function buildLivePlan(
       points,
       departAt: formatOffsetISO(tripInstant(leg.departAbs)),
       durationMinutes: duration,
-      miles: routedLeg(leg.id, input.route)?.miles,
+      miles: routedLeg(leg.id, input)?.miles,
     };
   });
 

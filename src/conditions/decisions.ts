@@ -89,7 +89,7 @@ function nearestName(point: LatLon, chain: string[]): string {
   return best.name;
 }
 
-function driveMinutes(chain: string[], legMinutes?: Record<string, number>, route?: RouteId): number {
+function driveMinutes(chain: string[], legMinutes?: Record<string, number>, route?: RouteId, fixes = false): number {
   let total = 0;
   for (let i = 0; i < chain.length - 1; i += 1) {
     const id = `${chain[i]}>${chain[i + 1]}`;
@@ -98,7 +98,7 @@ function driveMinutes(chain: string[], legMinutes?: Record<string, number>, rout
       total += override;
       continue;
     }
-    const record = legRecord(id, route);
+    const record = legRecord(id, route, fixes);
     total += record ? legRange(record).likely : 0;
   }
   return total;
@@ -149,7 +149,7 @@ export function decisionDeadlines(
       const line = picked.letter === "B" ? lineB : lineC;
       const total = polylineMiles(line) || 1;
       const fraction = Math.min(1, picked.miles / total);
-      atAbs = day.departAbs + fraction * driveMinutes(picked.chain, options?.legMinutes, input.route);
+      atAbs = day.departAbs + fraction * driveMinutes(picked.chain, options?.legMinutes, input.route, input.model === "ROVER");
       reason = `B and C share the road until ${nearestName(picked.point, [...chainB, ...chainC])}.`;
     }
     const name = nearestName(picked.point, [...chainB, ...chainC]);

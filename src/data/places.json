@@ -238,25 +238,27 @@
     "THU_A": {
       "field": [
         {
+          "name": "Belle Meade Park",
+          "address": "2504 Airport Blvd NW, Wilson, NC 27896",
+          "lat": 35.7497,
+          "lon": -77.9617,
+          "miles": 3.7,
+          "minutes": 7,
+          "verified": true,
+          "source": "https://www.wilsonnc.org/residents/all-departments/parks-recreation/parks-shelters",
+          "note": "City park, open lawn not confirmed. Point from the US Census geocoder."
+        },
+        {
           "name": "Westwood Park",
           "address": "2216 Woodcroft Dr W, Wilson, NC",
           "lat": 35.7286,
           "lon": -77.9465,
-          "miles": 1.2,
-          "minutes": 4,
+          "miles": 5.5,
+          "minutes": 10,
           "hours": "7 AM to 9 PM",
           "verified": true,
-          "source": "https://www.wilsonnc.org/residents/all-departments/parks-recreation/parks-shelters"
-        },
-        {
-          "name": "J. Burt Gillette Athletic Complex",
-          "address": "3238 Corbett Ave NE, Wilson, NC 27893",
-          "lat": 35.7536,
-          "lon": -77.9042,
-          "miles": 4,
-          "minutes": 9,
-          "verified": true,
-          "source": "https://wilsonnc.org/visitors/things-to-do/gillette-complex"
+          "source": "https://www.wilsonnc.org/residents/all-departments/parks-recreation/parks-shelters",
+          "note": "Open space confirmed by reviews."
         }
       ]
     },
@@ -671,8 +673,9 @@
           "miles": 1.3,
           "minutes": 5,
           "hours": "Google: 24 hours",
-          "note": "Soccer field grass reported tall and bumpy.",
-          "verified": false
+          "note": "City-listed active park with fields. Reviews say the grass runs tall and bumpy.",
+          "verified": true,
+          "source": "https://newarkde.gov/DocumentCenter/View/16681/10-CDP-Ch-8-Parks-and-Rec20-Adopted"
         },
         {
           "name": "Glasgow Regional Park",
@@ -734,7 +737,7 @@
           "miles": 3,
           "minutes": 7,
           "hours": "Opens 5:30 AM",
-          "note": "Nothing closer. It may sit before the charger heading south: route not checked.",
+          "note": "Sits near where I-95 crosses N Roberts Ave, about 3 mi before the charger heading south (estimated, not routed). Grab it on the way in.",
           "verified": true
         },
         {

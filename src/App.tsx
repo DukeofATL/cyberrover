@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { DAY_ORDER, dayTone, planTrip, tripOdds, withChoice, type DayId } from "./engine";
+import { DAY_ORDER, planTrip, tripOdds, withChoice, type DayId } from "./engine";
 import { useLivePlan } from "./conditions/hooks";
 import { tripAbs } from "./conditions/time";
 import { useTripState } from "./state/useTripState";
-import { daySchedule, type DaySchedule } from "./rover/schedule";
+import { daySchedule, scheduleTone, type DaySchedule } from "./rover/schedule";
 import { activeDay, readTrack } from "./rover/tracking";
 import { requestPersist } from "./rover/log";
 import { Glyph, Patch, SOL, TabIcon } from "./ui/parts";
@@ -87,7 +87,7 @@ export default function App() {
               <div className="n">{SOL[id].replace("SOL ", "S")}</div>
               <div className="d">{day.shortLabel}</div>
               <div className="g">
-                <Glyph tone={dayTone(day)} size={10} />
+                <Glyph tone={scheduleTone(schedules[id])} size={10} />
               </div>
             </button>
           );

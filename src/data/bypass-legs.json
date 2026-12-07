@@ -1,5 +1,5 @@
 {
-  "source": "OSRM public demo router (car profile), Dec 6 2026, via point 41.0705,-73.8950 on the Mario Cuomo Bridge. Free-flow times: no traffic.",
+  "source": "OSRM public demo router (car profile), Dec 6 2026, via point 41.0705,-73.8950 on the Mario Cuomo Bridge. Free-flow times: no traffic. THU_A legs re-routed from the Lamm Rd Hampton.",
   "via": {
     "name": "Mario Cuomo (Tappan Zee) Bridge",
     "lat": 41.0705,
@@ -11,8 +11,8 @@
       "from": "THU_A",
       "to": "DEST",
       "variant": "BYPASS",
-      "miles": 568.4,
-      "base_minutes": 690.6,
+      "miles": 565.6,
+      "base_minutes": 685.7,
       "i95_miles": 557.6,
       "i95_base_minutes": 674.7,
       "planned_stops_detail": {
@@ -122,8 +122,8 @@
       "from": "DEST",
       "to": "THU_A",
       "variant": "BYPASS",
-      "miles": 576.6,
-      "base_minutes": 702.3,
+      "miles": 573.4,
+      "base_minutes": 696.5,
       "i95_miles": 560.3,
       "i95_base_minutes": 678.1,
       "planned_stops_detail": {

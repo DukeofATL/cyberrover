@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import {
   LIMIT_HOURS,
-  dayTone,
   formatClock,
   formatHours,
   formatPercent,
@@ -14,7 +13,7 @@ import { useStopWeather } from "../conditions/hooks";
 import type { LivePlanResult } from "../conditions/live";
 import { decisionDeadlines } from "../conditions/decisions";
 import { formatOffsetISO, tripInstant } from "../conditions/time";
-import type { DaySchedule, ScheduleStop } from "../rover/schedule";
+import { scheduleFlags, scheduleTone, type DaySchedule, type ScheduleStop } from "../rover/schedule";
 import { maybeNode } from "../conditions/graph";
 import { placesFor, type Place } from "../rover/places";
 import { gapWords, type TrackReading } from "../rover/tracking";
@@ -41,7 +40,8 @@ export function Today(props: {
   const { plan, baseline, input, dayId, schedule, odds, live, gps, reading } = props;
   const day = plan.days.find((d) => d.id === dayId)!;
   const base = baseline.days.find((d) => d.id === dayId)!;
-  const tone = dayTone(day);
+  const tone = scheduleTone(schedule);
+  const { flags: dayFlags, fieldMoved } = scheduleFlags(schedule);
   const dayOdds = odds.days[dayId];
 
   const deadlines = useMemo(() => {
@@ -287,8 +287,14 @@ export function Today(props: {
 
       <section className="panel" aria-label="Flags">
         <span className="label">Flags</span>
-        {day.flags.length === 0 && <p className="empty">Nothing flagged on {day.weekday}.</p>}
-        {day.flags.map((flag) => (
+        {dayFlags.length === 0 && <p className="empty">Nothing flagged on {day.weekday}.</p>}
+        {fieldMoved && day.flags.some((flag) => flag.ruleId === "DAYLIGHT_FIELDS") && (
+          <p className="note">
+            The midday field would fall after dark, so Nash's throw moves to {fieldMoved.name.replace(/ \(.*\)$/, "")} at{" "}
+            {formatClock(fieldMoved.arriveAbs)} while it's light.
+          </p>
+        )}
+        {dayFlags.map((flag) => (
           <div className="flag" key={flag.id}>
             <Glyph tone={flag.severity === "fail" ? "fail" : flag.severity === "warn" ? "warn" : "ok"} />
             <div>

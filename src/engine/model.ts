@@ -1,6 +1,7 @@
 import graphJson from "../data/trip-graph.json";
 import daylightJson from "../data/daylight.json";
 import bypassJson from "../data/bypass-legs.json";
+import fixesJson from "../data/leg-fixes.json";
 
 export type Letter = "A" | "B" | "C";
 export type DayId = "WED" | "THU" | "FRI" | "MON" | "TUE" | "WEDR";
@@ -128,6 +129,8 @@ export interface GraphLeg {
   planned_stops_detail: { base: GraphStop[]; cold: GraphStop[] };
   /** Set on legs that replace an I-95 leg, such as the Tappan Zee bypass. */
   variant?: "BYPASS";
+  /** Re-routed to a hotel's verified address (ROVER model only). */
+  fixed?: boolean;
 }
 
 interface GraphNode {
@@ -206,6 +209,7 @@ interface BypassFile {
 }
 const bypass = bypassJson as BypassFile;
 const bypassLegs = new Map(bypass.legs.map((leg) => [leg.id, leg]));
+const fixedLegs = new Map((fixesJson as { legs: GraphLeg[] }).legs.map((leg) => [leg.id, leg]));
 
 /** The point every bypass leg passes through, for live routing and map links. */
 export const BYPASS_VIA = bypass.via;
@@ -223,10 +227,18 @@ export function choiceNode(day: ChoiceDayId, letter: Letter): string {
   return NODE[day][letter];
 }
 
-export function legBetween(from: string, to: string, route: RouteId = "I95"): GraphLeg {
+/**
+ * The leg the plan drives. BYPASS swaps in the Tappan Zee version; `fixes` (the ROVER model)
+ * swaps in legs re-routed to verified hotel addresses. Neither applies to the workbook.
+ */
+export function legBetween(from: string, to: string, route: RouteId = "I95", fixes = false): GraphLeg {
   if (route === "BYPASS") {
     const alt = bypassLegs.get(`${from}>${to}`);
     if (alt) return alt;
+  }
+  if (fixes) {
+    const fixed = fixedLegs.get(`${from}>${to}`);
+    if (fixed) return fixed;
   }
   const leg = legs.get(`${from}>${to}`);
   if (!leg) throw new Error(`No leg ${from}>${to}`);

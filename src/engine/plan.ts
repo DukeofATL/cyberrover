@@ -231,6 +231,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const tueNode = choiceNode("TUE", input.selections.TUE);
 
   const rover = input.model === "ROVER";
+  const leg = (from: string, to: string, route: "I95" | "BYPASS" = "I95") => legBetween(from, to, route, rover);
   const tuned = (leg: GraphLeg, leg2?: GraphLeg) =>
     leg2
       ? {
@@ -244,7 +245,7 @@ function buildMath(input: PlanInput): BuiltDays {
 
   const wedReq = scheduledAbs("WED", input.departures, input.scenario);
   const wedSun = sunFor("ORIGIN", wedNode);
-  const wedLeg = legBetween("ORIGIN", wedNode);
+  const wedLeg = leg("ORIGIN", wedNode);
   const wed = runDay({
     id: "WED",
     leg1: wedLeg,
@@ -260,8 +261,8 @@ function buildMath(input: PlanInput): BuiltDays {
   const thuReq = scheduledAbs("THU", input.departures, input.scenario);
   const thuDepart = Math.max(thuReq, wed.arriveAbs + MIN_REST_MIN);
   const thuSun = sunFor(wedNode, thuNode, "FLORENCE");
-  const thuLeg1 = legBetween(wedNode, "FLORENCE");
-  const thuLeg2 = legBetween("FLORENCE", thuNode);
+  const thuLeg1 = leg(wedNode, "FLORENCE");
+  const thuLeg2 = leg("FLORENCE", thuNode);
   const thu = runDay({
     id: "THU",
     leg1: thuLeg1,
@@ -279,7 +280,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const friReq = scheduledAbs("FRI", input.departures, input.scenario);
   const friSun = sunFor(thuNode, "DEST");
   const route = input.route ?? "I95";
-  const friLeg = legBetween(thuNode, "DEST", route);
+  const friLeg = leg(thuNode, "DEST", route);
   const fri = runDay({
     id: "FRI",
     leg1: friLeg,
@@ -294,7 +295,7 @@ function buildMath(input: PlanInput): BuiltDays {
 
   const monReq = scheduledAbs("MON", input.departures, input.scenario);
   const monSun = sunFor("DEST", monNode);
-  const monLeg = legBetween("DEST", monNode, route);
+  const monLeg = leg("DEST", monNode, route);
   const mon = runDay({
     id: "MON",
     leg1: monLeg,
@@ -309,7 +310,7 @@ function buildMath(input: PlanInput): BuiltDays {
 
   const tueReq = scheduledAbs("TUE", input.departures, input.scenario);
   const tueSun = sunFor(monNode, tueNode);
-  const tueLeg = legBetween(monNode, tueNode);
+  const tueLeg = leg(monNode, tueNode);
   const tue = runDay({
     id: "TUE",
     leg1: tueLeg,
@@ -324,7 +325,7 @@ function buildMath(input: PlanInput): BuiltDays {
 
   const homeReq = scheduledAbs("WEDR", input.departures, input.scenario);
   const homeSun = sunFor(tueNode, "ORIGIN");
-  const homeLeg = legBetween(tueNode, "ORIGIN");
+  const homeLeg = leg(tueNode, "ORIGIN");
   const home = runDay({
     id: "WEDR",
     leg1: homeLeg,
@@ -350,7 +351,7 @@ function buildMath(input: PlanInput): BuiltDays {
     const dest = choiceNode("TUE", letter);
     const check = runDay({
       id: "TUE",
-      leg1: legBetween(returnFrom, dest),
+      leg1: leg(returnFrom, dest),
       startSoc: input.morningSoc,
       scenario: "BASE",
       workMinutes: input.florenceMinutes,

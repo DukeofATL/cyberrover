@@ -57,10 +57,10 @@ export function nodePoint(id: string): LatLon {
 }
 
 /** The leg record, swapped for its Tappan Zee version when the route is BYPASS. */
-export function legRecord(id: string, route: RouteId = "I95"): GraphLegRecord | undefined {
+export function legRecord(id: string, route: RouteId = "I95", fixes = false): GraphLegRecord | undefined {
   const record = legs.get(id);
-  if (!record || route === "I95") return record;
-  return legBetween(record.from, record.to, route) as GraphLegRecord;
+  if (!record || (route === "I95" && !fixes)) return record;
+  return legBetween(record.from, record.to, route, fixes) as GraphLegRecord;
 }
 
 export function chargerNodes(): GraphNode[] {
