@@ -200,6 +200,15 @@ export async function buildLivePlan(
       bypassSavesMinutes: bypassMinutes != null && i95Minutes != null ? i95Minutes - bypassMinutes : null,
     };
   });
+  // In a dead zone nothing comes back. Fail so the cache keeps the last real snapshot,
+  // unless typed Tesla minutes give this result something real to show.
+  const anyTraffic = (traffic?.legs ?? []).some((leg) => Number.isFinite(leg.liveMinutes) && leg.liveMinutes > 0);
+  const anyWeather = (corridor?.samples ?? []).some((sample) => sample.tempF != null);
+  // A 4xx means a server answered (bad key, wrong referer); that is worth showing, not hiding.
+  const serverAnswered = (traffic?.errors ?? []).some((error) => /HTTP 4\d\d|referer/i.test(error.message));
+  if (!anyTraffic && !anyWeather && !serverAnswered && Object.keys(manualEta).length === 0) {
+    throw new Error("No live data reached the phone");
+  }
   return {
     plan,
     routeCompare,

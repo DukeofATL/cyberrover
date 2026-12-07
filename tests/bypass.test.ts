@@ -41,7 +41,8 @@ describe("Tappan Zee bypass", () => {
       urls.push(url);
       return new Response("{}", { status: 503 });
     };
-    await buildLivePlan(APP_DEFAULTS, {}, { fetcher, tomtomKey: "test" });
+    // Every source fails here, so the build rejects and the cache keeps its last snapshot.
+    await expect(buildLivePlan(APP_DEFAULTS, {}, { fetcher, tomtomKey: "test" })).rejects.toThrow(/No live data/);
     const bridge = `${BYPASS_VIA.lat},${BYPASS_VIA.lon}`;
     const routed = urls.filter((url) => url.includes("calculateRoute"));
     const crossing = routed.filter((url) => url.includes(bridge));

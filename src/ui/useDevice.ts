@@ -75,6 +75,7 @@ export function useGps(): GpsState & { start: () => void; stop: () => void } {
 
 interface WakeLockSentinelLike {
   release: () => Promise<void>;
+  addEventListener?: (type: "release", listener: () => void) => void;
 }
 
 /** Keeps the screen on while wanted. Chrome drops the lock when the app is hidden, so it is re-requested on return. */
@@ -89,7 +90,15 @@ export function useWakeLock(wanted: boolean): boolean {
       try {
         if (!nav.wakeLock || document.visibilityState !== "visible") return;
         sentinel = await nav.wakeLock.request("screen");
-        if (!cancelled) setHeld(true);
+        // Chrome can drop the lock on its own (battery saver, tab switch); show that honestly.
+        sentinel.addEventListener?.("release", () => {
+          if (!cancelled) setHeld(false);
+        });
+        if (cancelled) {
+          void sentinel.release().catch(() => undefined);
+          return;
+        }
+        setHeld(true);
       } catch {
         setHeld(false);
       }

@@ -56,3 +56,20 @@ describe("live plan", () => {
     expect(live.traffic?.errors[0].message).toMatch(/referer/i);
   });
 });
+
+describe("dead zone", () => {
+  it("rejects when nothing answers so the last snapshot survives", async () => {
+    const fetcher: Fetcher = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    await expect(buildLivePlan(input(), {}, { fetcher })).rejects.toThrow(/No live data/);
+  });
+
+  it("keeps typed Tesla minutes even with no signal", async () => {
+    const fetcher: Fetcher = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    const live = await buildLivePlan(input(), { "ORIGIN>WED_A": 200 }, { fetcher });
+    expect(live.plan.days[0].driveMinutes.likely).toBeCloseTo(200, 4);
+  });
+});

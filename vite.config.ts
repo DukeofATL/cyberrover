@@ -10,8 +10,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
-      includeAssets: ["favicon.svg", "icons/icon-192.png", "icons/icon-512.png"],
+      // Prompt, so a new build never swaps under Kat mid-drive; the app shows a tap-to-reload banner.
+      registerType: "prompt",
       manifest: {
         name: "CyberRover",
         short_name: "Rover",
@@ -27,12 +27,14 @@ export default defineConfig({
         icons: [
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
         navigateFallback: "index.html",
+        // The app is English only; skip the other font subsets.
+        globIgnores: ["**/*{cyrillic,greek,vietnamese}*"],
       },
     }),
   ],

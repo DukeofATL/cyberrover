@@ -187,7 +187,14 @@ export function useLivePlan(input: PlanInput | null): LivePlanState {
   }, []);
   const manualKey = JSON.stringify(manualEta);
   const inputKey = input ? JSON.stringify(input) : null;
-  const key = inputKey ? `live:${inputKey}:${manualKey}` : null;
+  const rawKey = inputKey ? `live:${inputKey}:${manualKey}` : null;
+  // Settle for two seconds before fetching, so dragging a slider or typing minutes doesn't fire a burst of requests.
+  const [key, setKey] = useState(rawKey);
+  useEffect(() => {
+    if (rawKey === key) return;
+    const id = setTimeout(() => setKey(rawKey), 2000);
+    return () => clearTimeout(id);
+  }, [rawKey, key]);
   const state = useConditionsResource(key, () => buildLivePlan(input as PlanInput, manualEta));
   return { ...state, manualEta, setManualEta: update };
 }

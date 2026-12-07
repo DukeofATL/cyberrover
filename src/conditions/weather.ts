@@ -422,6 +422,8 @@ export async function forecastStops(
     }
     forecasts.push(decorateStop(stop, result.weather, baby));
   }
+  // Nothing reached the phone: fail so the cache keeps the last good forecast.
+  if (stops.length > 0 && forecasts.length === 0) throw new Error("No forecast reached the phone");
   return { stops: forecasts, limitations };
 }
 

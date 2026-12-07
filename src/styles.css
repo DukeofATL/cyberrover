@@ -98,6 +98,7 @@ button {
   padding: 6px var(--pad) 10px;
 }
 .wordmark {
+  margin: 0;
   font-family: var(--font-mono);
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -360,6 +361,11 @@ button {
 .btn.solid {
   background: var(--mars);
   color: #160c08;
+}
+/* Night mars is dimmed for the cab; the filled button lifts one step so its label keeps 4.5:1. */
+:root[data-night="on"] .btn.solid {
+  background: #b86a45;
+  border-color: #b86a45;
 }
 .btn.ghost {
   border-color: var(--line);
@@ -1140,4 +1146,41 @@ input[type="number"] {
   .btn {
     transition: none;
   }
+}
+
+.sheet:focus {
+  outline: none;
+}
+.crash {
+  padding: 32px 20px;
+  max-width: 560px;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+}
+.update-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--mars);
+  border-radius: 10px;
+  background: var(--bg-2);
+  font-size: 14px;
+}
+.update-banner .spacer {
+  flex: 1;
+}
+.crash .muted {
+  color: var(--text-2);
+}
+.crash .small {
+  font-size: 12px;
+  color: var(--text-3);
+  font-family: var(--font-mono);
 }

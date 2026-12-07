@@ -5,9 +5,13 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "./styles.css";
 import App from "./App";
+import { CrashGuard, UpdateBanner } from "./Shell";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <CrashGuard>
+      <App />
+    </CrashGuard>
+    <UpdateBanner />
   </StrictMode>,
 );

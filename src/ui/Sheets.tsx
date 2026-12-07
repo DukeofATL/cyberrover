@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { APP_DEFAULTS, DAY_ORDER, formatClock, type DayId, type PlanInput } from "../engine";
 import { parseClock } from "../engine/model";
 import type { DaySchedule } from "../rover/schedule";
@@ -8,16 +8,47 @@ import { cleanName } from "./Today";
 import { Glyph, SOL, type Tone } from "./parts";
 import { useWakeLock, type GpsState } from "./useDevice";
 
+const FOCUSABLE = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
 export function Sheet(props: { title: string; onClose: () => void; children: React.ReactNode }) {
   const { onClose } = props;
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Move focus into the sheet, keep Tab inside it, and hand focus back on close.
+    const opener = document.activeElement as HTMLElement | null;
+    box.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return onClose();
+      if (e.key !== "Tab" || !box.current) return;
+      const items = Array.from(box.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.hasAttribute("disabled"));
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === box.current)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
   }, [onClose]);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label={props.title} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={box}
+        tabIndex={-1}
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={props.title}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="row">
           <h2>{props.title}</h2>
           <button className="icon-btn" onClick={onClose}>
@@ -32,9 +63,18 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
 
 const CHECK_KEY = "cyberrover-preflight-v1";
 
+function readAll(): Record<string, boolean[]> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(CHECK_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, boolean[]>) : {};
+  } catch {
+    return {};
+  }
+}
+
 function readChecks(dayId: DayId, count: number): boolean[] {
   try {
-    const all = JSON.parse(localStorage.getItem(CHECK_KEY) ?? "{}") as Record<string, boolean[]>;
+    const all = readAll();
     const saved = all[dayId];
     if (Array.isArray(saved) && saved.length === count) return saved.map(Boolean);
   } catch {
@@ -45,7 +85,7 @@ function readChecks(dayId: DayId, count: number): boolean[] {
 
 function writeChecks(dayId: DayId, checks: boolean[]): void {
   try {
-    const all = JSON.parse(localStorage.getItem(CHECK_KEY) ?? "{}") as Record<string, boolean[]>;
+    const all = readAll();
     all[dayId] = checks;
     localStorage.setItem(CHECK_KEY, JSON.stringify(all));
   } catch {
@@ -68,7 +108,7 @@ export function Checklist(props: { schedule: DaySchedule; onClose: () => void })
   return (
     <Sheet title={`${SOL[schedule.dayId]} pre-flight`} onClose={props.onClose}>
       {schedule.checklist.map((item, i) => (
-        <button key={item} className={`check ${done[i] ? "done" : ""}`} onClick={() => toggle(i)}>
+        <button key={item} className={`check ${done[i] ? "done" : ""}`} aria-pressed={done[i]} onClick={() => toggle(i)}>
           <span className="box">{done[i] ? "✓" : ""}</span>
           <span>{item}</span>
         </button>

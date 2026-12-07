@@ -80,12 +80,12 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <Patch />
-        <span className="wordmark">CYBERROVER</span>
+        <h1 className="wordmark">CYBERROVER</h1>
         <span className="spacer" />
         <button className={`icon-btn ${night ? "on" : ""}`} onClick={() => setNight((n) => !n)} aria-pressed={night}>
           NIGHT
         </button>
-        <button className="icon-btn" onClick={() => setSheet("settings")} aria-label="Settings">
+        <button className="icon-btn" onClick={() => setSheet("settings")} aria-label="SET, settings">
           SET
         </button>
       </header>
