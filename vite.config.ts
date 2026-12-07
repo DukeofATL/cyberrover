@@ -2,11 +2,25 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { execSync } from "node:child_process";
 
 const BASE = "./";
 
+// Shown in settings so anyone can tell which build a phone is running.
+function buildStamp(): string {
+  let sha = "dev";
+  try {
+    sha = execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    /* not a git checkout */
+  }
+  const day = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+  return `${sha} · ${day}`;
+}
+
 export default defineConfig({
   base: BASE,
+  define: { __BUILD__: JSON.stringify(buildStamp()) },
   plugins: [
     react(),
     VitePWA({
@@ -36,6 +50,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
         navigateFallback: "index.html",
+        // Let the service worker files themselves load from the network, never as the app page.
+        navigateFallbackDenylist: [/sw\.js$/, /workbox-[^/]*\.js$/],
         // The app is English only; skip the other font subsets.
         globIgnores: ["**/*{cyrillic,greek,vietnamese,latin-ext}*"],
       },

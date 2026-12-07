@@ -253,6 +253,7 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
           RESET TO DEFAULTS
         </button>
       </div>
+      <p className="note build-stamp">Build {typeof __BUILD__ === "string" ? __BUILD__ : "dev"}</p>
     </Sheet>
   );
 }

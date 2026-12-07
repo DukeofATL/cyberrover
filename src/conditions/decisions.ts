@@ -65,16 +65,24 @@ function chainLine(chain: string[], polylines?: Record<string, LatLon[]>): LatLo
   return points;
 }
 
-function lastNear(path: LatLon[], other: LatLon[], threshold: number): { point: LatLon; miles: number } {
+/** Thin a dense road line to about one point every quarter mile; the corners that matter at a one-mile threshold survive. */
+export function thinLine(line: LatLon[], everyMiles = 0.25): LatLon[] {
+  if (line.length <= 400) return line;
+  return samplePolyline(line, everyMiles).map((point) => ({ lat: point.lat, lon: point.lon }));
+}
+
+export function lastNear(path: LatLon[], other: LatLon[], threshold: number): { point: LatLon; miles: number } {
   const samples = samplePolyline(path, 1);
+  const against = thinLine(other);
   let best = { point: path[0], miles: 0 };
-  let left = false;
   for (const sample of samples) {
-    const distance = distanceToPolyline(sample, other);
+    const distance = distanceToPolyline(sample, against);
     if (distance <= threshold) {
-      if (!left) best = { point: { lat: sample.lat, lon: sample.lon }, miles: sample.miles };
+      best = { point: { lat: sample.lat, lon: sample.lon }, miles: sample.miles };
     } else if (sample.miles > best.miles + 0.25) {
-      left = true;
+      // The routes have split; nothing later can move the last shared point, so stop here.
+      // Full road geometry runs to thousands of points, and scanning the rest froze the page.
+      break;
     }
   }
   return best;

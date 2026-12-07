@@ -68,8 +68,9 @@ export function pertDraw(range: TimeRange, rand: () => number): number {
   const { best, likely, worst } = range;
   const span = worst - best;
   if (!(span > 1e-9)) return likely;
-  const alpha = 1 + (4 * (likely - best)) / span;
-  const beta = 1 + (4 * (worst - likely)) / span;
+  // Clamp to at least 1: a likely value outside best..worst would otherwise give a shape the gamma draw can't sample, and it would loop forever.
+  const alpha = Math.max(1, 1 + (4 * (likely - best)) / span);
+  const beta = Math.max(1, 1 + (4 * (worst - likely)) / span);
   const x = gamma(alpha, rand);
   const y = gamma(beta, rand);
   return best + (x / (x + y)) * span;

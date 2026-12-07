@@ -5,3 +5,5 @@
 interface ImportMetaEnv {
   readonly VITE_TOMTOM_KEY?: string;
 }
+
+declare const __BUILD__: string;

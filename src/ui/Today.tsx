@@ -17,7 +17,7 @@ import { chainsForPlan, legId, maybeNode } from "../conditions/graph";
 import { formatOffsetISO, tripAbs, tripInstant } from "../conditions/time";
 import { scheduleFlags, scheduleTone, type DaySchedule, type ScheduleStop } from "../rover/schedule";
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
-import { placesFor, type Place } from "../rover/places";
+import { pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
 import { Glyph, RangeBar, SOL, Status, StopIcon, type Tone } from "./parts";
 import type { GpsState } from "./useDevice";
@@ -338,12 +338,25 @@ export function Today(props: {
               </div>
             </div>
           ))}
-          {decisions.late.map((l) => (
-            <div className="flag" key={l.place}>
-              <Glyph tone="warn" />
-              <div className="c">{l.message}</div>
-            </div>
-          ))}
+          {decisions.late.map((l) => {
+            const hotel = maybeNode(last.nodeId);
+            const phone = hotel?.type === "hotel" ? hotel.phone : undefined;
+            return (
+              <div className="flag" key={l.place}>
+                <Glyph tone="warn" />
+                <div className="c">
+                  {l.message}
+                  {phone && (
+                    <span className="spot-actions">
+                      <a className="mini" href={`tel:+1${phone.replace(/\D/g, "")}`} aria-label={`Call ${hotel?.name}, ${phone}`}>
+                        CALL
+                      </a>
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
           {compare && compare.bypassSavesMinutes != null && (
             <p className="sub">
               <span className={`chip ${compare.bypassSavesMinutes >= 0 ? "go" : "warn"}`}>
@@ -468,6 +481,19 @@ function placeLine(place: Place): string {
   return bits.join(" · ");
 }
 
+const STATE_NOTE: Record<OpenState, string> = {
+  open: "",
+  unknown: "",
+  closing: " · closes soon after you get there",
+  closed: " · closed by the time you get there",
+};
+
+function pickLine(choice: { pick: Place; state: OpenState; skipped: Place | null; backup: Place | null }): string {
+  const lead = choice.skipped ? `${choice.skipped.name} is closed by then, so: ` : "";
+  const tail = choice.backup ? ` (backup: ${choice.backup.name})` : "";
+  return lead + placeLine(choice.pick) + STATE_NOTE[choice.state] + tail;
+}
+
 function SpotActions({ spot }: { spot: Spot }) {
   return (
     <span className="spot-actions">
@@ -507,15 +533,18 @@ function StopKit({ stop }: { stop: ScheduleStop }) {
       spot: stop.point ? { name: `Tesla Supercharger ${stop.name}`, lat: stop.point.lat, lon: stop.point.lon, address: node?.address } : undefined,
     });
   }
-  const food = stop.kind === "depart" ? undefined : places.food?.[0];
+  // Check hours against when the truck is actually there, so a place that shuts before arrival hands over to its backup.
+  const arriveClock = stop.arriveAbs;
+  const leaveClock = Math.max(stop.departAbs, stop.arriveAbs);
+  const food = stop.kind === "depart" ? null : pickOpen(places.food, arriveClock, leaveClock);
   if (food) {
     const lead = stop.food ? "Planned food run: " : "";
-    rows.push({ k: "FOOD", v: lead + placeLine(food) + (places.food?.[1] ? ` (backup: ${places.food[1].name})` : ""), spot: food });
+    rows.push({ k: "FOOD", v: lead + pickLine(food), spot: food.pick, muted: food.state === "closed" });
   } else if (stop.food) {
     rows.push({ k: "FOOD", v: "Takeout pick not checked yet", muted: true });
   }
-  const coffee = stop.kind === "arrive" ? undefined : places.coffee?.[0];
-  if (coffee) rows.push({ k: "COFFEE", v: placeLine(coffee) + (places.coffee?.[1] ? ` (backup: ${places.coffee[1].name})` : ""), spot: coffee });
+  const coffee = stop.kind === "arrive" ? null : pickOpen(places.coffee, arriveClock, leaveClock);
+  if (coffee) rows.push({ k: "COFFEE", v: pickLine(coffee), spot: coffee.pick, muted: coffee.state === "closed" });
   if (stop.field) {
     const fields = places.field ?? [];
     rows.push(

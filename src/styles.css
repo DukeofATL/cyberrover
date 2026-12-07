@@ -1447,3 +1447,11 @@ button,
     animation: none;
   }
 }
+
+.build-stamp {
+  margin-top: 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-3);
+}

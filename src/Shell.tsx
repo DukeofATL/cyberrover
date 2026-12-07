@@ -55,8 +55,18 @@ export function UpdateBanner() {
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
-      // Check for a new build every hour while the app is open.
-      if (registration) setInterval(() => void registration.update().catch(() => undefined), 60 * 60 * 1000);
+      if (!registration) return;
+      let last = Date.now();
+      const check = () => {
+        last = Date.now();
+        void registration.update().catch(() => undefined);
+      };
+      // Check every hour while open, and whenever Rover comes back to the front after ten minutes away,
+      // since Kat mostly switches to it rather than opening it fresh.
+      setInterval(check, 60 * 60 * 1000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && Date.now() - last > 10 * 60 * 1000) check();
+      });
     },
   });
   if (!needRefresh) return null;

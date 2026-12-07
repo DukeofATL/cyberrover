@@ -39,3 +39,16 @@ describe("odds engine", () => {
     expect(opts.C.days.WED.underLimit).toBeGreaterThanOrEqual(opts.A.days.WED.underLimit);
   });
 });
+
+describe("pert draw guards", () => {
+  it("returns a time inside the range even when likely sits outside it", () => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 50; i += 1) {
+      const v = pertDraw({ best: 100, likely: 40, worst: 200 }, rand);
+      expect(Number.isFinite(v)).toBe(true);
+      expect(v).toBeGreaterThanOrEqual(100);
+      expect(v).toBeLessThanOrEqual(200);
+    }
+  });
+});
