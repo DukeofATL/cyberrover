@@ -1,0 +1,12 @@
+{
+  // Rover's backend. Free Workers plan is enough.
+  "name": "rover-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "kv_namespaces": [{ "binding": "ROVER_KV" }],
+  "vars": {
+    "ROVER_ORIGIN": "https://dukeofatl.github.io",
+    "ROVER_URL": "https://dukeofatl.github.io/cyberrover/"
+  },
+  "observability": { "enabled": true }
+}

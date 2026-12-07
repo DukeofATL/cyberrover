@@ -1,0 +1,37 @@
+{
+  "name": "rover-backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Rover's backend: live Cybertruck charge and location, sending stops to the truck, and the family ETA page.",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20251201.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.8",
+    "wrangler": "^4.50.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ROVER_KV": {
+        "description": "Storage for Rover's Tesla sign-in, the truck's last reading, linked phones and the family ETA."
+      },
+      "ROVER_ORIGIN": {
+        "description": "Where Rover is served from. Leave as https://dukeofatl.github.io."
+      },
+      "ROVER_URL": {
+        "description": "Rover's address. Leave as https://dukeofatl.github.io/cyberrover/."
+      }
+    }
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd"
+    ]
+  }
+}
