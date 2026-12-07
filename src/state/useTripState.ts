@@ -39,6 +39,10 @@ function load(): PlanInput {
       florenceMinutes: Number.isFinite(florence) ? Math.min(180, Math.max(30, florence)) : 90,
       route: parsed.route === "I95" ? "I95" : "BYPASS",
       model: parsed.model === "WORKBOOK" ? "WORKBOOK" : "ROVER",
+      workWindow:
+        isClock(parsed.workWindow?.start) && isClock(parsed.workWindow?.end)
+          ? { start: parsed.workWindow.start, end: parsed.workWindow.end }
+          : { start: "13:00", end: "15:00" },
     };
   } catch {
     return APP_DEFAULTS;

@@ -72,6 +72,7 @@ interface DayMath {
   overLimit: boolean;
   stops: ChargeStop[];
   topUpMin: number;
+  workArrive: DayPlan["workArrive"];
 }
 
 function excelRoundUp(n: number): number {
@@ -143,6 +144,8 @@ function runDay(args: {
   startSoc: number;
   scenario: ScenarioId;
   workMinutes: number;
+  /** ROVER: absolute minutes of the fixed work window; the block runs from arrival to its end. */
+  workWindow?: { start: number; end: number };
   departAbs: number;
   requestedDepartAbs: number;
   sunrise: number;
@@ -159,11 +162,17 @@ function runDay(args: {
   let second: LegMath = { stops: 0, chargeMin: 0, arriveSoc: first.arriveSoc, energyKwh: 0 };
   let florenceBlock = 0;
   let florenceCharge = 0;
+  let workArrive: number | null = null;
   const stops = sketchStops(args.leg1, args.scenario);
   if (args.leg2) {
     const kwh = (SOC_MAX - first.arriveSoc) * PACK_KWH;
     florenceCharge = (kwh / scenario.florenceKw) * 60 + OVERHEAD_MIN;
-    florenceBlock = Math.max(args.workMinutes, florenceCharge);
+    if (args.workWindow) {
+      workArrive = args.departAbs + rangeFor(args.leg1, args.minutes1).likely + first.chargeMin;
+      florenceBlock = Math.max(florenceCharge, args.workWindow.end - workArrive);
+    } else {
+      florenceBlock = Math.max(args.workMinutes, florenceCharge);
+    }
     second = chargeLeg(args.leg2.miles, SOC_MAX, usable(args.eff2) ?? scenario.eff, legChargeKw(args.leg2, args.scenario, rover));
     stops.push({ name: `${args.viaName} (live work)`, kind: "work", legId: args.leg2.id });
     stops.push(...sketchStops(args.leg2, args.scenario));
@@ -174,7 +183,9 @@ function runDay(args: {
   const miles = args.leg1.miles + (args.leg2?.miles ?? 0);
   const enrouteChargeMinutes = first.chargeMin + second.chargeMin;
   const chargeStopCount = first.stops + second.stops + (args.leg2 ? 1 : 0);
-  const elapsedMinutes = driveMinutes.likely + enrouteChargeMinutes + florenceBlock + TAKEOUT_MIN + FIELD_MIN;
+  // With a fixed work window, the food run and the throw happen while the truck sits through it.
+  const familyMinutes = args.workWindow ? 0 : TAKEOUT_MIN + FIELD_MIN;
+  const elapsedMinutes = driveMinutes.likely + enrouteChargeMinutes + florenceBlock + familyMinutes;
   const arriveAbs = args.departAbs + elapsedMinutes;
   const arrivalSoc = args.leg2 ? second.arriveSoc : first.arriveSoc;
   const minSoc = args.leg2 ? Math.min(first.arriveSoc, second.arriveSoc) : first.arriveSoc;
@@ -206,6 +217,16 @@ function runDay(args: {
     overLimit,
     stops,
     topUpMin,
+    workArrive:
+      workArrive == null
+        ? null
+        : {
+            abs: workArrive,
+            driveMinutes: rangeFor(args.leg1, args.minutes1).likely,
+            chargeMinutes: first.chargeMin,
+            windowStart: args.workWindow?.start ?? null,
+            windowEnd: args.workWindow?.end ?? null,
+          },
   };
 }
 
@@ -273,6 +294,13 @@ function buildMath(input: PlanInput): BuiltDays {
     workMinutes: input.florenceMinutes,
     departAbs: thuDepart,
     requestedDepartAbs: thuReq,
+    workWindow:
+      rover && input.workWindow
+        ? {
+            start: DAY_META.THU.index * 1440 + parseClock(input.workWindow.start),
+            end: DAY_META.THU.index * 1440 + parseClock(input.workWindow.end),
+          }
+        : undefined,
     ...thuSun,
     ...tuned(thuLeg1, thuLeg2),
   });
@@ -451,6 +479,42 @@ function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
     }
   }
 
+  const work = built.math.THU.workArrive;
+  if (work && work.windowStart != null) {
+    const early = work.windowStart - work.abs;
+    if (early < 0) {
+      push({
+        id: "THU-live-late",
+        ruleId: "LIVE_WINDOW",
+        dayId: "THU",
+        severity: "fail",
+        sheet: false,
+        title: "Late for LIVE",
+        consequence: `Florence arrival is ${formatClock(work.abs)}, ${Math.round(-early)} min after LIVE starts at ${formatClock(work.windowStart)}. Leave the hotel earlier or take the first part of LIVE from the passenger seat.`,
+      });
+    } else if (early < 15) {
+      push({
+        id: "THU-live-tight",
+        ruleId: "LIVE_WINDOW",
+        dayId: "THU",
+        severity: "warn",
+        sheet: false,
+        title: "Tight for LIVE",
+        consequence: `Florence arrival is ${formatClock(work.abs)}, only ${Math.round(early)} min before LIVE at ${formatClock(work.windowStart)}. A slow stretch makes you late; leave a little earlier.`,
+      });
+    } else if (early > 60) {
+      push({
+        id: "THU-live-early",
+        ruleId: "LIVE_WINDOW",
+        dayId: "THU",
+        severity: "info",
+        sheet: false,
+        title: "Early for LIVE",
+        consequence: `Florence arrival is ${formatClock(work.abs)}, ${Math.round(early)} min before LIVE. You could leave the hotel later and sleep in.`,
+      });
+    }
+  }
+
   if (built.friLock) {
     const fri = built.math.FRI;
     const sentences: string[] = [];
@@ -611,6 +675,7 @@ function toPlan(input: PlanInput, built: BuiltDays, flags: DayFlag[]): TripPlan 
       sunrise: math.sunrise,
       sunset: math.sunset,
       restHoursBefore: id === "FRI" ? built.restHours : null,
+      workArrive: math.workArrive,
       stops: math.stops,
       flags: byDay.get(id) ?? [],
       note,

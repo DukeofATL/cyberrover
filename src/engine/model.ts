@@ -50,6 +50,12 @@ export interface PlanInput {
    * workbook's Florence V2 rate, V3 and V4 sites at the general rate.
    */
   model?: "WORKBOOK" | "ROVER";
+  /**
+   * ROVER only: the fixed Thursday work window at Florence, 24-hour "HH:MM" Eastern.
+   * The truck stays parked from arrival until `end`, charging inside the block, and the
+   * food run and Nash's throw happen during it. Arriving after `start` is a failure.
+   */
+  workWindow?: { start: string; end: string };
 }
 
 export interface ChargeStop {
@@ -97,6 +103,8 @@ export interface DayPlan {
   sunrise: number;
   sunset: number;
   restHoursBefore: number | null;
+  /** Thursday only: likely arrival at the Florence work stop, and the drive and charge minutes before it. */
+  workArrive: { abs: number; driveMinutes: number; chargeMinutes: number; windowStart: number | null; windowEnd: number | null } | null;
   stops: ChargeStop[];
   flags: DayFlag[];
   note: string | null;
@@ -304,6 +312,7 @@ export const APP_DEFAULTS: PlanInput = {
   florenceMinutes: 90,
   route: "BYPASS",
   model: "ROVER",
+  workWindow: { start: "13:00", end: "15:00" },
 };
 
 export const BYPASS_NOTE =

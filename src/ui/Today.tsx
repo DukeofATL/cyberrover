@@ -134,6 +134,13 @@ export function Today(props: {
             <div className="k">LOW SOC</div>
           </div>
         </div>
+        {dayId === "THU" && day.workArrive && day.workArrive.windowStart != null && (
+          <div className="sub" style={{ marginTop: 10 }}>
+            LIVE {formatClock(day.workArrive.windowStart)} to {formatClock(day.workArrive.windowEnd ?? day.workArrive.windowStart)} at
+            Florence. You arrive about {formatClock(day.workArrive.abs)} and make the start in{" "}
+            {Math.round((odds.days.THU.byLive ?? 0) * 100)}% of runs.
+          </div>
+        )}
         {dayId === "FRI" && odds.days.FRI.bySoftLock != null && (
           <div className="sub" style={{ marginTop: 10 }}>
             Bethany by 5:00 PM in {Math.round(odds.days.FRI.bySoftLock * 100)}% of runs, by 7:00 PM in{" "}
@@ -330,7 +337,7 @@ function StopKit({ stop }: { stop: ScheduleStop }) {
     const kw = node?.kw ? ` · ${node.kw} kW peak${node.stalls ? `, ${node.stalls} stalls` : ""}` : "";
     rows.push({ k: "CHARGE", v: `${stop.name}${kw} · about ${Math.round(stop.minutes)} min parked` });
   }
-  const food = places.food?.[0];
+  const food = stop.kind === "depart" ? undefined : places.food?.[0];
   if (food) {
     const lead = stop.food ? "Planned food run: " : "";
     rows.push({ k: "FOOD", v: lead + placeLine(food) + (places.food?.[1] ? ` (backup: ${places.food[1].name})` : "") });

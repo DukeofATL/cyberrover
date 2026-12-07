@@ -76,6 +76,7 @@ function nameOnly(name: string): string {
 }
 
 interface Raw {
+  legIndex?: number;
   nodeId: string | null;
   kind: StopKind;
   name: string;
@@ -118,6 +119,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         (n) => n.id === `SC_${stop.supercharge_info_id}` || nameOnly(n.name) === nameOnly(stop.name),
       );
       enroute.push({
+        legIndex: i,
         nodeId: node?.id ?? null,
         kind: "charge",
         name: nameOnly(stop.name),
@@ -154,8 +156,17 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     const corridor = route === "BYPASS" && legs.some((leg) => hasBypass(leg.id)) ? " on the I-287 side" : "";
     enroute.push({ nodeId: null, kind: "charge", name: `Charge stop${corridor} (Tesla picks)`, mile: at, minutes: 0, point: null });
   }
-  const perStop = enroute.length > 0 ? day.enrouteChargeMinutes / enroute.length : 0;
-  for (const stop of enroute) stop.minutes = perStop;
+  // Charge minutes follow the engine leg by leg when it reports them (Thursday), else split evenly.
+  if (day.workArrive && enroute.every((stop) => stop.legIndex != null)) {
+    const before = enroute.filter((stop) => stop.legIndex === 0);
+    const after = enroute.filter((stop) => stop.legIndex !== 0);
+    for (const stop of before) stop.minutes = day.workArrive.chargeMinutes / before.length;
+    const rest = day.enrouteChargeMinutes - (before.length > 0 ? day.workArrive.chargeMinutes : 0);
+    for (const stop of after) stop.minutes = after.length > 0 ? rest / after.length : 0;
+  } else {
+    const perStop = enroute.length > 0 ? day.enrouteChargeMinutes / enroute.length : 0;
+    for (const stop of enroute) stop.minutes = perStop;
+  }
   raws.push(...enroute);
   raws.push({ nodeId: chain[chain.length - 1], kind: "arrive", name: day.toName, mile: day.miles, minutes: 0, point: nodePoint(chain[chain.length - 1]) });
   raws.sort((a, b) => a.mile - b.mile);
@@ -241,18 +252,24 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       later.departAbs += minutes;
     }
   };
-  if (foodStop) {
+  // With a fixed work window (Thursday's LIVE), Kat does the food run and Nash's throw during it.
+  const workStop = stops.find((stop) => stop.kind === "work");
+  const windowed = day.workArrive?.windowEnd != null && workStop != null;
+  if (windowed) {
+    workStop.food = true;
+    workStop.field = true;
+  } else if (foodStop) {
     foodStop.food = true;
     shift(foodStop, TAKEOUT_MIN);
   } else {
     stops[stops.length - 1].food = true;
   }
-  if (fieldStop) {
+  if (!windowed && fieldStop) {
     fieldStop.field = true;
     shift(fieldStop, FIELD_MIN);
   }
   // Without a middle stop the engine's food and field minutes still count; park them at the end.
-  if (!foodStop || !fieldStop) {
+  if (!windowed && (!foodStop || !fieldStop)) {
     const last = stops[stops.length - 1];
     const extra = (foodStop ? 0 : TAKEOUT_MIN) + (fieldStop ? 0 : FIELD_MIN);
     last.arriveAbs += extra;
@@ -277,6 +294,9 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     }
     if (stop.kind === "charge" || stop.kind === "work") {
       tasks.push({ who: "Brody", text: "Out of the seat, a stretch and a diaper check." });
+      if (stop.kind === "work" && day.workArrive?.windowEnd != null) {
+        tasks.push({ who: "Everyone", text: "Nate's on LIVE here. Kat takes Brody, Nash and the food run while the truck charges." });
+      }
       if (stop.food || stop.arriveAbs - lastFeed >= 150) {
         tasks.push({ who: "Brody", text: "Feed him here. Feeds happen at stops only: he's rear-facing, so choking would be silent and out of sight." });
         lastFeed = stop.arriveAbs;
@@ -292,7 +312,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         tasks.push({ who: "Nash", text: dark ? "Leashed walk in a lit area." : "Sniff walk on the leash." });
       }
       tasks.push({ who: "Minnie", text: stop.minutes >= 20 ? "Water, and offer the litter pan in the carrier." : "Offer water." });
-      if (stop.food) {
+      if (stop.food && !(stop.kind === "work" && day.workArrive?.windowEnd != null)) {
         tasks.push({
           who: "Everyone",
           text: "Food run: one adult goes in. Pet Mode holds the cabin for Nash and Minnie. It warns below 20% battery and needs cell signal on both the truck and the phone.",

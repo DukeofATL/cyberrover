@@ -105,3 +105,21 @@ describe("stop count follows the engine", () => {
     expect(fri.stops.some((stop) => /Tesla picks/.test(stop.name))).toBe(true);
   });
 });
+
+describe("Thursday LIVE window", () => {
+  it("keeps the truck at Florence until LIVE ends and folds food and the throw into it", () => {
+    const thu = plan.days.find((d) => d.id === "THU")!;
+    const schedule = daySchedule(plan, APP_DEFAULTS, "THU");
+    const work = schedule.stops.find((stop) => stop.kind === "work")!;
+    const threePm = 1440 + 15 * 60;
+    expect(work.departAbs).toBeCloseTo(Math.max(threePm, work.arriveAbs + thu.florenceChargeMinutes), 3);
+    expect(work.food && work.field).toBe(true);
+    expect(thu.workArrive!.abs).toBeLessThan(1440 + 13 * 60);
+  });
+
+  it("fails the day when Florence comes after 1:00 PM", () => {
+    const late = planTrip({ ...APP_DEFAULTS, departures: { ...APP_DEFAULTS.departures, THU: "10:00" } });
+    const thu = late.days.find((d) => d.id === "THU")!;
+    expect(thu.flags.some((f) => f.id === "THU-live-late" && f.severity === "fail")).toBe(true);
+  });
+});

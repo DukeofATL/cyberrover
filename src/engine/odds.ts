@@ -20,6 +20,8 @@ export interface DayOdds {
   bySoftLock?: number;
   /** Friday only: share of runs reaching Bethany by 7:00 PM. */
   byHardLock?: number;
+  /** Thursday with a work window: share of runs reaching Florence by the window's start. */
+  byLive?: number;
 }
 
 export interface TripOdds {
@@ -80,14 +82,15 @@ function clockOf(abs: number): number {
 export function tripOdds(input: PlanInput, runs = 600, seed = 1216): TripOdds {
   const plan = planTrip(input);
   const rand = mulberry32(seed);
-  const counts: Record<DayId, { under: number; soft: number; hard: number }> = {
-    WED: { under: 0, soft: 0, hard: 0 },
-    THU: { under: 0, soft: 0, hard: 0 },
-    FRI: { under: 0, soft: 0, hard: 0 },
-    MON: { under: 0, soft: 0, hard: 0 },
-    TUE: { under: 0, soft: 0, hard: 0 },
-    WEDR: { under: 0, soft: 0, hard: 0 },
+  const counts: Record<DayId, { under: number; soft: number; hard: number; live: number }> = {
+    WED: { under: 0, soft: 0, hard: 0, live: 0 },
+    THU: { under: 0, soft: 0, hard: 0, live: 0 },
+    FRI: { under: 0, soft: 0, hard: 0, live: 0 },
+    MON: { under: 0, soft: 0, hard: 0, live: 0 },
+    TUE: { under: 0, soft: 0, hard: 0, live: 0 },
+    WEDR: { under: 0, soft: 0, hard: 0, live: 0 },
   };
+  const thuWork = dayById(plan, "THU").workArrive;
   let northboundHolds = 0;
   const thuRequested = DAY_META.THU.index * 1440 + parseClock(input.departures.THU);
 
@@ -102,6 +105,11 @@ export function tripOdds(input: PlanInput, runs = 600, seed = 1216): TripOdds {
       if (id === "THU") depart = Math.max(thuRequested, wedArrive + MIN_REST_MIN);
       const arrive = depart + drive + other;
       if (id === "WED") wedArrive = arrive;
+      if (id === "THU" && thuWork && thuWork.windowStart != null) {
+        const ratio = day.driveMinutes.likely > 0 ? drive / day.driveMinutes.likely : 1;
+        const atFlorence = depart + thuWork.driveMinutes * ratio + thuWork.chargeMinutes;
+        if (atFlorence <= thuWork.windowStart) counts.THU.live += 1;
+      }
       const under = drive / 60 <= LIMIT_HOURS;
       if (under) counts[id].under += 1;
       if (id === "FRI") {
@@ -121,6 +129,7 @@ export function tripOdds(input: PlanInput, runs = 600, seed = 1216): TripOdds {
       days[id].bySoftLock = counts.FRI.soft / runs;
       days[id].byHardLock = counts.FRI.hard / runs;
     }
+    if (id === "THU" && thuWork && thuWork.windowStart != null) days[id].byLive = counts.THU.live / runs;
   }
   return { runs, days, northbound: northboundHolds / runs };
 }

@@ -91,9 +91,29 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
           </button>
         </div>
       </div>
-      <div className="field">
+      {input.model !== "WORKBOOK" && (
+        <div className="field">
+          <span className="label">Thursday LIVE window at Florence</span>
+          <div className="seg">
+            <input
+              type="time"
+              aria-label="LIVE starts"
+              value={input.workWindow?.start ?? "13:00"}
+              onChange={(e) => e.target.value && set({ workWindow: { start: e.target.value, end: input.workWindow?.end ?? "15:00" } })}
+            />
+            <input
+              type="time"
+              aria-label="LIVE ends"
+              value={input.workWindow?.end ?? "15:00"}
+              onChange={(e) => e.target.value && set({ workWindow: { start: input.workWindow?.start ?? "13:00", end: e.target.value } })}
+            />
+          </div>
+          <span className="note">The truck stays parked and charging from arrival until LIVE ends. Kat handles food and Nash's throw.</span>
+        </div>
+      )}
+      <div className="field" style={{ display: input.model === "WORKBOOK" ? undefined : "none" }}>
         <label className="label" htmlFor="florence">
-          Florence LIVE block · {input.florenceMinutes} min
+          Florence work block (workbook) · {input.florenceMinutes} min
         </label>
         <input
           id="florence"
