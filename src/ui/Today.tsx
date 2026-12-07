@@ -17,6 +17,7 @@ import { chainsForPlan, legId, maybeNode } from "../conditions/graph";
 import { formatOffsetISO, tripAbs, tripInstant } from "../conditions/time";
 import { scheduleFlags, scheduleTone, type DaySchedule, type ScheduleStop } from "../rover/schedule";
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
+import { BREAK_MIN } from "../rover/breaks";
 import { pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
 import { Glyph, RangeBar, SOL, Status, StopIcon, type Tone } from "./parts";
@@ -392,12 +393,30 @@ export function Today(props: {
           <span className="note">{wxById.size > 0 ? "Forecast loaded" : "No forecast yet"}</span>
         </div>
         <ol className="timeline" style={{ marginTop: 10 }}>
-          {schedule.stops.map((stop) => {
+          {schedule.stops.map((stop, index) => {
+            const brk = schedule.breaks.find((b) => b.beforeStop === index)?.suggestion;
             const wx = wxById.get(stop.id);
             const baby = babyById.get(stop.id);
             const expanded = isOpen(stop.id);
             const alert = stop.tasks.some((t) => t.alert);
-            return (
+            const breakRow = brk && (
+              <li key={`${stop.id}-break`} className="tl break" aria-label={`Optional break at ${brk.spot.name}`}>
+                <div className="time">{formatClock(brk.atAbs + (tracked && brk.mile > tracked.mile ? shift : 0))}</div>
+                <div className="rail">
+                  <span className="node" />
+                </div>
+                <div>
+                  <div className="what">{brk.spot.name}</div>
+                  <div className="meta">
+                    Optional break for Brody · mi {Math.round(brk.mile)} · {BREAK_MIN} min
+                    {brk.spot.note ? ` · ${brk.spot.note}` : ""}
+                    <SpotActions spot={brk.spot} />
+                  </div>
+                </div>
+              </li>
+            );
+            return [
+              breakRow,
               <li key={stop.id} className={`tl ${stop.kind} ${expanded ? "open" : ""}`}>
                 <div className="time">{formatClock(stop.arriveAbs + (tracked && stop.mile > tracked.mile ? (stop.kind === "arrive" ? shift : stop.mile <= (workStop?.mile ?? Infinity) ? rawShift : shift) : 0))}</div>
                 <div className="rail">
@@ -442,8 +461,8 @@ export function Today(props: {
                     </>
                   )}
                 </div>
-              </li>
-            );
+              </li>,
+            ];
           })}
         </ol>
       </section>

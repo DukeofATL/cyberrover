@@ -5,6 +5,7 @@ import type { DayId, DayPlan, PlanInput, TripPlan } from "../engine";
 import { chainsForPlan, chargerNodes, nodePoint } from "../conditions/graph";
 import type { LatLon } from "../conditions/types";
 import { hasField } from "./places";
+import { BREAK_MIN, suggestBreak, type BreakSuggestion } from "./breaks";
 
 /**
  * One day laid out stop by stop, with the family's needs at each stop.
@@ -19,6 +20,8 @@ export interface FamilyTask {
   text: string;
   /** Things that need attention, such as a long stretch or a dark field. */
   alert?: boolean;
+  /** The long-stretch note, which a suggested break rewrites. */
+  stretch?: boolean;
 }
 
 export interface ScheduleStop {
@@ -51,6 +54,8 @@ export interface DaySchedule {
   totalMiles: number;
   /** Longest stretch between stops, minutes. */
   longestStretch: number;
+  /** Optional Brody breaks inside long stretches, keyed by the index of the stop they come before. */
+  breaks: { beforeStop: number; suggestion: BreakSuggestion }[];
   checklist: string[];
 }
 
@@ -300,6 +305,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
           who: "Brody",
           text: `${Math.round(stretch / 6) / 10} hours since the last stop, past the two-to-three-hour target. Add a short break if he's awake and restless.`,
           alert: stretch > BRODY_ALERT_MIN,
+          stretch: true,
         });
       }
     }
@@ -376,13 +382,32 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   }
   marks.sort((a, b) => a.mile - b.mile);
   const traced = marks.filter((mark, i) => i === 0 || mark.mile - marks[i - 1].mile > 0.5);
+  const tracedLine = traced.map((mark) => mark.point);
+  const tracedMiles = traced.map((mark) => mark.mile);
+
+  // Name a rest area for each stretch past Brody's target, so "add a short break" has a place and a time.
+  const breaks: DaySchedule["breaks"] = [];
+  stops.forEach((stop, i) => {
+    if (i === 0) return;
+    const prev = stops[i - 1];
+    if (stop.arriveAbs - prev.departAbs <= BRODY_STRETCH_MIN) return;
+    const suggestion = suggestBreak(dayId, tracedLine, tracedMiles, prev, stop);
+    if (!suggestion) return;
+    breaks.push({ beforeStop: i, suggestion });
+    const task = stop.tasks.find((t) => t.who === "Brody" && t.stretch);
+    if (task) {
+      const hours = (m: number) => `${Math.round(m / 6) / 10}h`;
+      task.text = `${Math.round((stop.arriveAbs - prev.departAbs) / 6) / 10} hours since the last stop, past the two-to-three-hour target. If he's awake and restless, take ${BREAK_MIN} minutes at ${suggestion.spot.name} (${hours(suggestion.before)} in, then ${hours(suggestion.after)} to go).`;
+    }
+  });
 
   return {
     dayId,
     day,
     stops,
-    line: traced.map((mark) => mark.point),
-    lineMiles: traced.map((mark) => mark.mile),
+    line: tracedLine,
+    lineMiles: tracedMiles,
+    breaks,
     totalMiles: day.miles,
     longestStretch: longest,
     checklist,

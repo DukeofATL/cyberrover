@@ -1,0 +1,26 @@
+{
+  "checked": "Rest areas, welcome centers and travel plazas on I-95, with points and hours from Google Places pulled Dec 7 2026. Side is the direction of travel the listing names; 'both' means one listing serves either side or the side wasn't named, so check the sign.",
+  "spots": [
+    { "name": "Martin County rest area (northbound)", "lat": 27.1282025, "lon": -80.3331894, "side": "NB", "hours": "24 hours", "note": "Picnic pavilions, vending" },
+    { "name": "Martin County rest area (southbound)", "lat": 27.1262831, "lon": -80.3409373, "side": "SB", "hours": "24 hours", "note": "Shaded picnic tables, vending" },
+    { "name": "Brevard County rest area (northbound)", "lat": 27.9337858, "lon": -80.6037596, "side": "NB", "hours": "24 hours", "note": "Lots of stalls, picnic pavilions" },
+    { "name": "Brevard County rest area (southbound)", "lat": 27.9479909, "lon": -80.6092231, "side": "SB", "hours": "24 hours", "note": "Pet walking area" },
+    { "name": "Mims rest area (northbound)", "lat": 28.6868038, "lon": -80.8772362, "side": "NB", "hours": "24 hours", "note": "Family restrooms" },
+    { "name": "Mims rest area (southbound)", "lat": 28.7085506, "lon": -80.8880419, "side": "SB", "hours": "24 hours", "note": "Family restrooms and changing area" },
+    { "name": "Hastings rest area (northbound)", "lat": 29.7019628, "lon": -81.3270996, "side": "NB", "hours": "24 hours", "note": "Covered picnic tables" },
+    { "name": "Florida Welcome Center (southbound)", "lat": 30.6970096, "lon": -81.6781471, "side": "SB", "hours": "8 AM to 5 PM", "note": "Free juice, good for kids" },
+    { "name": "Georgia Visitor Center, St. Marys (northbound)", "lat": 30.7536896, "lon": -81.6501268, "side": "NB", "hours": "8:30 AM to 5:30 PM", "note": "Pet walking area" },
+    { "name": "Georgia Welcome Center, Port Wentworth (northbound)", "lat": 32.2169837, "lon": -81.1747629, "side": "NB", "hours": "8:30 AM to 5:30 PM", "note": "Picnic tables under the pines" },
+    { "name": "South Carolina Welcome Center, Hardeeville (northbound)", "lat": 32.2664587, "lon": -81.0866785, "side": "NB", "hours": "9 AM to 5 PM", "note": "Good for kids" },
+    { "name": "Mile 47 rest area, Yemassee SC (southbound)", "lat": 32.7994998, "lon": -80.7728023, "side": "SB", "hours": "24 hours", "note": "Room to walk the dog" },
+    { "name": "Johnston County rest area, Selma NC", "lat": 35.5360441, "lon": -78.2521806, "side": "both", "hours": "24 hours", "note": "Check the sign for your side" },
+    { "name": "Nash County rest area, Battleboro NC", "lat": 36.0256471, "lon": -77.8476041, "side": "both", "hours": "24 hours", "note": "Pet walking area. Check the sign for your side" },
+    { "name": "Ladysmith rest area (northbound)", "lat": 37.9810007, "lon": -77.4916841, "side": "NB", "hours": "24 hours", "note": "Pet area, changing tables" },
+    { "name": "Ladysmith rest area (southbound)", "lat": 37.9818985, "lon": -77.4936808, "side": "SB", "hours": "24 hours", "note": "Pet area, picnic tables" },
+    { "name": "Dale City rest area (northbound)", "lat": 38.5992119, "lon": -77.312641, "side": "NB", "hours": "24 hours", "note": "Older building, kid-height sink" },
+    { "name": "Dale City rest area (southbound)", "lat": 38.6189556, "lon": -77.2990235, "side": "SB", "hours": "24 hours", "note": "Dog park, covered picnic areas" },
+    { "name": "Maryland House travel plaza, Aberdeen", "lat": 39.4975664, "lon": -76.2318105, "side": "both", "hours": "24 hours", "note": "Food court, changing tables" },
+    { "name": "Molly Pitcher service area, NJ Turnpike (southbound)", "lat": 40.3211935, "lon": -74.488197, "side": "SB", "hours": "24 hours", "note": "Chick-fil-A, Shake Shack" },
+    { "name": "Joyce Kilmer service area, NJ Turnpike (southbound)", "lat": 40.4166917, "lon": -74.4438495, "side": "SB", "hours": "24 hours", "note": "Shake Shack, Subway" }
+  ]
+}

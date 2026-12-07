@@ -1455,3 +1455,20 @@ button,
   letter-spacing: 0.08em;
   color: var(--text-3);
 }
+
+/* An optional break inside a long stretch: smaller and quieter than a real stop. */
+.tl.break .node {
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border: 2px dashed var(--text-3);
+  background: var(--bg-0);
+}
+.tl.break .time,
+.tl.break .what {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.tl.break .what {
+  font-size: 14px;
+}
