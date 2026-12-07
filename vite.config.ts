@@ -3,7 +3,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
-const BASE = "/cyberrover/";
+const BASE = "/xo-football/";
 
 export default defineConfig({
   base: BASE,
