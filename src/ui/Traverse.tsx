@@ -62,7 +62,7 @@ export function Traverse(props: {
     grid.push(<line key={`la${lat}`} x1={0} x2={W} y1={y} y2={y} stroke="var(--grid)" strokeWidth={1} />);
     if (lat % 3 === 0)
       grid.push(
-        <text key={`lt${lat}`} x={4} y={y - 3} fontSize={9} fill="var(--text-3)" fontFamily="var(--font-mono)">
+        <text key={`lt${lat}`} x={W - 4} y={y - 3} fontSize={10} fill="var(--text-3)" fontFamily="var(--font-mono)" textAnchor="end">
           {lat}°N
         </text>,
       );
@@ -77,7 +77,9 @@ export function Traverse(props: {
       <section className="panel traverse" aria-label="Traverse map">
         <div className="row">
           <span className="label">Traverse</span>
-          <span className="note">Solid: driven · dashed: plan</span>
+          <span className="legend">
+            <i className="sw north" /> North <i className="sw south" /> Return <i className="sw done" /> Driven
+          </span>
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route from Deerfield Beach to Bethany with overnight stops">
           {grid}
@@ -91,8 +93,8 @@ export function Traverse(props: {
                 <path
                   d={path(s.line)}
                   fill="none"
-                  stroke={done ? "var(--mars)" : north ? "var(--text-1)" : "var(--dust)"}
-                  strokeOpacity={north ? 0.85 : 0.45}
+                  stroke={done ? "var(--mars)" : north ? "var(--text-1)" : "var(--info)"}
+                  strokeOpacity={north ? 0.85 : 0.7}
                   strokeWidth={done ? 3 : 1.6}
                   strokeDasharray={done ? undefined : "5 5"}
                   transform={north ? undefined : "translate(6,0)"}
@@ -132,7 +134,7 @@ export function Traverse(props: {
                     {label.length > 28 ? `${label.slice(0, 27)}…` : label}
                   </text>
                   <text x={x > W - 120 ? x - 10 : x + 10} y={y + 16} fontSize={9} fill="var(--text-3)" fontFamily="var(--font-mono)" textAnchor={x > W - 120 ? "end" : "start"}>
-                    {id === "WED" && stop === first ? `${SOL.WED} ${formatClock(stop.departAbs)}` : `${SOL[id]} ${formatClock(stop.arriveAbs)}`}
+                    {id === "WED" && stop === first ? `${SOL.WED} ${formatClock(s.day.departAbs)}` : `${SOL[id]} ${formatClock(stop.arriveAbs)}`}
                   </text>
                 </g>
               );
@@ -146,7 +148,7 @@ export function Traverse(props: {
             return (
               <g>
                 <rect x={x - 3.5} y={y - 3.5} width={7} height={7} fill="none" stroke="var(--info)" strokeWidth={1.5} />
-                <text x={x - 8} y={y + 16} fontSize={9} fill="var(--info)" fontFamily="var(--font-mono)" textAnchor="end">
+                <text x={x - 8} y={y + 4} fontSize={10} fill="var(--info)" fontFamily="var(--font-mono)" textAnchor="end">
                   TAPPAN ZEE
                 </text>
               </g>
@@ -162,10 +164,7 @@ export function Traverse(props: {
             );
           })()}
         </svg>
-        <p className="note">
-          Straight-line outline between stops, not road geometry. Green dots are planned charge stops. The return runs a
-          few pixels to the right so both directions stay visible.
-        </p>
+        <p className="note">Outline through the planned stops, not road geometry. Tap a route to open its day.</p>
       </section>
     </div>
   );

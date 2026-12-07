@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import {
   SHORT_PLACE,
   dayById,
-  describeDelta,
   formatClock,
   formatHours,
   optionOdds,
@@ -33,10 +32,14 @@ export function Options(props: { input: PlanInput; plan: TripPlan; onPick: (day:
 
   return (
     <div className="screen">
-      <p className="sub" style={{ margin: "0 2px" }}>
-        Odds are the share of 300 simulated runs, with drive times drawn from each day's best-to-worst window, where
-        every affected day stays under 8.5 hours of driving and Bethany comes in before 7:00 PM.
-      </p>
+      <details className="manual" style={{ margin: "0 2px" }}>
+        <summary>How HOLDS works</summary>
+        <p className="note">
+          Share of 300 simulated runs, with drive times drawn from each day's best-to-worst window, where every affected
+          day stays under 8.5 hours of driving and Bethany comes in before 7:00 PM. Bars show each affected day's drive
+          against the 8.5-hour line.
+        </p>
+      </details>
       {DAYS.map((d) => (
         <section className="panel opt-day" key={d.id} aria-label={d.title}>
           <div className="row">
@@ -65,8 +68,23 @@ export function Options(props: { input: PlanInput; plan: TripPlan; onPick: (day:
                   <div className="facts">
                     {Math.round(day.miles)} mi · {formatHours(day.driveHours.likely)}h · in {formatClock(day.arriveAbs.likely)}
                   </div>
-                  {!selected && <div className="delta">{describeDelta(plan, alt, d.id)}</div>}
-                  {selected && <div className="delta">Current pick</div>}
+                  <div className="daybars">
+                    {d.scored.map((id) => {
+                      const sd = dayById(alt, id);
+                      const h = sd.driveHours.likely;
+                      return (
+                        <div className="daybar" key={id}>
+                          <span className="mono">{sd.weekday.slice(0, 3)}</span>
+                          <span className="track">
+                            <i className={h > 8.5 ? "over" : h >= 8 ? "near" : ""} style={{ width: `${Math.min(100, (h / 10) * 100)}%` }} />
+                            <b style={{ left: "85%" }} />
+                          </span>
+                          <span className="mono">{h.toFixed(1)}h</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {selected && <div className="delta">CURRENT PICK</div>}
                 </div>
                 <div className="odds">
                   <div className={`pct st-${tone}`}>

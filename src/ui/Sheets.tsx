@@ -1,22 +1,25 @@
 import { useEffect, useState } from "react";
 import { APP_DEFAULTS, DAY_ORDER, formatClock, type DayId, type PlanInput } from "../engine";
+import { parseClock } from "../engine/model";
 import type { DaySchedule } from "../rover/schedule";
+import { appendLog } from "../rover/log";
 import { gapWords, type TrackReading } from "../rover/tracking";
-import { SOL } from "./parts";
-import { useWakeLock } from "./useDevice";
+import { Glyph, SOL, type Tone } from "./parts";
+import { useWakeLock, type GpsState } from "./useDevice";
 
 export function Sheet(props: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const { onClose } = props;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && props.onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [props]);
+  }, [onClose]);
   return (
-    <div className="sheet-backdrop" onClick={props.onClose}>
+    <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet" role="dialog" aria-label={props.title} onClick={(e) => e.stopPropagation()}>
         <div className="row">
           <h2>{props.title}</h2>
-          <button className="icon-btn" onClick={props.onClose}>
+          <button className="icon-btn" onClick={onClose}>
             CLOSE
           </button>
         </div>
@@ -26,20 +29,66 @@ export function Sheet(props: { title: string; onClose: () => void; children: Rea
   );
 }
 
+const CHECK_KEY = "cyberrover-preflight-v1";
+
+function readChecks(dayId: DayId, count: number): boolean[] {
+  try {
+    const all = JSON.parse(localStorage.getItem(CHECK_KEY) ?? "{}") as Record<string, boolean[]>;
+    const saved = all[dayId];
+    if (Array.isArray(saved) && saved.length === count) return saved.map(Boolean);
+  } catch {
+    /* fall through */
+  }
+  return Array.from({ length: count }, () => false);
+}
+
+function writeChecks(dayId: DayId, checks: boolean[]): void {
+  try {
+    const all = JSON.parse(localStorage.getItem(CHECK_KEY) ?? "{}") as Record<string, boolean[]>;
+    all[dayId] = checks;
+    localStorage.setItem(CHECK_KEY, JSON.stringify(all));
+  } catch {
+    /* private mode */
+  }
+}
+
+/** Pre-departure check. Ticks are kept per day, so closing the sheet doesn't lose them. */
 export function Checklist(props: { schedule: DaySchedule; onClose: () => void }) {
-  const [done, setDone] = useState<boolean[]>(() => props.schedule.checklist.map(() => false));
+  const { schedule } = props;
+  const [done, setDone] = useState<boolean[]>(() => readChecks(schedule.dayId, schedule.checklist.length));
   const all = done.every(Boolean);
+  const toggle = (i: number) => {
+    setDone((d) => {
+      const next = d.map((v, j) => (j === i ? !v : v));
+      writeChecks(schedule.dayId, next);
+      return next;
+    });
+  };
   return (
-    <Sheet title={`${SOL[props.schedule.dayId]} pre-departure`} onClose={props.onClose}>
-      {props.schedule.checklist.map((item, i) => (
-        <button key={item} className={`check ${done[i] ? "done" : ""}`} onClick={() => setDone((d) => d.map((v, j) => (j === i ? !v : v)))}>
+    <Sheet title={`${SOL[schedule.dayId]} pre-flight`} onClose={props.onClose}>
+      {schedule.checklist.map((item, i) => (
+        <button key={item} className={`check ${done[i] ? "done" : ""}`} onClick={() => toggle(i)}>
           <span className="box">{done[i] ? "✓" : ""}</span>
           <span>{item}</span>
         </button>
       ))}
       <p className={all ? "sub st-ok" : "note"} style={{ marginTop: 12 }}>
-        {all ? "All set. Go." : "Takes about 15 seconds. The pinch test: you shouldn't be able to pinch any slack in the strap at his collarbone."}
+        {all
+          ? "All set. Go."
+          : "The pinch test: at his collarbone, you shouldn't be able to pinch any slack in the strap."}
       </p>
+      {done.some(Boolean) && (
+        <button
+          className="btn ghost"
+          onClick={() => {
+            const cleared = done.map(() => false);
+            setDone(cleared);
+            writeChecks(schedule.dayId, cleared);
+          }}
+        >
+          CLEAR
+        </button>
+      )}
     </Sheet>
   );
 }
@@ -56,6 +105,16 @@ const DEP_LABEL: Record<DayId, string> = {
 export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) => void; onClose: () => void }) {
   const { input, setInput } = props;
   const set = (patch: Partial<PlanInput>) => setInput({ ...input, ...patch });
+  const window = input.workWindow ?? { start: "13:00", end: "15:00" };
+  const [windowNote, setWindowNote] = useState<string | null>(null);
+  const setWindow = (start: string, end: string) => {
+    if (parseClock(end) <= parseClock(start)) {
+      setWindowNote("LIVE has to end after it starts.");
+      return;
+    }
+    setWindowNote(null);
+    set({ workWindow: { start, end } });
+  };
   return (
     <Sheet title="Mission settings" onClose={props.onClose}>
       <div className="field">
@@ -80,52 +139,17 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
           </button>
         </div>
       </div>
-      <div className="field">
-        <span className="label">Charging model</span>
-        <div className="seg">
-          <button className={input.model !== "WORKBOOK" ? "on" : ""} onClick={() => set({ model: "ROVER" })}>
-            By stall type
-          </button>
-          <button className={input.model === "WORKBOOK" ? "on" : ""} onClick={() => set({ model: "WORKBOOK" })}>
-            Workbook
-          </button>
-        </div>
-      </div>
       {input.model !== "WORKBOOK" && (
         <div className="field">
           <span className="label">Thursday LIVE window at Florence</span>
           <div className="seg">
-            <input
-              type="time"
-              aria-label="LIVE starts"
-              value={input.workWindow?.start ?? "13:00"}
-              onChange={(e) => e.target.value && set({ workWindow: { start: e.target.value, end: input.workWindow?.end ?? "15:00" } })}
-            />
-            <input
-              type="time"
-              aria-label="LIVE ends"
-              value={input.workWindow?.end ?? "15:00"}
-              onChange={(e) => e.target.value && set({ workWindow: { start: input.workWindow?.start ?? "13:00", end: e.target.value } })}
-            />
+            <input type="time" aria-label="LIVE starts" value={window.start} onChange={(e) => e.target.value && setWindow(e.target.value, window.end)} />
+            <input type="time" aria-label="LIVE ends" value={window.end} onChange={(e) => e.target.value && setWindow(window.start, e.target.value)} />
           </div>
+          {windowNote && <span className="note warn-text">{windowNote}</span>}
           <span className="note">The truck stays parked and charging from arrival until LIVE ends. Kat handles food and Nash's throw.</span>
         </div>
       )}
-      <div className="field" style={{ display: input.model === "WORKBOOK" ? undefined : "none" }}>
-        <label className="label" htmlFor="florence">
-          Florence work block (workbook) · {input.florenceMinutes} min
-        </label>
-        <input
-          id="florence"
-          type="range"
-          min={30}
-          max={180}
-          step={15}
-          value={input.florenceMinutes}
-          onChange={(e) => set({ florenceMinutes: Number(e.target.value) })}
-        />
-        <span className="note">Charging happens inside this block, so it never drops below the charge time.</span>
-      </div>
       <div className="field">
         <label className="label" htmlFor="soc-home">
           Charge leaving home · {Math.round(input.startSocWednesday * 100)}%
@@ -144,63 +168,128 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
           <input
             id={`dep-${id}`}
             type="time"
+            min="04:00"
             value={input.departures[id]}
             disabled={id === "FRI"}
-            onChange={(e) => e.target.value && set({ departures: { ...input.departures, [id]: e.target.value } })}
+            onChange={(e) => {
+              // A start before 4:00 AM would read as the night before; hold it to the day shown.
+              if (e.target.value && parseClock(e.target.value) >= 4 * 60) set({ departures: { ...input.departures, [id]: e.target.value } });
+            }}
           />
         </div>
       ))}
+      <details className="manual">
+        <summary>Advanced</summary>
+        <div className="field">
+          <span className="label">Charging model</span>
+          <div className="seg">
+            <button className={input.model !== "WORKBOOK" ? "on" : ""} onClick={() => set({ model: "ROVER" })}>
+              Rover
+            </button>
+            <button className={input.model === "WORKBOOK" ? "on" : ""} onClick={() => set({ model: "WORKBOOK" })}>
+              Workbook
+            </button>
+          </div>
+          <span className="note">Workbook mode reproduces the stress-test spreadsheet exactly, with its 90-minute Florence block.</span>
+        </div>
+      </details>
       <div className="btn-row">
         <button className="btn ghost" onClick={() => setInput(APP_DEFAULTS)}>
-          Reset to Wed A, Thu B, Mon Colonial Heights, Tue Pooler
+          RESET TO DEFAULTS
         </button>
       </div>
     </Sheet>
   );
 }
 
-/** Three big numbers, screen kept awake. Built for a glance from the passenger seat or a stop. */
-export function DriveMode(props: { schedule: DaySchedule; reading: TrackReading | null; onClose: () => void }) {
+/** The glance view: one status band, the gap, miles to the next stop, and two log buttons. Screen stays on. */
+export function DriveMode(props: { schedule: DaySchedule; reading: TrackReading | null; gps: GpsState & { start: () => void }; onClose: () => void }) {
   const held = useWakeLock(true);
-  const { schedule, reading } = props;
+  const { schedule, reading, gps } = props;
   const last = schedule.stops[schedule.stops.length - 1];
-  const nowAbs = reading ? reading.plannedAbs + reading.gapMinutes : null;
-  const next =
-    schedule.stops.find((stop) => stop.kind !== "depart" && (reading ? stop.mile > reading.mile + 0.5 : true)) ?? last;
-  const shift = reading?.onRoute ? reading.gapMinutes : 0;
-  const milesToNext = reading?.onRoute ? Math.max(0, next.mile - reading.mile) : next.mile;
+  const tracked = reading?.onRoute ? reading : null;
+  const next = schedule.stops.find((stop) => stop.kind !== "depart" && (tracked ? stop.mile > tracked.mile + 0.5 : true)) ?? last;
+  const shift = tracked ? tracked.projectedArriveAbs - last.arriveAbs : 0;
+  const milesToNext = tracked ? Math.max(0, next.mile - tracked.mile) : next.mile;
+  const [logged, setLogged] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!gps.on) gps.start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  let tone: Tone = "ok";
+  let status = "ON PLAN";
+  if (gps.error) {
+    tone = "warn";
+    status = "NO GPS";
+  } else if (!reading) {
+    tone = "warn";
+    status = "WAITING FOR GPS";
+  } else if (reading.offPlanClock) {
+    tone = "warn";
+    status = "NOT TODAY'S PLAN";
+  } else if (!reading.onRoute) {
+    tone = "warn";
+    status = `${Math.round(reading.offRouteMiles)} MI OFF ROUTE`;
+  } else if (tracked) {
+    const gap = Math.round(tracked.gapMinutes);
+    tone = gap > 45 ? "fail" : gap > 15 ? "warn" : "ok";
+    status = tracked.parkedAt ? `PARKED · ${tracked.parkedAt.toUpperCase()}` : gapWords(gap).toUpperCase();
+  }
+
+  const log = (kind: "charge" | "arrive", text: string) => {
+    appendLog({
+      at: new Date().toISOString(),
+      kind,
+      text,
+      lat: gps.point?.lat,
+      lon: gps.point?.lon,
+      gapMinutes: tracked ? Math.round(tracked.gapMinutes) : undefined,
+    });
+    setLogged(`${text} logged`);
+    setTimeout(() => setLogged(null), 2500);
+  };
+
   return (
-    <div className="drive" role="dialog" aria-label="Drive mode">
+    <div className={`drive tone-${tone}`} role="dialog" aria-label="Drive mode">
       <div className="row">
         <span className="label">
-          {SOL[schedule.dayId]} · DRIVE {held ? "· SCREEN ON" : ""}
+          {SOL[schedule.dayId]} · DRIVE{held ? " · SCREEN ON" : ""}
         </span>
         <button className="icon-btn" onClick={props.onClose}>
           EXIT
         </button>
       </div>
+      <div className="hud-band">
+        <Glyph tone={tone} size={44} />
+        <span>{status}</span>
+      </div>
       <div className="cells">
         <div className="cell">
-          <div className="k">NEXT STOP</div>
+          <div className="k">NEXT · {next.name.replace(/\s*\(.*\)$/, "").replace(/ – .*$/, "").toUpperCase()}</div>
           <div className="v">{Math.round(milesToNext)} mi</div>
           <div className="s">
-            {next.name} · {formatClock(next.arriveAbs + shift)}
+            {formatClock(next.arriveAbs + (tracked ? tracked.rawGapMinutes : 0))} ·{" "}
+            {next.food ? "food run" : next.field ? "Nash's throw" : next.kind === "arrive" ? "arrive" : `${Math.round(next.minutes)} min stop`}
           </div>
         </div>
         <div className="cell">
           <div className="k">ARRIVE</div>
           <div className="v">{formatClock(last.arriveAbs + shift)}</div>
-          <div className="s">{reading?.onRoute ? gapWords(reading.gapMinutes) : "Start tracking on Today to read the gap"}</div>
-        </div>
-        <div className="cell">
-          <div className="k">FAMILY AT NEXT STOP</div>
-          <div className="v" style={{ fontSize: 30 }}>
-            {next.tasks.filter((t) => t.who !== "Everyone").map((t) => t.who).filter((v, i, a) => a.indexOf(v) === i).join(" · ") || "—"}
-          </div>
-          <div className="s">{next.food ? "Food run here" : next.field ? "Nash's field here" : `${Math.round(next.minutes)} min stop`}</div>
         </div>
       </div>
-      <div className="note">{nowAbs != null ? `Last fix ${formatClock(nowAbs)}` : "No GPS fix yet"}</div>
+      <div className="hud-actions">
+        <button className="btn big" onClick={() => log("charge", "plugged in")}>
+          PLUGGED IN
+        </button>
+        <button className="btn big" onClick={() => log("arrive", "arrived")}>
+          ARRIVED
+        </button>
+      </div>
+      <div className="note" aria-live="polite">
+        {logged ?? (gps.error ? "Allow location for Rover in Chrome's site settings." : "Taps go to the mission log with time and place.")}
+      </div>
     </div>
   );
 }

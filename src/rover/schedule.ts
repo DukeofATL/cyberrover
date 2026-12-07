@@ -56,6 +56,8 @@ export interface DaySchedule {
 
 /** Stops more than three hours apart are flagged for Brody. Two to three hours is the target. */
 export const BRODY_STRETCH_MIN = 180;
+/** Past four hours between stops the note becomes an alert. */
+export const BRODY_ALERT_MIN = 240;
 const MEAL_CLOCKS = [7 * 60 + 30, 12 * 60 + 30, 18 * 60];
 
 function clockOf(abs: number): number {
@@ -154,7 +156,16 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       }
     }
     const corridor = route === "BYPASS" && legs.some((leg) => hasBypass(leg.id)) ? " on the I-287 side" : "";
-    enroute.push({ nodeId: null, kind: "charge", name: `Charge stop${corridor} (Tesla picks)`, mile: at, minutes: 0, point: null });
+    let acc2 = 0;
+    let legIndex = legs.length - 1;
+    for (let i = 0; i < legs.length; i += 1) {
+      acc2 += legs[i].miles;
+      if (at <= acc2) {
+        legIndex = i;
+        break;
+      }
+    }
+    enroute.push({ legIndex, nodeId: null, kind: "charge", name: `Charge stop${corridor} (Tesla picks)`, mile: at, minutes: 0, point: null });
   }
   // Charge minutes follow the engine leg by leg when it reports them (Thursday), else split evenly.
   if (day.workArrive && enroute.every((stop) => stop.legIndex != null)) {
@@ -287,8 +298,8 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       if (stretch > BRODY_STRETCH_MIN) {
         tasks.push({
           who: "Brody",
-          text: `${Math.round(stretch / 6) / 10} hours since the last stop. That's past the two-to-three-hour target, so take a short extra break before here if he's restless.`,
-          alert: true,
+          text: `${Math.round(stretch / 6) / 10} hours since the last stop, past the two-to-three-hour target. Add a short break if he's awake and restless.`,
+          alert: stretch > BRODY_ALERT_MIN,
         });
       }
     }
@@ -320,6 +331,13 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       }
     }
     if (stop.kind === "arrive") {
+      if (clockOf(stop.arriveAbs) >= 21 * 60 || clockOf(stop.arriveAbs) < 4 * 60) {
+        tasks.push({
+          who: "Everyone",
+          text: "Late arrival: call the hotel ahead to confirm late check-in with a dog and a cat.",
+          alert: true,
+        });
+      }
       tasks.push({ who: "Everyone", text: "Coat goes on Brody at the door, never under the harness." });
       tasks.push({ who: "Minnie", text: "Carrier comes in first, with her litter and water." });
     }
@@ -334,12 +352,21 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     "Water, food and the litter pan are within reach.",
   ];
 
+  // Trace the outline through every stop with a known point (chargers, Florence, the bridge) so
+  // tracking follows the real corridor, not a straight line between overnights.
+  const marks: { mile: number; point: LatLon }[] = line.map((point, i) => ({ mile: lineMiles[i], point }));
+  for (const stop of stops) {
+    if (stop.point && stop.kind === "charge") marks.push({ mile: stop.mile, point: stop.point });
+  }
+  marks.sort((a, b) => a.mile - b.mile);
+  const traced = marks.filter((mark, i) => i === 0 || mark.mile - marks[i - 1].mile > 0.5);
+
   return {
     dayId,
     day,
     stops,
-    line,
-    lineMiles,
+    line: traced.map((mark) => mark.point),
+    lineMiles: traced.map((mark) => mark.mile),
     totalMiles: day.miles,
     longestStretch: longest,
     checklist,

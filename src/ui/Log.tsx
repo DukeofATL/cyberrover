@@ -3,6 +3,8 @@ import { appendLog, evrLine, readLog, removeLog, type LogEntry, type LogKind } f
 import type { TrackReading } from "../rover/tracking";
 import type { GpsState } from "./useDevice";
 
+const DRAFT_KEY = "cyberrover-note-draft";
+
 const QUICK: { kind: LogKind; label: string; text: string }[] = [
   { kind: "depart", label: "Departed", text: "departed" },
   { kind: "charge", label: "Plugged in", text: "plugged in" },
@@ -14,14 +16,29 @@ const QUICK: { kind: LogKind; label: string; text: string }[] = [
   { kind: "fix", label: "Mark position", text: "position" },
 ];
 
-export function Log(props: { gps: GpsState; reading: TrackReading | null; place: string }) {
+export function Log(props: { gps: GpsState; reading: TrackReading | null; fromPlace: string; toPlace: string }) {
   const [entries, setEntries] = useState<LogEntry[]>(() => readLog());
   const [soc, setSoc] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNoteState] = useState(() => {
+    try {
+      return localStorage.getItem(DRAFT_KEY) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const setNote = (value: string) => {
+    setNoteState(value);
+    try {
+      localStorage.setItem(DRAFT_KEY, value);
+    } catch {
+      /* private mode */
+    }
+  };
+  const [confirmId, setConfirmId] = useState<string | null>(null);
 
   const add = (kind: LogKind, text: string) => {
     const pct = Number(soc);
-    const full = kind === "arrive" || kind === "depart" ? `${text} ${props.place}` : text;
+    const full = kind === "depart" ? `${text} ${props.fromPlace}` : kind === "arrive" ? `${text} ${props.toPlace}` : text;
     setEntries(
       appendLog({
         at: new Date().toISOString(),
@@ -112,9 +129,21 @@ export function Log(props: { gps: GpsState; reading: TrackReading | null; place:
                 {evrLine(entry)}
                 {entry.gapMinutes != null ? ` Δ${entry.gapMinutes > 0 ? "+" : ""}${entry.gapMinutes}m` : ""}
               </span>
-              <button className="x" aria-label="Delete entry" onClick={() => setEntries(removeLog(entry.id))}>
-                ✕
-              </button>
+              {confirmId === entry.id ? (
+                <button
+                  className="mini danger"
+                  onClick={() => {
+                    setEntries(removeLog(entry.id));
+                    setConfirmId(null);
+                  }}
+                >
+                  DELETE
+                </button>
+              ) : (
+                <button className="x" aria-label="Delete entry" onClick={() => setConfirmId(entry.id)}>
+                  ✕
+                </button>
+              )}
             </div>
           ))}
         </div>

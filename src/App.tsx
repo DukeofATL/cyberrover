@@ -7,7 +7,7 @@ import { daySchedule, scheduleTone, type DaySchedule } from "./rover/schedule";
 import { activeDay, readTrack } from "./rover/tracking";
 import { requestPersist } from "./rover/log";
 import { Glyph, Patch, SOL, TabIcon } from "./ui/parts";
-import { Today } from "./ui/Today";
+import { Today, cleanName } from "./ui/Today";
 import { Options } from "./ui/Options";
 import { Traverse } from "./ui/Traverse";
 import { Log } from "./ui/Log";
@@ -18,11 +18,30 @@ type Tab = "today" | "traverse" | "options" | "log";
 
 const NIGHT_KEY = "cyberrover-night";
 
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? "on" : "off");
+  } catch {
+    /* private mode */
+  }
+}
+
 export default function App() {
   const { input, setInput } = useTripState();
   const baseline = useMemo(() => planTrip(input), [input]);
   const live = useLivePlan(input);
-  const plan = live.data?.plan ?? baseline;
+  // Live results belong to the choices they were computed for; after a change, show the new plan until they catch up.
+  const liveData =
+    live.data && JSON.stringify(live.data.plan.input.selections) === JSON.stringify(input.selections) ? live.data : null;
+  const plan = liveData?.plan ?? baseline;
   const odds = useMemo(() => tripOdds(input, 400), [input]);
   const now = useNow();
   const nowAbs = tripAbs(new Date(now));
@@ -30,22 +49,12 @@ export default function App() {
   const [dayId, setDayId] = useState<DayId>(() => activeDay(baseline, nowAbs));
   const [sheet, setSheet] = useState<"settings" | "checklist" | null>(null);
   const [drive, setDrive] = useState(false);
-  const [night, setNight] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(NIGHT_KEY) === "on";
-    } catch {
-      return false;
-    }
-  });
+  const [night, setNight] = useState<boolean>(() => readFlag(NIGHT_KEY));
   const gps = useGps();
 
   useEffect(() => {
     document.documentElement.dataset.night = night ? "on" : "off";
-    try {
-      localStorage.setItem(NIGHT_KEY, night ? "on" : "off");
-    } catch {
-      /* ignore */
-    }
+    writeFlag(NIGHT_KEY, night);
   }, [night]);
 
   useEffect(() => {
@@ -64,6 +73,8 @@ export default function App() {
     return readTrack(schedules[tracking], { point: gps.point, nowAbs: tripAbs(new Date(gps.at)) });
   }, [gps.point, gps.at, schedules, tracking]);
   const dayReading = reading && reading.dayId === dayId ? reading : null;
+  const trackingDay = plan.days.find((d) => d.id === tracking)!;
+  const limitations = liveData?.limitations ?? [];
 
   return (
     <div className="app">
@@ -74,7 +85,7 @@ export default function App() {
         <button className={`icon-btn ${night ? "on" : ""}`} onClick={() => setNight((n) => !n)} aria-pressed={night}>
           NIGHT
         </button>
-        <button className="icon-btn" onClick={() => setSheet("settings")}>
+        <button className="icon-btn" onClick={() => setSheet("settings")} aria-label="Settings">
           SET
         </button>
       </header>
@@ -85,9 +96,12 @@ export default function App() {
           return (
             <button key={id} className={`sol ${id === dayId ? "sel" : ""}`} onClick={() => setDayId(id)} aria-current={id === dayId}>
               <div className="n">{SOL[id].replace("SOL ", "S")}</div>
-              <div className="d">{day.shortLabel}</div>
+              <div className="d">
+                <span className="dw">{day.weekday.slice(0, 3)} </span>
+                {Number(day.date.slice(8))}
+              </div>
               <div className="g">
-                <Glyph tone={scheduleTone(schedules[id])} size={10} />
+                <Glyph tone={scheduleTone(schedules[id])} size={14} />
               </div>
             </button>
           );
@@ -103,11 +117,12 @@ export default function App() {
             dayId={dayId}
             schedule={schedules[dayId]}
             odds={odds}
-            live={live.data}
-            liveUpdatedAt={live.updatedAt}
-            liveError={live.error}
+            live={liveData}
+            manualEta={live.manualEta}
+            setManualEta={live.setManualEta}
             gps={gps}
             reading={dayReading}
+            nowAbs={nowAbs}
             onChecklist={() => setSheet("checklist")}
             onDrive={() => setDrive(true)}
           />
@@ -125,13 +140,33 @@ export default function App() {
           />
         )}
         {tab === "options" && <Options input={input} plan={baseline} onPick={(day, letter) => setInput(withChoice(input, day, letter))} />}
-        {tab === "log" && <Log gps={gps} reading={reading} place={plan.days.find((d) => d.id === tracking)!.toName} />}
-        <p className="note" style={{ padding: "16px var(--pad)" }}>
-          {live.updatedAt
-            ? `Live traffic and weather from ${new Date(live.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
-            : "Showing the saved plan. Live traffic and weather load when there's signal."}{" "}
-          Saved on this phone. Works offline.
-        </p>
+        {tab === "log" && (
+          <Log gps={gps} reading={reading} fromPlace={cleanName(trackingDay.fromName)} toPlace={cleanName(trackingDay.toName)} />
+        )}
+        <div className="footer">
+          <p className="note">
+            {live.updatedAt && liveData
+              ? `Live traffic and weather from ${new Date(live.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
+              : live.error
+                ? `Live data didn't load (${live.error}). Showing the saved plan.`
+                : "Showing the saved plan. Live traffic and weather load when there's signal."}{" "}
+            Saved on this phone. Works offline.
+          </p>
+          {limitations.length > 0 && (
+            <details className="manual">
+              <summary>
+                {limitations.length} live data note{limitations.length === 1 ? "" : "s"}
+              </summary>
+              <ul className="tasks">
+                {limitations.map((text, i) => (
+                  <li key={i}>
+                    <span>{text}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
       </main>
 
       <nav className="tabs" aria-label="Sections">
@@ -145,7 +180,7 @@ export default function App() {
 
       {sheet === "settings" && <Settings input={input} setInput={setInput} onClose={() => setSheet(null)} />}
       {sheet === "checklist" && <Checklist schedule={schedules[dayId]} onClose={() => setSheet(null)} />}
-      {drive && <DriveMode schedule={schedules[tracking]} reading={reading} onClose={() => setDrive(false)} />}
+      {drive && <DriveMode schedule={schedules[tracking]} reading={reading} gps={gps} onClose={() => setDrive(false)} />}
     </div>
   );
 }

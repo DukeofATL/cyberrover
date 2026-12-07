@@ -1,7 +1,7 @@
 import type { DayId, TripPlan } from "../engine";
 import { haversine } from "../conditions/geo";
 import type { LatLon } from "../conditions/types";
-import { plannedAbsAtMile, type DaySchedule } from "./schedule";
+import { plannedAbsAtMile, type DaySchedule, type ScheduleStop } from "./schedule";
 
 /**
  * Plan against actual from one GPS fix: how far along today's route the truck is,
@@ -22,15 +22,24 @@ export interface TrackReading {
   fraction: number;
   /** Straight-line miles off the route outline. The outline is coarse, so 25 or more means "not on today's route". */
   offRouteMiles: number;
+  /** Near the route and within six hours of the plan: a gap worth showing. */
   onRoute: boolean;
+  /** Near the route but more than six hours off the plan's clock (a different day, or a stale fix). */
+  offPlanClock: boolean;
   plannedAbs: number;
-  /** Positive means behind the plan. */
+  /** Positive means behind the plan, as it affects arrival (a work window can absorb delay). */
   gapMinutes: number;
+  /** Positive means behind the plan right here, before any work window absorbs it. */
+  rawGapMinutes: number;
+  /** Name of the stop the truck is parked at, when it's within a mile and a half of one. */
+  parkedAt: string | null;
   projectedArriveAbs: number;
   plannedArriveAbs: number;
 }
 
 export const OFF_ROUTE_MILES = 25;
+/** A gap bigger than this means the fix belongs to another day, not a delay. */
+export const MAX_GAP_MINUTES = 360;
 
 function project(point: LatLon, a: LatLon, b: LatLon): { t: number; miles: number } {
   const latScale = 69.093;
@@ -45,6 +54,9 @@ function project(point: LatLon, a: LatLon, b: LatLon): { t: number; miles: numbe
   return { t, miles: haversine(point, near) };
 }
 
+/** Within this many miles of a stop, a fix counts as parked there. */
+export const PARKED_MILES = 1.5;
+
 export function readTrack(schedule: DaySchedule, fix: TrackFix): TrackReading {
   const { line, lineMiles } = schedule;
   let best = { mile: 0, off: Infinity };
@@ -55,20 +67,48 @@ export function readTrack(schedule: DaySchedule, fix: TrackFix): TrackReading {
     }
   }
   const total = schedule.totalMiles;
-  const mile = Math.max(0, Math.min(total, best.mile));
-  const plannedAbs = plannedAbsAtMile(schedule, mile);
+  let mile = Math.max(0, Math.min(total, best.mile));
+
+  // Parked at a stop: hold the plan's clock through the stop instead of jumping across it.
+  const parked = schedule.stops.find(
+    (stop) =>
+      stop.kind !== "arrive" &&
+      (stop.point ? haversine(fix.point, stop.point) <= PARKED_MILES : Math.abs(stop.mile - mile) <= PARKED_MILES),
+  );
+  let plannedAbs: number;
+  if (parked) {
+    mile = parked.mile;
+    plannedAbs =
+      fix.nowAbs < parked.arriveAbs ? parked.arriveAbs : fix.nowAbs > parked.departAbs ? parked.departAbs : fix.nowAbs;
+  } else {
+    plannedAbs = plannedAbsAtMile(schedule, mile);
+  }
   const gap = fix.nowAbs - plannedAbs;
   const plannedArrive = schedule.stops[schedule.stops.length - 1].arriveAbs;
+
+  // A fixed work window (Thursday's LIVE) soaks up delay before it: the truck leaves at the window's end either way.
+  let projected = plannedArrive + gap;
+  const work = schedule.stops.find((stop) => stop.kind === "work");
+  const windowEnd = schedule.day.workArrive?.windowEnd;
+  if (work && windowEnd != null && mile < work.mile) {
+    const projectedWorkArrive = work.arriveAbs + gap;
+    const projectedWorkDepart = Math.max(windowEnd, projectedWorkArrive + schedule.day.florenceChargeMinutes);
+    projected = plannedArrive + (projectedWorkDepart - work.departAbs);
+  }
+  const effectiveGap = projected - plannedArrive;
   return {
     dayId: schedule.dayId,
     mile,
     fraction: total > 0 ? mile / total : 0,
     offRouteMiles: best.off,
-    onRoute: best.off < OFF_ROUTE_MILES,
+    onRoute: best.off < OFF_ROUTE_MILES && Math.abs(gap) <= MAX_GAP_MINUTES,
+    offPlanClock: best.off < OFF_ROUTE_MILES && Math.abs(gap) > MAX_GAP_MINUTES,
     plannedAbs,
-    gapMinutes: gap,
-    projectedArriveAbs: plannedArrive + gap,
+    gapMinutes: effectiveGap,
+    rawGapMinutes: gap,
+    projectedArriveAbs: projected,
     plannedArriveAbs: plannedArrive,
+    parkedAt: parked && parked.kind !== "depart" ? parked.name.replace(/\s*\(.*\)$/, "") : parked ? "the start" : null,
   };
 }
 
@@ -88,4 +128,36 @@ export function gapWords(gapMinutes: number): string {
   const m = rounded % 60;
   const amount = h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m} min`;
   return gapMinutes > 0 ? `${amount} behind` : `${amount} ahead`;
+}
+
+export interface WorkRisk {
+  /** Projected arrival at the work stop with today's gap carried forward. */
+  projectedAbs: number;
+  windowStart: number;
+  /** Minutes of setup margin left; negative means late for the start. */
+  marginMinutes: number;
+  level: "ok" | "tight" | "late";
+  /** Last charge stop still ahead before the work stop, a place to pull over for the call. */
+  fallback: ScheduleStop | null;
+}
+
+/** Thursday: will the truck reach Florence before LIVE starts, given where it is now? */
+export function workRisk(schedule: DaySchedule, reading: TrackReading | null): WorkRisk | null {
+  const work = schedule.stops.find((stop) => stop.kind === "work");
+  const start = schedule.day.workArrive?.windowStart;
+  if (!work || start == null) return null;
+  const mile = reading?.onRoute ? reading.mile : 0;
+  if (mile >= work.mile) return null;
+  const gap = reading?.onRoute ? reading.rawGapMinutes : 0;
+  const projectedAbs = work.arriveAbs + gap;
+  const margin = start - projectedAbs;
+  const fallback =
+    schedule.stops.filter((stop) => stop.kind === "charge" && stop.mile > mile + 1 && stop.mile < work.mile).pop() ?? null;
+  return {
+    projectedAbs,
+    windowStart: start,
+    marginMinutes: margin,
+    level: margin < 0 ? "late" : margin < 10 ? "tight" : "ok",
+    fallback,
+  };
 }

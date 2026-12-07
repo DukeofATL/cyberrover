@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APP_DEFAULTS, DAY_ORDER, planTrip } from "../src/engine";
-import { BRODY_STRETCH_MIN, daySchedule, plannedAbsAtMile } from "../src/rover/schedule";
+import { BRODY_ALERT_MIN, daySchedule, plannedAbsAtMile } from "../src/rover/schedule";
 import { activeDay, gapWords, readTrack } from "../src/rover/tracking";
 import { appendLog, evrLine, readLog, removeLog } from "../src/rover/log";
 
@@ -40,14 +40,14 @@ describe("family schedule", () => {
     for (const id of DAY_ORDER) {
       const schedule = daySchedule(plan, APP_DEFAULTS, id);
       const flagged = schedule.stops.some((stop) => stop.tasks.some((t) => t.who === "Brody" && t.alert));
-      expect(flagged).toBe(schedule.longestStretch > BRODY_STRETCH_MIN);
+      expect(flagged).toBe(schedule.longestStretch > BRODY_ALERT_MIN);
     }
   });
 
   it("never names a Bronx charger on the default bypass", () => {
     const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
     expect(fri.stops.map((s) => s.name).join(" ")).not.toMatch(/Bronx/);
-    expect(fri.line.length).toBe(3);
+    expect(fri.line.length).toBeGreaterThanOrEqual(3);
   });
 });
 
@@ -63,8 +63,9 @@ describe("plan against actual", () => {
   });
 
   it("reads 45 minutes behind when it's 45 minutes late at the bridge", () => {
-    const bridge = fri.line[1];
-    const at = plannedAbsAtMile(fri, fri.lineMiles[1]);
+    const i = fri.line.findIndex((p) => Math.abs(p.lat - 41.0705) < 1e-6);
+    const bridge = fri.line[i];
+    const at = plannedAbsAtMile(fri, fri.lineMiles[i]);
     const reading = readTrack(fri, { point: bridge, nowAbs: at + 45 });
     expect(reading.gapMinutes).toBeCloseTo(45, 0);
     expect(reading.projectedArriveAbs - reading.plannedArriveAbs).toBeCloseTo(45, 0);
@@ -121,5 +122,64 @@ describe("Thursday LIVE window", () => {
     const late = planTrip({ ...APP_DEFAULTS, departures: { ...APP_DEFAULTS.departures, THU: "10:00" } });
     const thu = late.days.find((d) => d.id === "THU")!;
     expect(thu.flags.some((f) => f.id === "THU-live-late" && f.severity === "fail")).toBe(true);
+  });
+});
+
+describe("reviewer fixes", () => {
+  it("treats a fix six hours off the plan clock as not today's plan", async () => {
+    const { readTrack } = await import("../src/rover/tracking");
+    const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
+    const reading = readTrack(fri, { point: fri.line[fri.line.length - 2], nowAbs: fri.stops[0].departAbs - 3 * 1440 });
+    expect(reading.onRoute).toBe(false);
+    expect(reading.offPlanClock).toBe(true);
+  });
+
+  it("warns that LIVE is at risk and names a place to pull over", async () => {
+    const { readTrack, workRisk } = await import("../src/rover/tracking");
+    const thu = daySchedule(plan, APP_DEFAULTS, "THU");
+    const start = thu.line[0];
+    const onTime = workRisk(thu, readTrack(thu, { point: start, nowAbs: thu.stops[0].departAbs }));
+    expect(onTime?.level).toBe("ok");
+    const late = workRisk(thu, readTrack(thu, { point: start, nowAbs: thu.stops[0].departAbs + 40 }));
+    expect(late?.level).toBe("late");
+    expect(late?.fallback?.name).toMatch(/St\. George/);
+  });
+});
+
+describe("stress-test fixes", () => {
+  it("reads parked, on plan, through the whole LIVE block", async () => {
+    const { readTrack } = await import("../src/rover/tracking");
+    const thu = daySchedule(plan, APP_DEFAULTS, "THU");
+    const work = thu.stops.find((s) => s.kind === "work")!;
+    for (const t of [work.arriveAbs + 10, (work.arriveAbs + work.departAbs) / 2, work.departAbs - 5]) {
+      const reading = readTrack(thu, { point: { lat: work.point!.lat + 0.005, lon: work.point!.lon }, nowAbs: t });
+      expect(reading.parkedAt).toMatch(/Florence/);
+      expect(Math.abs(reading.gapMinutes)).toBeLessThan(1);
+    }
+  });
+
+  it("absorbs a morning delay into the LIVE block instead of pushing Emporia", async () => {
+    const { readTrack, workRisk } = await import("../src/rover/tracking");
+    const thu = daySchedule(plan, APP_DEFAULTS, "THU");
+    const reading = readTrack(thu, { point: thu.line[0], nowAbs: thu.stops[0].departAbs + 15 });
+    expect(reading.rawGapMinutes).toBeCloseTo(15, 0);
+    expect(reading.gapMinutes).toBeCloseTo(0, 0);
+    expect(workRisk(thu, reading)?.level).toBe("tight");
+  });
+
+  it("keeps Richmond on Friday's route now that the outline follows the chargers", async () => {
+    const { readTrack } = await import("../src/rover/tracking");
+    const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
+    const reading = readTrack(fri, { point: { lat: 37.54, lon: -77.43 }, nowAbs: fri.stops[0].departAbs + 90 });
+    expect(reading.offRouteMiles).toBeLessThan(25);
+  });
+
+  it("puts an invented cold stop on the right side of Florence", () => {
+    const cold = { ...APP_DEFAULTS, scenario: "COLD" as const, morningSoc: 0.6 };
+    const coldPlan = planTrip(cold);
+    const thu = daySchedule(coldPlan, cold, "THU");
+    const day = coldPlan.days.find((d) => d.id === "THU")!;
+    const work = thu.stops.find((s) => s.kind === "work")!;
+    expect(work.arriveAbs).toBeCloseTo(day.workArrive!.abs, 3);
   });
 });

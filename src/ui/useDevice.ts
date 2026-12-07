@@ -13,6 +13,16 @@ export interface GpsState {
  * Phone GPS while the app is open. Android stops reporting when the screen is off,
  * so tracking pairs with the screen-awake lock below.
  */
+const TRACK_KEY = "cyberrover-tracking";
+
+function rememberTracking(on: boolean): void {
+  try {
+    localStorage.setItem(TRACK_KEY, on ? "on" : "off");
+  } catch {
+    /* private mode */
+  }
+}
+
 export function useGps(): GpsState & { start: () => void; stop: () => void } {
   const [state, setState] = useState<GpsState>({ on: false, point: null, accuracyMeters: null, at: null, error: null });
   const watchRef = useRef<number | null>(null);
@@ -20,6 +30,7 @@ export function useGps(): GpsState & { start: () => void; stop: () => void } {
   const stop = useCallback(() => {
     if (watchRef.current != null && typeof navigator !== "undefined") navigator.geolocation.clearWatch(watchRef.current);
     watchRef.current = null;
+    rememberTracking(false);
     setState((s) => ({ ...s, on: false }));
   }, []);
 
@@ -29,6 +40,7 @@ export function useGps(): GpsState & { start: () => void; stop: () => void } {
       return;
     }
     if (watchRef.current != null) return;
+    rememberTracking(true);
     setState((s) => ({ ...s, on: true, error: null }));
     watchRef.current = navigator.geolocation.watchPosition(
       (pos) =>
@@ -44,7 +56,20 @@ export function useGps(): GpsState & { start: () => void; stop: () => void } {
     );
   }, []);
 
-  useEffect(() => stop, [stop]);
+  // Android can close the app mid-drive; tracking picks up again on reopen if it was on.
+  useEffect(() => {
+    let resume = false;
+    try {
+      resume = localStorage.getItem(TRACK_KEY) === "on";
+    } catch {
+      resume = false;
+    }
+    if (resume) start();
+    return () => {
+      if (watchRef.current != null && typeof navigator !== "undefined") navigator.geolocation.clearWatch(watchRef.current);
+      watchRef.current = null;
+    };
+  }, [start]);
   return { ...state, start, stop };
 }
 

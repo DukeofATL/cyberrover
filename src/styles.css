@@ -7,7 +7,7 @@
   --grid: rgba(217, 162, 122, 0.07);
   --text-1: #f4ece6;
   --text-2: #bfafa4;
-  --text-3: #8d7b70;
+  --text-3: #a8968a;
   --mars: #e2582b;
   --mars-dim: #7a3018;
   --dust: #d9a27a;
@@ -30,10 +30,13 @@
   --grid: rgba(226, 88, 43, 0.05);
   --text-1: #e8a27c;
   --text-2: #b0704f;
-  --text-3: #7a4632;
+  --text-3: #a86a52;
   --mars: #c44c28;
+  --mars-dim: #4a1c0f;
   --dust: #a86a4a;
-  --go: #c99a3e;
+  --go: #5f9a74;
+  --watch: #c9922e;
+  --nogo: #c4473a;
   --info: #b0704f;
 }
 
@@ -108,8 +111,8 @@ button {
   flex: 1;
 }
 .icon-btn {
-  min-width: 44px;
-  height: 40px;
+  min-width: 56px;
+  height: 48px;
   padding: 0 12px;
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -120,8 +123,8 @@ button {
   color: var(--text-2);
 }
 .icon-btn.on {
-  color: var(--bg-0);
-  background: var(--mars);
+  color: var(--mars);
+  background: transparent;
   border-color: var(--mars);
 }
 
@@ -136,9 +139,14 @@ button {
   border: 1px solid var(--line);
   background: var(--bg-1);
   border-radius: 10px;
-  padding: 7px 2px 6px;
+  padding: 8px 2px 7px;
   text-align: center;
-  min-height: 56px;
+  min-height: 68px;
+}
+@media (max-width: 380px) {
+  .sol .dw {
+    display: none;
+  }
 }
 .sol.sel {
   border-color: var(--mars);
@@ -202,7 +210,7 @@ button {
 }
 .label {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-3);
@@ -328,7 +336,10 @@ button {
   background: var(--mars);
 }
 .btn {
-  min-height: 44px;
+  min-height: 52px;
+  font-family: var(--font-mono);
+  letter-spacing: 0.08em;
+  font-size: 13px;
   padding: 0 16px;
   border-radius: 10px;
   border: 1px solid var(--mars);
@@ -430,6 +441,7 @@ button {
 }
 .tl .what {
   font-weight: 600;
+  font-size: 16px;
 }
 .tl .meta {
   font-family: var(--font-mono);
@@ -445,7 +457,7 @@ button {
   gap: 3px;
 }
 .tasks li {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-2);
   display: flex;
   gap: 6px;
@@ -589,7 +601,7 @@ button {
 }
 .seg button {
   flex: 1;
-  min-height: 40px;
+  min-height: 48px;
   border-radius: 10px;
   border: 1px solid var(--line);
   background: var(--bg-2);
@@ -611,7 +623,8 @@ input[type="number"] {
   border: 1px solid var(--line);
   color: var(--text-1);
   border-radius: 8px;
-  min-height: 40px;
+  min-height: 48px;
+  font-size: 16px;
   padding: 0 10px;
   font-family: var(--font-mono);
 }
@@ -716,7 +729,7 @@ input[type="number"] {
   background: #000;
   color: var(--text-1);
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto auto 1fr auto auto;
   padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 18px);
 }
 .drive .cells {
@@ -763,4 +776,261 @@ input[type="number"] {
 }
 .tasks.kit li.muted {
   color: var(--text-3);
+}
+
+/* Console tiles */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.tile {
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.tile.wide {
+  grid-column: span 2;
+}
+.tile .k {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  color: var(--text-3);
+}
+.tile .v {
+  font-family: var(--font-mono);
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.tile .v.xl {
+  font-size: 44px;
+}
+.tile .s {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.btn-row.three {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+}
+
+/* LIVE banner */
+.banner.ok {
+  border-color: var(--go);
+}
+.banner.tight {
+  border-color: var(--watch);
+  background: color-mix(in srgb, var(--watch) 10%, var(--bg-1));
+}
+.banner.late {
+  border-color: var(--nogo);
+  background: color-mix(in srgb, var(--nogo) 14%, var(--bg-1));
+}
+
+/* Stops */
+.stop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+.stop-head .icons {
+  font-size: 15px;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+.tl:not(.open) {
+  padding-bottom: 8px;
+}
+.spot-actions {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  min-width: 52px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--mars);
+  background: transparent;
+  color: var(--mars);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+.mini.danger {
+  border-color: var(--nogo);
+  color: var(--nogo);
+}
+.tasks.kit li {
+  flex-wrap: wrap;
+}
+
+/* Road weather */
+.bands {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.band {
+  display: grid;
+  grid-template-columns: 18px 70px 1fr;
+  gap: 8px;
+  align-items: center;
+  font-size: 14px;
+}
+
+/* Manual ETA and notes */
+.manual {
+  margin-top: 10px;
+}
+.manual summary {
+  cursor: pointer;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.manual-row {
+  padding: 6px 0;
+  align-items: center;
+}
+.manual-row input {
+  width: 96px;
+}
+.footer {
+  padding: 16px var(--pad);
+}
+
+/* Drive HUD */
+.drive .hud-band {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 4px;
+  padding: 16px;
+  border-radius: 16px;
+  font-family: var(--font-mono);
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  border: 2px solid currentColor;
+}
+.drive.tone-ok .hud-band {
+  color: var(--go);
+}
+.drive.tone-warn .hud-band {
+  color: var(--watch);
+}
+.drive.tone-fail .hud-band {
+  color: var(--nogo);
+}
+.drive.tone-fail {
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--nogo) 40%, transparent);
+}
+.drive.tone-warn {
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--watch) 30%, transparent);
+}
+.drive .cells {
+  align-content: start;
+  padding-top: 18px;
+}
+.drive .cell .v {
+  font-size: 64px;
+}
+.hud-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.btn.big {
+  min-height: 76px;
+  font-size: 16px;
+}
+
+.daybars {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.daybar {
+  display: grid;
+  grid-template-columns: 34px 1fr 44px;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.daybar .track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg-2);
+}
+.daybar .track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--go);
+}
+.daybar .track i.near {
+  background: var(--watch);
+}
+.daybar .track i.over {
+  background: var(--nogo);
+}
+.daybar .track b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-left: 2px dashed var(--text-1);
+}
+.opt .delta {
+  font-family: var(--font-mono);
+  letter-spacing: 0.1em;
+  font-size: 11px;
+  color: var(--mars);
+}
+.odds .cap {
+  font-size: 11px;
+}
+
+.legend {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.legend .sw {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--text-1);
+  margin-left: 6px;
+}
+.legend .sw.south {
+  border-top-color: var(--info);
+}
+.legend .sw.done {
+  border-top: 3px solid var(--mars);
 }
