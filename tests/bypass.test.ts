@@ -46,7 +46,7 @@ describe("Tappan Zee bypass", () => {
     const routed = urls.filter((url) => url.includes("calculateRoute"));
     const crossing = routed.filter((url) => url.includes(bridge));
     expect(crossing.length).toBeGreaterThanOrEqual(2);
-    for (const url of crossing) expect(url).toMatch(/41\.416319,-72\.99963/);
+    for (const url of crossing) expect(url).toMatch(/41.42,-73/);
   });
 });
 
@@ -60,7 +60,7 @@ describe("bypass versus I-95 with live traffic", () => {
       if (!url.includes("calculateRoute")) return new Response("{}", { status: 503 });
       const body = structuredClone(fixture);
       // Through the Bronx takes 45 minutes longer than across the bridge in this fake.
-      const seconds = url.includes("41.416319") ? (url.includes(bridge) ? 30000 : 32700) : 7200;
+      const seconds = url.includes("41.42,-73") ? (url.includes(bridge) ? 30000 : 32700) : 7200;
       body.routes[0].summary.travelTimeInSeconds = seconds;
       return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
     };

@@ -88,3 +88,8 @@ export function addCalendarDays(ymd: string, days: number): string {
   const utc = new Date(Date.UTC(year, month - 1, day + days));
   return utc.toISOString().slice(0, 10);
 }
+
+/** An instant to engine absolute minutes (midnight Dec 16 Eastern = 0). */
+export function tripAbs(instant: Date): number {
+  return (instant.getTime() - tripMidnight.getTime()) / 60_000;
+}

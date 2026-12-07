@@ -1,0 +1,95 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { LatLon } from "../conditions/types";
+
+export interface GpsState {
+  on: boolean;
+  point: LatLon | null;
+  accuracyMeters: number | null;
+  at: number | null;
+  error: string | null;
+}
+
+/**
+ * Phone GPS while the app is open. Android stops reporting when the screen is off,
+ * so tracking pairs with the screen-awake lock below.
+ */
+export function useGps(): GpsState & { start: () => void; stop: () => void } {
+  const [state, setState] = useState<GpsState>({ on: false, point: null, accuracyMeters: null, at: null, error: null });
+  const watchRef = useRef<number | null>(null);
+
+  const stop = useCallback(() => {
+    if (watchRef.current != null && typeof navigator !== "undefined") navigator.geolocation.clearWatch(watchRef.current);
+    watchRef.current = null;
+    setState((s) => ({ ...s, on: false }));
+  }, []);
+
+  const start = useCallback(() => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setState((s) => ({ ...s, error: "This browser has no location access." }));
+      return;
+    }
+    if (watchRef.current != null) return;
+    setState((s) => ({ ...s, on: true, error: null }));
+    watchRef.current = navigator.geolocation.watchPosition(
+      (pos) =>
+        setState({
+          on: true,
+          point: { lat: pos.coords.latitude, lon: pos.coords.longitude },
+          accuracyMeters: pos.coords.accuracy,
+          at: pos.timestamp,
+          error: null,
+        }),
+      (err) => setState((s) => ({ ...s, error: err.code === 1 ? "Location permission was denied. Allow it for Rover in Chrome's site settings." : err.message })),
+      { enableHighAccuracy: true, maximumAge: 30_000, timeout: 60_000 },
+    );
+  }, []);
+
+  useEffect(() => stop, [stop]);
+  return { ...state, start, stop };
+}
+
+interface WakeLockSentinelLike {
+  release: () => Promise<void>;
+}
+
+/** Keeps the screen on while wanted. Chrome drops the lock when the app is hidden, so it is re-requested on return. */
+export function useWakeLock(wanted: boolean): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (!wanted) return;
+    let sentinel: WakeLockSentinelLike | null = null;
+    let cancelled = false;
+    const nav = navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<WakeLockSentinelLike> } };
+    const acquire = async () => {
+      try {
+        if (!nav.wakeLock || document.visibilityState !== "visible") return;
+        sentinel = await nav.wakeLock.request("screen");
+        if (!cancelled) setHeld(true);
+      } catch {
+        setHeld(false);
+      }
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void acquire();
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      void sentinel?.release().catch(() => undefined);
+      setHeld(false);
+    };
+  }, [wanted]);
+  return held;
+}
+
+/** Minute clock for "now" readouts. */
+export function useNow(stepMs = 30_000): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), stepMs);
+    return () => clearInterval(id);
+  }, [stepMs]);
+  return now;
+}

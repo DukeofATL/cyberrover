@@ -1,0 +1,343 @@
+import { BYPASS_VIA, SPEED_FACTOR, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
+import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
+import { dayById } from "../engine/plan";
+import type { DayId, DayPlan, PlanInput, TripPlan } from "../engine";
+import { chainsForPlan, chargerNodes, nodePoint } from "../conditions/graph";
+import type { LatLon } from "../conditions/types";
+import { hasField } from "./places";
+
+/**
+ * One day laid out stop by stop, with the family's needs at each stop.
+ * Built only from the engine's own numbers: the same drive minutes, charge minutes,
+ * Florence block, food and dog field the 8.5-hour test already counts.
+ */
+
+export type StopKind = "depart" | "charge" | "work" | "arrive";
+
+export interface FamilyTask {
+  who: "Brody" | "Nash" | "Minnie" | "Everyone";
+  text: string;
+  /** Things that need attention, such as a long stretch or a dark field. */
+  alert?: boolean;
+}
+
+export interface ScheduleStop {
+  id: string;
+  /** Graph node behind the stop (hotel, Florence, home, a charger) when known. */
+  nodeId: string | null;
+  kind: StopKind;
+  name: string;
+  /** Miles from the day's start. */
+  mile: number;
+  /** Engine absolute minutes when the truck arrives here (departure for the first stop). */
+  arriveAbs: number;
+  /** Minutes parked here. */
+  minutes: number;
+  departAbs: number;
+  point: LatLon | null;
+  food: boolean;
+  field: boolean;
+  tasks: FamilyTask[];
+}
+
+export interface DaySchedule {
+  dayId: DayId;
+  day: DayPlan;
+  stops: ScheduleStop[];
+  /** Route outline for the map and for tracking: nodes plus the bridge on bypass legs. */
+  line: LatLon[];
+  /** Mile marks of each point in `line`. */
+  lineMiles: number[];
+  totalMiles: number;
+  /** Longest stretch between stops, minutes. */
+  longestStretch: number;
+  checklist: string[];
+}
+
+/** Stops more than three hours apart are flagged for Brody. Two to three hours is the target. */
+export const BRODY_STRETCH_MIN = 180;
+const MEAL_CLOCKS = [7 * 60 + 30, 12 * 60 + 30, 18 * 60];
+
+function clockOf(abs: number): number {
+  return ((abs % 1440) + 1440) % 1440;
+}
+
+function legMinutes(leg: GraphLeg, input: PlanInput): number {
+  const live = input.legMinutes?.[leg.id];
+  return live != null && live > 0 ? live : leg.base_minutes * SPEED_FACTOR;
+}
+
+function stopDetail(leg: GraphLeg, input: PlanInput) {
+  return (input.scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base) ?? [];
+}
+
+function nameOnly(name: string): string {
+  return name.replace(/^Supercharger\s+/, "");
+}
+
+interface Raw {
+  nodeId: string | null;
+  kind: StopKind;
+  name: string;
+  mile: number;
+  minutes: number;
+  point: LatLon | null;
+}
+
+export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): DaySchedule {
+  const day = dayById(plan, dayId);
+  const chain = chainsForPlan(input)[dayId];
+  const route = input.route ?? "I95";
+  const legs = chain.slice(0, -1).map((from, i) => legBetween(from, chain[i + 1], route));
+
+  // Route outline with mile marks scaled to the routed miles of each leg.
+  const line: LatLon[] = [nodePoint(chain[0])];
+  const lineMiles: number[] = [0];
+  let mileBase = 0;
+  legs.forEach((leg, i) => {
+    const to = nodePoint(chain[i + 1]);
+    if (route === "BYPASS" && hasBypass(leg.id)) {
+      // The bridge sits about 100 road miles from Bethany on every bypass leg.
+      const bridgeFromStart = leg.to === "DEST" ? leg.miles - 100 : 100;
+      line.push({ lat: BYPASS_VIA.lat, lon: BYPASS_VIA.lon });
+      lineMiles.push(mileBase + bridgeFromStart);
+    }
+    mileBase += leg.miles;
+    line.push(to);
+    lineMiles.push(mileBase);
+  });
+
+  // Charge stops from the route sketch, carrying the engine's charge minutes.
+  const raws: Raw[] = [{ nodeId: chain[0], kind: "depart", name: day.fromName, mile: 0, minutes: 0, point: nodePoint(chain[0]) }];
+  const enroute: Raw[] = [];
+  let legStart = 0;
+  legs.forEach((leg, i) => {
+    const details = stopDetail(leg, input);
+    for (const stop of details) {
+      const node = chargerNodes().find(
+        (n) => n.id === `SC_${stop.supercharge_info_id}` || nameOnly(n.name) === nameOnly(stop.name),
+      );
+      enroute.push({
+        nodeId: node?.id ?? null,
+        kind: "charge",
+        name: nameOnly(stop.name),
+        mile: legStart + stop.route_mile,
+        minutes: 0,
+        point: node ? { lat: node.lat, lon: node.lon } : null,
+      });
+    }
+    legStart += leg.miles;
+    if (dayId === "THU" && i === 0) {
+      raws.push({
+        nodeId: "FLORENCE",
+        kind: "work",
+        name: nodeName("FLORENCE").replace(/\s*\(live work stop\)/, ""),
+        mile: legStart,
+        minutes: day.florenceBlockMinutes,
+        point: nodePoint("FLORENCE"),
+      });
+    }
+  });
+  // The stop count is the engine's formula. When the route sketch names fewer stops (the bypass drops the
+  // Bronx stop), split the longest gap for each missing one and let Tesla's planner name the site.
+  const formulaStops = day.chargeStopCount - (dayId === "THU" ? 1 : 0);
+  while (enroute.length < formulaStops) {
+    const marks = [0, ...enroute.map((stop) => stop.mile).sort((a, b) => a - b), day.miles];
+    let at = 0;
+    let widest = -1;
+    for (let i = 1; i < marks.length; i += 1) {
+      if (marks[i] - marks[i - 1] > widest) {
+        widest = marks[i] - marks[i - 1];
+        at = (marks[i] + marks[i - 1]) / 2;
+      }
+    }
+    const corridor = route === "BYPASS" && legs.some((leg) => hasBypass(leg.id)) ? " on the I-287 side" : "";
+    enroute.push({ nodeId: null, kind: "charge", name: `Charge stop${corridor} (Tesla picks)`, mile: at, minutes: 0, point: null });
+  }
+  const perStop = enroute.length > 0 ? day.enrouteChargeMinutes / enroute.length : 0;
+  for (const stop of enroute) stop.minutes = perStop;
+  raws.push(...enroute);
+  raws.push({ nodeId: chain[chain.length - 1], kind: "arrive", name: day.toName, mile: day.miles, minutes: 0, point: nodePoint(chain[chain.length - 1]) });
+  raws.sort((a, b) => a.mile - b.mile);
+
+  // Drive minutes per mile, leg by leg, so the clock follows the engine.
+  const legEnds: { endMile: number; perMile: number }[] = [];
+  let acc = 0;
+  const legSum = legs.reduce((sum, leg) => sum + legMinutes(leg, input), 0);
+  const scale = legSum > 0 ? day.driveMinutes.likely / legSum : 1;
+  for (const leg of legs) {
+    acc += leg.miles;
+    legEnds.push({ endMile: acc, perMile: (legMinutes(leg, input) * scale) / leg.miles });
+  }
+  const driveBetween = (fromMile: number, toMile: number): number => {
+    let minutes = 0;
+    let start = 0;
+    for (const leg of legEnds) {
+      const lo = Math.max(fromMile, start);
+      const hi = Math.min(toMile, leg.endMile);
+      if (hi > lo) minutes += (hi - lo) * leg.perMile;
+      start = leg.endMile;
+    }
+    return minutes;
+  };
+
+  // Lay out the clock.
+  const stops: ScheduleStop[] = [];
+  let clock = day.departAbs;
+  let prevMile = 0;
+  raws.forEach((raw, i) => {
+    if (i > 0) clock += driveBetween(prevMile, raw.mile);
+    prevMile = raw.mile;
+    stops.push({
+      id: `${dayId}-${i}`,
+      nodeId: raw.nodeId,
+      kind: raw.kind,
+      name: raw.name,
+      mile: raw.mile,
+      arriveAbs: clock,
+      minutes: raw.minutes,
+      departAbs: clock + raw.minutes,
+      point: raw.point,
+      food: false,
+      field: false,
+      tasks: [],
+    });
+    clock += raw.minutes;
+  });
+
+  // Food goes to the stop nearest a mealtime, the dog field to the stop nearest the engine's field time.
+  const middle = stops.filter((stop) => stop.kind === "charge" || stop.kind === "work");
+  const pickNear = (target: number): ScheduleStop | undefined =>
+    middle.reduce<ScheduleStop | undefined>((best, stop) => {
+      const distance = Math.abs(stop.arriveAbs - target);
+      return !best || distance < Math.abs(best.arriveAbs - target) ? stop : best;
+    }, undefined);
+  const meals = MEAL_CLOCKS.map((meal) => {
+    const dayStart = day.departAbs - clockOf(day.departAbs);
+    return [dayStart + meal, dayStart + 1440 + meal];
+  }).flat();
+  const mealTarget = meals
+    .filter((abs) => abs >= day.departAbs && abs <= stops[stops.length - 1].arriveAbs)
+    .sort((a, b) => a - b)[0];
+  const foodStop = mealTarget != null ? pickNear(mealTarget) : undefined;
+  // Field: a daylight stop with a checked field wins (a morning throw at the hotel, the Florence
+  // block), then any daylight stop, then the engine's midday stop.
+  const isLight = (abs: number) => clockOf(abs) >= day.sunrise && clockOf(abs) + FIELD_MIN <= day.sunset;
+  const fieldTime = (stop: ScheduleStop) => stop.arriveAbs;
+  const ranked = stops
+    .filter((stop) => stop.kind !== "arrive" && isLight(fieldTime(stop)))
+    .map((stop) => ({
+      stop,
+      score: (hasField(stop.nodeId) ? 0 : 1000) + Math.abs(fieldTime(stop) - day.fieldAbs) / 60,
+    }))
+    .sort((a, b) => a.score - b.score);
+  const fieldStop = ranked[0]?.stop ?? pickNear(day.fieldAbs);
+  const shift = (from: ScheduleStop, minutes: number) => {
+    from.minutes += minutes;
+    const index = stops.indexOf(from);
+    from.departAbs += minutes;
+    for (const later of stops.slice(index + 1)) {
+      later.arriveAbs += minutes;
+      later.departAbs += minutes;
+    }
+  };
+  if (foodStop) {
+    foodStop.food = true;
+    shift(foodStop, TAKEOUT_MIN);
+  } else {
+    stops[stops.length - 1].food = true;
+  }
+  if (fieldStop) {
+    fieldStop.field = true;
+    shift(fieldStop, FIELD_MIN);
+  }
+  // Without a middle stop the engine's food and field minutes still count; park them at the end.
+  if (!foodStop || !fieldStop) {
+    const last = stops[stops.length - 1];
+    const extra = (foodStop ? 0 : TAKEOUT_MIN) + (fieldStop ? 0 : FIELD_MIN);
+    last.arriveAbs += extra;
+    last.departAbs += extra;
+  }
+
+  // Family needs at each stop.
+  let longest = 0;
+  let lastFeed = day.departAbs;
+  stops.forEach((stop, i) => {
+    const tasks: FamilyTask[] = [];
+    if (i > 0) {
+      const stretch = stop.arriveAbs - stops[i - 1].departAbs;
+      longest = Math.max(longest, stretch);
+      if (stretch > BRODY_STRETCH_MIN) {
+        tasks.push({
+          who: "Brody",
+          text: `${Math.round(stretch / 6) / 10} hours since the last stop. That's past the two-to-three-hour target, so take a short extra break before here if he's restless.`,
+          alert: true,
+        });
+      }
+    }
+    if (stop.kind === "charge" || stop.kind === "work") {
+      tasks.push({ who: "Brody", text: "Out of the seat, a stretch and a diaper check." });
+      if (stop.food || stop.arriveAbs - lastFeed >= 150) {
+        tasks.push({ who: "Brody", text: "Feed him here. Feeds happen at stops only: he's rear-facing, so choking would be silent and out of sight." });
+        lastFeed = stop.arriveAbs;
+      }
+      const dark = clockOf(stop.arriveAbs) > day.sunset || clockOf(stop.arriveAbs) < day.sunrise;
+      if (stop.field) {
+        tasks.push(
+          dark
+            ? { who: "Nash", text: "Field time falls after dark. Use a leashed walk in a lit area.", alert: true }
+            : { who: "Nash", text: "Nash's field: 20 minutes off the leash where it's fenced." },
+        );
+      } else {
+        tasks.push({ who: "Nash", text: dark ? "Leashed walk in a lit area." : "Sniff walk on the leash." });
+      }
+      tasks.push({ who: "Minnie", text: stop.minutes >= 20 ? "Water, and offer the litter pan in the carrier." : "Offer water." });
+      if (stop.food) {
+        tasks.push({
+          who: "Everyone",
+          text: "Food run: one adult goes in. Pet Mode holds the cabin for Nash and Minnie. It warns below 20% battery and needs cell signal on both the truck and the phone.",
+        });
+      }
+    }
+    if (stop.kind === "arrive") {
+      tasks.push({ who: "Everyone", text: "Coat goes on Brody at the door, never under the harness." });
+      tasks.push({ who: "Minnie", text: "Carrier comes in first, with her litter and water." });
+    }
+    stop.tasks = tasks;
+  });
+
+  const checklist = [
+    "Brody's coat is off and the straps pass the pinch test.",
+    "Minnie's carrier is latched and belted in.",
+    "Nash is clipped into his harness.",
+    `The truck is at ${Math.round((dayId === "WED" ? input.startSocWednesday : input.morningSoc) * 100)}% or better.`,
+    "Water, food and the litter pan are within reach.",
+  ];
+
+  return {
+    dayId,
+    day,
+    stops,
+    line,
+    lineMiles,
+    totalMiles: day.miles,
+    longestStretch: longest,
+    checklist,
+  };
+}
+
+/** Planned clock at a mile along the day: driving between stops, standing still while parked. */
+export function plannedAbsAtMile(schedule: DaySchedule, mile: number): number {
+  const { stops } = schedule;
+  if (mile <= 0) return stops[0].departAbs;
+  for (let i = 1; i < stops.length; i += 1) {
+    const prev = stops[i - 1];
+    const next = stops[i];
+    if (mile <= next.mile) {
+      const span = next.mile - prev.mile;
+      const t = span > 0 ? (mile - prev.mile) / span : 1;
+      return prev.departAbs + t * (next.arriveAbs - prev.departAbs);
+    }
+  }
+  return stops[stops.length - 1].arriveAbs;
+}

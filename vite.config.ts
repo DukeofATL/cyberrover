@@ -17,8 +17,8 @@ export default defineConfig({
         short_name: "Rover",
         description:
           "Offline A/B/C overnight planner for the family Cybertruck run from Deerfield Beach to Bethany.",
-        theme_color: "#10211b",
-        background_color: "#10211b",
+        theme_color: "#0e0b0a",
+        background_color: "#0e0b0a",
         display: "standalone",
         orientation: "portrait",
         id: BASE,
@@ -31,7 +31,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest}"],
+        globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
         navigateFallback: "index.html",
       },
     }),

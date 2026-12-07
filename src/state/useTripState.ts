@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { APP_DEFAULTS, type DayId, type Letter, type PlanInput, type ScenarioId } from "../engine";
 
-const STORAGE_KEY = "cybertruck-trip-v1";
+const STORAGE_KEY = "cyberrover-trip-v2";
 
 function isLetter(value: unknown): value is Letter {
   return value === "A" || value === "B" || value === "C";
@@ -37,6 +37,8 @@ function load(): PlanInput {
       startSocWednesday: Number.isFinite(start) ? Math.min(1, Math.max(0.5, start)) : 1,
       morningSoc: Number.isFinite(morning) ? Math.min(1, Math.max(0.5, morning)) : 0.9,
       florenceMinutes: Number.isFinite(florence) ? Math.min(180, Math.max(30, florence)) : 90,
+      route: parsed.route === "I95" ? "I95" : "BYPASS",
+      model: parsed.model === "WORKBOOK" ? "WORKBOOK" : "ROVER",
     };
   } catch {
     return APP_DEFAULTS;
@@ -49,7 +51,11 @@ export function useTripState() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
+    } catch {
+      /* private mode or full storage: choices still work for this session */
+    }
     setReady(true);
   }, [input]);
 

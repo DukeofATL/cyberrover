@@ -9,6 +9,10 @@ export interface GraphNode {
   type: string;
   lat: number;
   lon: number;
+  address?: string;
+  notes?: string;
+  kw?: number;
+  stalls?: number;
 }
 
 export interface StopDetail {
@@ -41,6 +45,10 @@ export function nodeById(id: string): GraphNode {
   const node = nodes.get(id);
   if (!node) throw new Error(`No node ${id}`);
   return node;
+}
+
+export function maybeNode(id: string | null | undefined): GraphNode | undefined {
+  return id ? nodes.get(id) : undefined;
 }
 
 export function nodePoint(id: string): LatLon {
