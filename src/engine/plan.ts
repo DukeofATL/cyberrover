@@ -21,7 +21,9 @@ import {
   SOC_TARGET,
   TAKEOUT_MIN,
   TUESDAY_NOTE,
+  V2_PEAK_KW,
   choiceNode,
+  stopPeakKw,
   isPlaceholder,
   legBetween,
   nodeName,
@@ -96,6 +98,19 @@ function chargeLeg(miles: number, startSoc: number, eff: number, kw: number): Le
   return { stops, chargeMin, arriveSoc, energyKwh };
 }
 
+/** Average charging kW for a leg's planned stops, by stall type (ROVER model only). */
+function legChargeKw(leg: GraphLeg, scenarioId: ScenarioId, rover: boolean): number {
+  const scenario = SCENARIOS[scenarioId];
+  if (!rover) return scenario.chargeKw;
+  const detail = scenarioId === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base;
+  const rates = (detail ?? []).map((stop) => {
+    const peak = stopPeakKw(stop);
+    return peak != null && peak <= V2_PEAK_KW ? scenario.florenceKw : scenario.chargeKw;
+  });
+  if (rates.length === 0) return scenario.chargeKw;
+  return rates.reduce((sum, kw) => sum + kw, 0) / rates.length;
+}
+
 function sketchStops(leg: GraphLeg, scenario: ScenarioId): ChargeStop[] {
   const detail = scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base;
   return (detail ?? []).map((stop) => ({ name: stop.name, kind: "enroute" as const, legId: leg.id }));
@@ -136,9 +151,11 @@ function runDay(args: {
   minutes2?: number;
   eff1?: number;
   eff2?: number;
+  rover?: boolean;
 }): DayMath {
   const scenario = SCENARIOS[args.scenario];
-  const first = chargeLeg(args.leg1.miles, args.startSoc, usable(args.eff1) ?? scenario.eff, scenario.chargeKw);
+  const rover = args.rover ?? false;
+  const first = chargeLeg(args.leg1.miles, args.startSoc, usable(args.eff1) ?? scenario.eff, legChargeKw(args.leg1, args.scenario, rover));
   let second: LegMath = { stops: 0, chargeMin: 0, arriveSoc: first.arriveSoc, energyKwh: 0 };
   let florenceBlock = 0;
   let florenceCharge = 0;
@@ -147,7 +164,7 @@ function runDay(args: {
     const kwh = (SOC_MAX - first.arriveSoc) * PACK_KWH;
     florenceCharge = (kwh / scenario.florenceKw) * 60 + OVERHEAD_MIN;
     florenceBlock = Math.max(args.workMinutes, florenceCharge);
-    second = chargeLeg(args.leg2.miles, SOC_MAX, usable(args.eff2) ?? scenario.eff, scenario.chargeKw);
+    second = chargeLeg(args.leg2.miles, SOC_MAX, usable(args.eff2) ?? scenario.eff, legChargeKw(args.leg2, args.scenario, rover));
     stops.push({ name: `${args.viaName} (live work)`, kind: "work", legId: args.leg2.id });
     stops.push(...sketchStops(args.leg2, args.scenario));
   }
@@ -213,6 +230,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const monNode = choiceNode("MON", input.selections.MON);
   const tueNode = choiceNode("TUE", input.selections.TUE);
 
+  const rover = input.model === "ROVER";
   const tuned = (leg: GraphLeg, leg2?: GraphLeg) =>
     leg2
       ? {
@@ -220,8 +238,9 @@ function buildMath(input: PlanInput): BuiltDays {
           minutes2: input.legMinutes?.[leg2.id],
           eff1: input.legEfficiency?.[leg.id],
           eff2: input.legEfficiency?.[leg2.id],
+          rover,
         }
-      : { minutes1: input.legMinutes?.[leg.id], eff1: input.legEfficiency?.[leg.id] };
+      : { minutes1: input.legMinutes?.[leg.id], eff1: input.legEfficiency?.[leg.id], rover };
 
   const wedReq = scheduledAbs("WED", input.departures, input.scenario);
   const wedSun = sunFor("ORIGIN", wedNode);

@@ -43,6 +43,12 @@ export interface PlanInput {
    * Omitted means I95, which is what the stress-test workbook scores.
    */
   route?: RouteId;
+  /**
+   * WORKBOOK (or omitted) keeps the stress-test formulas exactly.
+   * ROVER charges by stall type: older V2 sites (150 kW peak) charge at the
+   * workbook's Florence V2 rate, V3 and V4 sites at the general rate.
+   */
+  model?: "WORKBOOK" | "ROVER";
 }
 
 export interface ChargeStop {
@@ -106,6 +112,7 @@ export interface TripPlan {
 }
 
 interface GraphStop {
+  supercharge_info_id?: number;
   name: string;
   route_mile: number;
   arrive_soc: number;
@@ -126,6 +133,8 @@ export interface GraphLeg {
 interface GraphNode {
   id: string;
   name: string;
+  type?: string;
+  kw?: number;
   geo_quality?: string;
 }
 
@@ -235,6 +244,22 @@ export function allLegs(): GraphLeg[] {
   return graph.legs;
 }
 
+/** Peak kW of a planned stop's site, when the charger list knows it. */
+export function stopPeakKw(stop: { supercharge_info_id?: number; name: string }): number | undefined {
+  if (stop.supercharge_info_id != null) {
+    const byId = nodes.get(`SC_${stop.supercharge_info_id}`);
+    if (byId?.kw) return byId.kw;
+  }
+  const wanted = stop.name.toLowerCase();
+  for (const node of graph.nodes) {
+    if (node.type === "charger" && node.kw && node.name.toLowerCase().replace(/^supercharger\s+/, "") === wanted) return node.kw;
+  }
+  return undefined;
+}
+
+/** V2 sites peak at 150 kW and carry the short cables. */
+export const V2_PEAK_KW = 150;
+
 /** True when this leg id has a Tappan Zee version. */
 export function hasBypass(legId: string): boolean {
   return bypassLegs.has(legId);
@@ -266,6 +291,7 @@ export const APP_DEFAULTS: PlanInput = {
   scenario: "BASE",
   florenceMinutes: 90,
   route: "BYPASS",
+  model: "ROVER",
 };
 
 export const BYPASS_NOTE =
