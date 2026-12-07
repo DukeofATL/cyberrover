@@ -263,12 +263,12 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       later.departAbs += minutes;
     }
   };
-  // With a fixed work window (Thursday's LIVE), Kat does the food run and Nash's throw during it.
+  // With a fixed work window (Thursday's LIVE), Kat does the food run and walks Nash on the leash
+  // during it. She has Brody too, so there's no field throw that day.
   const workStop = stops.find((stop) => stop.kind === "work");
   const windowed = day.workArrive?.windowEnd != null && workStop != null;
   if (windowed) {
     workStop.food = true;
-    workStop.field = true;
   } else if (foodStop) {
     foodStop.food = true;
     shift(foodStop, TAKEOUT_MIN);
@@ -306,14 +306,16 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     if (stop.kind === "charge" || stop.kind === "work") {
       tasks.push({ who: "Brody", text: "Out of the seat, a stretch and a diaper check." });
       if (stop.kind === "work" && day.workArrive?.windowEnd != null) {
-        tasks.push({ who: "Everyone", text: "Nate's on LIVE here. Kat takes Brody, Nash and the food run while the truck charges." });
+        tasks.push({ who: "Everyone", text: "Nate's on LIVE here. Kat takes Brody, walks Nash and does the food run while the truck charges." });
       }
       if (stop.food || stop.arriveAbs - lastFeed >= 150) {
         tasks.push({ who: "Brody", text: "Feed him here. Feeds happen at stops only: he's rear-facing, so choking would be silent and out of sight." });
         lastFeed = stop.arriveAbs;
       }
       const dark = clockOf(stop.arriveAbs) > day.sunset || clockOf(stop.arriveAbs) < day.sunrise;
-      if (stop.field) {
+      if (stop.kind === "work" && day.workArrive?.windowEnd != null) {
+        tasks.push({ who: "Nash", text: "Kat walks him on the leash with Brody along. No throw today." });
+      } else if (stop.field) {
         tasks.push(
           dark
             ? { who: "Nash", text: "Field time falls after dark. Use a leashed walk in a lit area.", alert: true }
@@ -334,7 +336,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       if (clockOf(stop.arriveAbs) >= 21 * 60 || clockOf(stop.arriveAbs) < 4 * 60) {
         tasks.push({
           who: "Everyone",
-          text: "Late arrival: call the hotel ahead to confirm late check-in with a dog and a cat.",
+          text: "Late arrival: call the hotel ahead (CALL under the hotel) to confirm late check-in with a dog and a cat.",
           alert: true,
         });
       }

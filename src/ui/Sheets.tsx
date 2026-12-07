@@ -195,7 +195,7 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
             <input type="time" aria-label="LIVE ends" value={window.end} onChange={(e) => e.target.value && setWindow(window.start, e.target.value)} />
           </div>
           {windowNote && <span className="note warn-text">{windowNote}</span>}
-          <span className="note">The truck stays parked and charging from arrival until LIVE ends. Kat handles food and Nash's throw.</span>
+          <span className="note">The truck stays parked and charging from arrival until LIVE ends. Kat handles the food run and walks Nash.</span>
         </div>
       )}
       <div className="field">

@@ -1,45 +1,58 @@
-/* CyberRover: mission-control styling. Rust and regolith, one telemetry green, shapes for status. */
+/* CyberRover: deep-space mission control. A ringed-planet rover, nebula violet for action,
+   cyan for charge, champagne for the ring, and green, amber and red kept for status only. */
 :root {
-  --bg-0: #0e0b0a;
-  --bg-1: #17110f;
-  --bg-2: #221915;
-  --line: #3a2a22;
-  --grid: rgba(217, 162, 122, 0.07);
-  --text-1: #f4ece6;
-  --text-2: #bfafa4;
-  --text-3: #9d8a7e;
-  --mars: #e2582b;
-  --mars-dim: #7a3018;
-  --dust: #d9a27a;
+  --bg-0: #070a14;
+  --bg-1: #0e1326;
+  --bg-2: #161d38;
+  --panel: rgba(16, 22, 44, 0.78);
+  --line: #252e55;
+  --line-hi: rgba(165, 151, 255, 0.28);
+  --grid: rgba(150, 165, 255, 0.06);
+  --text-1: #eef1ff;
+  --text-2: #aab3d8;
+  --text-3: #8a94bd;
+  --accent: #a597ff;
+  --accent-dim: #3a3478;
+  --accent-ink: #0b0820;
+  --ring: #f3cf8b;
+  --planet: #f6c065;
   --go: #4ade9a;
   --watch: #f5b841;
-  --nogo: #ff4d6d;
-  --info: #9db4d6;
-  --charge: #6cb8ff;
+  --nogo: #ff5d73;
+  --info: #9fb0e8;
+  --charge: #5ec8ff;
+  --glow: 0 0 24px rgba(165, 151, 255, 0.25);
   --font-ui: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --pad: 16px;
-  --radius: 14px;
+  --radius: 16px;
   color-scheme: dark;
 }
 
+/* Night is a dark-adapted red mode for the cab: no stars, no glow, nothing bright. */
 :root[data-night="on"] {
   --bg-0: #000000;
   --bg-1: #0b0605;
   --bg-2: #130907;
+  --panel: #0b0605;
   --line: #2a120c;
+  --line-hi: #3a1a10;
   --grid: rgba(226, 88, 43, 0.05);
   --text-1: #e8a27c;
   --text-2: #b0704f;
   --text-3: #a86a52;
-  --mars: #a8603e;
-  --mars-dim: #4a1c0f;
-  --dust: #a86a4a;
+  --accent: #b86a45;
+  --accent-dim: #4a1c0f;
+  --accent-ink: #160c08;
+  --ring: #a86a4a;
+  --planet: #a86a4a;
   --go: #5f9a74;
   --watch: #c9922e;
   --nogo: #e0453a;
   --info: #6f86a6;
   --charge: #6f86a6;
+  --glow: none;
 }
 
 * {
@@ -58,11 +71,42 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-body {
+/* Deep field: two nebula glows and three layers of stars, fixed behind everything. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(1px 1px at 12% 18%, rgba(238, 241, 255, 0.9), transparent 60%),
+    radial-gradient(1px 1px at 78% 9%, rgba(238, 241, 255, 0.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 64% 31%, rgba(243, 207, 139, 0.8), transparent 60%),
+    radial-gradient(1px 1px at 32% 52%, rgba(238, 241, 255, 0.55), transparent 60%),
+    radial-gradient(1px 1px at 88% 61%, rgba(238, 241, 255, 0.7), transparent 60%),
+    radial-gradient(1.5px 1.5px at 8% 78%, rgba(94, 200, 255, 0.7), transparent 60%),
+    radial-gradient(1px 1px at 52% 88%, rgba(238, 241, 255, 0.6), transparent 60%),
+    radial-gradient(60% 40% at 92% 0%, rgba(165, 151, 255, 0.22), transparent 70%),
+    radial-gradient(55% 35% at 0% 100%, rgba(94, 200, 255, 0.12), transparent 70%),
+    radial-gradient(120% 80% at 50% -10%, #121a3c 0%, var(--bg-0) 60%);
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
   background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 32px 32px;
+    radial-gradient(1px 1px at 20px 30px, rgba(238, 241, 255, 0.6), transparent 50%),
+    radial-gradient(1px 1px at 90px 140px, rgba(238, 241, 255, 0.4), transparent 50%),
+    radial-gradient(1px 1px at 160px 60px, rgba(170, 179, 216, 0.5), transparent 50%),
+    radial-gradient(1px 1px at 230px 190px, rgba(238, 241, 255, 0.35), transparent 50%);
+  background-size: 260px 230px;
+}
+:root[data-night="on"] body::before,
+:root[data-night="on"] body::after {
+  display: none;
 }
 
 button {
@@ -103,7 +147,7 @@ button {
   font-weight: 600;
   letter-spacing: 0.18em;
   font-size: 13px;
-  color: var(--dust);
+  color: var(--ring);
 }
 .patch {
   width: 26px;
@@ -126,9 +170,9 @@ button {
   color: var(--text-2);
 }
 .icon-btn.on {
-  color: var(--mars);
+  color: var(--accent);
   background: transparent;
-  border-color: var(--mars);
+  border-color: var(--accent);
 }
 
 /* Sol strip */
@@ -152,8 +196,8 @@ button {
   }
 }
 .sol.sel {
-  border-color: var(--mars);
-  box-shadow: inset 0 0 0 1px var(--mars);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .sol .n {
   font-family: var(--font-mono);
@@ -308,7 +352,7 @@ button {
   background: var(--text-1);
 }
 .rangebar .tick.plan {
-  background: var(--dust);
+  background: var(--ring);
   width: 2px;
 }
 .rangebar .limit {
@@ -344,7 +388,7 @@ button {
   top: 0;
   bottom: 0;
   left: 0;
-  background: var(--mars);
+  background: var(--accent);
 }
 .btn {
   min-height: 52px;
@@ -353,19 +397,15 @@ button {
   font-size: 13px;
   padding: 0 16px;
   border-radius: 10px;
-  border: 1px solid var(--mars);
+  border: 1px solid var(--accent);
   background: transparent;
-  color: var(--mars);
+  color: var(--accent);
   font-weight: 600;
 }
 .btn.solid {
-  background: var(--mars);
-  color: #160c08;
-}
-/* Night mars is dimmed for the cab; the filled button lifts one step so its label keeps 4.5:1. */
-:root[data-night="on"] .btn.solid {
-  background: #b86a45;
-  border-color: #b86a45;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: var(--glow);
 }
 .btn.ghost {
   border-color: var(--line);
@@ -439,7 +479,7 @@ button {
   height: 14px;
   margin-top: 3px;
   border-radius: 50%;
-  border: 2px solid var(--dust);
+  border: 2px solid var(--ring);
   background: var(--bg-0);
   z-index: 1;
 }
@@ -452,8 +492,8 @@ button {
 }
 .tl.arrive .node,
 .tl.depart .node {
-  border-color: var(--mars);
-  background: var(--mars);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .tl .what {
   font-weight: 600;
@@ -482,7 +522,7 @@ button {
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.08em;
-  color: var(--dust);
+  color: var(--ring);
   min-width: 50px;
   padding-top: 2px;
 }
@@ -527,18 +567,18 @@ button {
   width: 100%;
 }
 .opt.sel {
-  border-color: var(--mars);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--mars) 12%, transparent), var(--bg-1) 70%);
+  border-color: var(--accent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--bg-1) 70%);
 }
 .opt .letter {
   font-family: var(--font-mono);
   font-size: 22px;
   font-weight: 600;
-  color: var(--dust);
+  color: var(--ring);
   text-align: center;
 }
 .opt.sel .letter {
-  color: var(--mars);
+  color: var(--accent);
 }
 .opt .name {
   font-weight: 600;
@@ -625,13 +665,13 @@ button {
   font-size: 13px;
 }
 .seg button.on {
-  border-color: var(--mars);
+  border-color: var(--accent);
   color: var(--text-1);
-  background: color-mix(in srgb, var(--mars) 15%, transparent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 input[type="range"] {
   width: 100%;
-  accent-color: var(--mars);
+  accent-color: var(--accent);
 }
 input[type="time"],
 input[type="number"] {
@@ -675,7 +715,7 @@ input[type="number"] {
   gap: 2px;
 }
 .tab.on {
-  color: var(--mars);
+  color: var(--accent);
 }
 .tab svg {
   width: 22px;
@@ -698,7 +738,7 @@ input[type="number"] {
   max-height: 88dvh;
   overflow: auto;
   background: var(--bg-1);
-  border-top: 1px solid var(--mars-dim);
+  border-top: 1px solid var(--accent-dim);
   border-radius: 18px 18px 0 0;
   padding: 16px var(--pad) calc(env(safe-area-inset-bottom) + 20px);
 }
@@ -723,7 +763,7 @@ input[type="number"] {
   height: 26px;
   flex: none;
   border-radius: 7px;
-  border: 2px solid var(--dust);
+  border: 2px solid var(--ring);
   display: grid;
   place-items: center;
 }
@@ -783,7 +823,7 @@ input[type="number"] {
 }
 
 .tasks.kit {
-  border-left: 2px solid var(--mars-dim);
+  border-left: 2px solid var(--accent-dim);
   padding-left: 8px;
   margin-top: 6px;
 }
@@ -882,9 +922,9 @@ input[type="number"] {
   min-width: 52px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid var(--mars);
+  border: 1px solid var(--accent);
   background: transparent;
-  color: var(--mars);
+  color: var(--accent);
   font-family: var(--font-mono);
   font-size: 12px;
   letter-spacing: 0.08em;
@@ -1023,7 +1063,7 @@ input[type="number"] {
   font-family: var(--font-mono);
   letter-spacing: 0.1em;
   font-size: 11px;
-  color: var(--mars);
+  color: var(--accent);
 }
 .odds .cap {
   font-size: 11px;
@@ -1048,7 +1088,7 @@ input[type="number"] {
   border-top-color: var(--info);
 }
 .legend .sw.done {
-  border-top: 3px solid var(--mars);
+  border-top: 3px solid var(--accent);
 }
 
 /* Polish round */
@@ -1168,7 +1208,7 @@ input[type="number"] {
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border: 1px solid var(--mars);
+  border: 1px solid var(--accent);
   border-radius: 10px;
   background: var(--bg-2);
   font-size: 14px;
@@ -1183,4 +1223,324 @@ input[type="number"] {
   font-size: 12px;
   color: var(--text-3);
   font-family: var(--font-mono);
+}
+
+/* ===== Deep-space layer: glass panels, ring gradients and glow. Night mode flattens all of it. ===== */
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: 0.2em;
+  background: linear-gradient(90deg, var(--ring), #ffffff 45%, var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.patch {
+  width: 38px;
+  height: 38px;
+  filter: drop-shadow(0 0 8px rgba(243, 207, 139, 0.25));
+}
+.icon-btn {
+  background: var(--panel);
+  border-color: var(--line);
+  backdrop-filter: blur(8px);
+}
+.panel {
+  background: var(--panel);
+  border-color: var(--line);
+  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+.panel.hero {
+  position: relative;
+  overflow: hidden;
+  border-color: transparent;
+  background:
+    radial-gradient(70% 60% at 100% 0%, rgba(165, 151, 255, 0.2), transparent 70%),
+    radial-gradient(50% 50% at 0% 100%, rgba(94, 200, 255, 0.1), transparent 70%),
+    linear-gradient(160deg, #18204a, #0d1228 65%);
+}
+/* Gradient hairline around the hero, ring gold through nebula violet to charge cyan. */
+.panel.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(135deg, var(--ring), var(--accent) 45%, var(--charge));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+/* A faint orbit arc behind the hero numbers. */
+.panel.hero::after {
+  content: "";
+  position: absolute;
+  width: 420px;
+  height: 140px;
+  right: -170px;
+  top: -40px;
+  border-radius: 50%;
+  border: 1px solid rgba(243, 207, 139, 0.18);
+  transform: rotate(-14deg);
+  pointer-events: none;
+}
+.panel.hero > * {
+  position: relative;
+  z-index: 1;
+}
+.label {
+  color: var(--info);
+}
+.big,
+.mid,
+.tile .v,
+.drive .cell .v,
+.opt .letter,
+.odds .pct {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.tile {
+  position: relative;
+  overflow: hidden;
+  background: rgba(7, 10, 20, 0.55);
+  border-color: var(--line);
+}
+.tile::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 0;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+  opacity: 0.8;
+}
+.tile.wide::before {
+  background: linear-gradient(90deg, var(--ring), var(--accent) 50%, transparent);
+}
+.tile .v.xl {
+  font-size: 50px;
+  font-weight: 700;
+  text-shadow: 0 0 28px rgba(165, 151, 255, 0.35);
+}
+.tile .k {
+  color: var(--info);
+}
+.sol {
+  background: var(--panel);
+  backdrop-filter: blur(8px);
+}
+.sol .n {
+  color: var(--ring);
+}
+.sol.sel {
+  background: linear-gradient(180deg, rgba(165, 151, 255, 0.22), rgba(165, 151, 255, 0.04));
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), var(--glow);
+}
+.rangebar .track {
+  background: rgba(165, 151, 255, 0.12);
+}
+.rangebar .span {
+  background: linear-gradient(90deg, var(--charge), var(--accent));
+  opacity: 0.55;
+}
+.rangebar .tick {
+  box-shadow: 0 0 8px rgba(238, 241, 255, 0.7);
+}
+.gap .meter {
+  background: rgba(165, 151, 255, 0.12);
+}
+.gap .meter i {
+  background: linear-gradient(90deg, var(--accent), var(--charge));
+}
+/* Overnights and home are small planets on the timeline; charge stops glow cyan. */
+.tl.arrive .node,
+.tl.depart .node {
+  border: 0;
+  background: radial-gradient(circle at 35% 30%, #fff0c8, var(--planet) 50%, #b4602f);
+  box-shadow: 0 0 0 3px rgba(243, 207, 139, 0.18);
+}
+.tl.charge .node {
+  box-shadow: 0 0 10px rgba(94, 200, 255, 0.55);
+}
+.tl .rail::after {
+  background: repeating-linear-gradient(rgba(165, 151, 255, 0.45) 0 4px, transparent 4px 8px);
+}
+.tasks .who {
+  color: var(--ring);
+}
+.opt {
+  background: var(--panel);
+}
+.opt.sel {
+  box-shadow: var(--glow);
+}
+.tabs {
+  background: rgba(7, 10, 20, 0.88);
+  border-top: 1px solid var(--line-hi);
+  backdrop-filter: blur(14px);
+}
+.tab {
+  position: relative;
+}
+.tab.on::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 28%;
+  right: 28%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--ring), var(--accent));
+  box-shadow: 0 0 12px var(--accent);
+}
+.sheet {
+  background: linear-gradient(180deg, #141a36, var(--bg-1) 140px);
+  border-top: 1px solid var(--line-hi);
+  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+}
+.sheet-backdrop {
+  background: rgba(3, 5, 12, 0.7);
+  backdrop-filter: blur(3px);
+}
+.seg button,
+input[type="time"],
+input[type="number"] {
+  background: rgba(7, 10, 20, 0.6);
+}
+.drive {
+  background:
+    radial-gradient(80% 50% at 50% 0%, rgba(165, 151, 255, 0.12), transparent 70%),
+    #03050b;
+}
+.update-banner {
+  background: #141a36;
+  border-color: var(--accent);
+  box-shadow: var(--glow);
+}
+
+/* Night flattens the space layer so nothing glows in the cab. */
+:root[data-night="on"] .wordmark {
+  background: none;
+  color: var(--ring);
+}
+:root[data-night="on"] .patch {
+  filter: grayscale(1) sepia(1) hue-rotate(-30deg) saturate(2) brightness(0.6);
+}
+:root[data-night="on"] .panel,
+:root[data-night="on"] .panel.hero,
+:root[data-night="on"] .sol,
+:root[data-night="on"] .opt,
+:root[data-night="on"] .tile,
+:root[data-night="on"] .sheet {
+  background: var(--bg-1);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:root[data-night="on"] .panel.hero::before,
+:root[data-night="on"] .panel.hero::after,
+:root[data-night="on"] .tile::before {
+  display: none;
+}
+:root[data-night="on"] .panel.hero {
+  border-color: var(--line);
+}
+:root[data-night="on"] .tile .v.xl,
+:root[data-night="on"] .rangebar .tick {
+  text-shadow: none;
+  box-shadow: none;
+}
+:root[data-night="on"] .tl.arrive .node,
+:root[data-night="on"] .tl.depart .node {
+  background: var(--accent);
+  box-shadow: none;
+}
+:root[data-night="on"] .tab.on::before {
+  background: var(--accent);
+  box-shadow: none;
+}
+:root[data-night="on"] .drive {
+  background: #000;
+}
+
+/* Traverse */
+.mission-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.mission-strip .stat {
+  display: grid;
+  gap: 1px;
+}
+.mission-strip .k {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--info);
+}
+.mission-strip .v {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.mission-strip .s {
+  font-size: 12px;
+  color: var(--text-2);
+}
+.traverse {
+  padding: 12px 10px;
+  background:
+    radial-gradient(90% 60% at 100% 40%, rgba(94, 200, 255, 0.06), transparent 70%),
+    rgba(5, 8, 18, 0.85);
+}
+.traverse .row {
+  padding: 0 4px;
+}
+.trv-day {
+  cursor: pointer;
+}
+.legend .sw {
+  border-top-style: solid;
+}
+.legend .sw.north {
+  height: 3px;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), #c9c0ff);
+}
+.legend .sw.south {
+  border-top: 2px dashed var(--info);
+}
+.legend .sw.done {
+  border-top: 3px solid var(--ring);
+}
+.trv-rover .pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: trv-pulse 2.2s ease-out infinite;
+}
+@keyframes trv-pulse {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trv-rover .pulse {
+    animation: none;
+  }
 }

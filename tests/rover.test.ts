@@ -108,13 +108,15 @@ describe("stop count follows the engine", () => {
 });
 
 describe("Thursday LIVE window", () => {
-  it("keeps the truck at Florence until LIVE ends and folds food and the throw into it", () => {
+  it("keeps the truck at Florence until LIVE ends and folds food and a leashed walk into it", () => {
     const thu = plan.days.find((d) => d.id === "THU")!;
     const schedule = daySchedule(plan, APP_DEFAULTS, "THU");
     const work = schedule.stops.find((stop) => stop.kind === "work")!;
     const threePm = 1440 + 15 * 60;
     expect(work.departAbs).toBeCloseTo(Math.max(threePm, work.arriveAbs + thu.florenceChargeMinutes), 3);
-    expect(work.food && work.field).toBe(true);
+    expect(work.food).toBe(true);
+    expect(work.field).toBe(false);
+    expect(work.tasks.some((task) => task.who === "Nash" && /walks him/.test(task.text))).toBe(true);
     expect(thu.workArrive!.abs).toBeLessThan(1440 + 13 * 60);
   });
 

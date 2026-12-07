@@ -474,6 +474,11 @@ function SpotActions({ spot }: { spot: Spot }) {
       <a className="mini" href={mapsUrl(spot)} target="_blank" rel="noreferrer">
         MAP
       </a>
+      {spot.phone && (
+        <a className="mini" href={`tel:+1${spot.phone.replace(/\D/g, "")}`} aria-label={`Call ${spot.name}, ${spot.phone}`}>
+          CALL
+        </a>
+      )}
       <button className="mini" onClick={() => void shareText(spot.name, spotText(spot))}>
         SEND
       </button>
@@ -491,7 +496,7 @@ function StopKit({ stop }: { stop: ScheduleStop }) {
     rows.push({
       k: "LODGING",
       v: `${node.name} · ${node.notes.replace(/ Verified on hilton\.com.*$/, "")}`,
-      spot: { name: node.name, address: node.address, lat: node.lat, lon: node.lon },
+      spot: { name: node.name, address: node.address, lat: node.lat, lon: node.lon, phone: node.phone },
     });
   }
   if (stop.kind === "charge" || stop.kind === "work") {
@@ -522,6 +527,11 @@ function StopKit({ stop }: { stop: ScheduleStop }) {
           }
         : { k: "THROW", v: "Open field not checked yet near this stop", muted: true },
     );
+  }
+  // Thursday's work stop: Kat walks Nash on the leash, so the field list becomes a walk spot.
+  if (stop.kind === "work" && !stop.field && places.field?.[0]) {
+    const spot = places.field[0];
+    rows.push({ k: "WALK", v: placeLine(spot), spot: spot.address || spot.lat != null ? spot : undefined });
   }
   if (rows.length === 0) return null;
   return (

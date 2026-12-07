@@ -11,6 +11,7 @@ export interface GraphNode {
   lon: number;
   address?: string;
   notes?: string;
+  phone?: string;
   kw?: number;
   stalls?: number;
 }

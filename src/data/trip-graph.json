@@ -80,7 +80,8 @@
       "address": "1265 Airport Rd, Jacksonville, FL 32218",
       "geo_quality": "exact (Nominatim)",
       "notes": "Pets $75 per stay. Free parking. Supercharger at River City Marketplace, 13250 City Station Dr, about 0.5 mi. Verified on hilton.com Dec 6 2026 (pages saved Sep to Nov 2026).",
-      "role": "Wednesday option A"
+      "role": "Wednesday option A",
+      "phone": "904-420-7575"
     },
     {
       "id": "WED_B",
@@ -91,7 +92,8 @@
       "address": "270 Outlet Mall Blvd, St. Augustine, FL 32084",
       "geo_quality": "approx: the SR-16 Supercharger point (supercharge.info); the hotel is under 0.5 mi away. The census geocoder has no match for the new road.",
       "notes": "Pets $75 per stay. Free parking, on-site EV. Supercharger 2441 FL-16 (24 stalls) under 0.5 mi. Verified on hilton.com Dec 6 2026 (pages saved Sep to Nov 2026).",
-      "role": "Wednesday option B"
+      "role": "Wednesday option B",
+      "phone": "904-826-0200"
     },
     {
       "id": "WED_C",
@@ -102,7 +104,8 @@
       "address": "200 Fentress Blvd, Daytona Beach, FL 32114",
       "geo_quality": "exact (US Census geocoder)",
       "notes": "Pets $75 per stay. Parking $5 a day. Supercharger 2380 W International Speedway Blvd (Target area), about 0.5 mi. Runner-up: Hampton Inn Daytona Speedway-Airport, 1715 W ISB. Verified on hilton.com Dec 6 2026 (pages saved Sep to Nov 2026).",
-      "role": "Wednesday option C"
+      "role": "Wednesday option C",
+      "phone": "386-400-2300"
     },
     {
       "id": "FLORENCE",
@@ -124,7 +127,8 @@
       "address": "5606 Lamm Rd, Wilson, NC 27896",
       "geo_quality": "exact (US Census geocoder)",
       "notes": "Pets $75 per stay. Free parking. Supercharger 4934 Raleigh Rd Pkwy W (20 stalls) about 1 mi. Replaces the Wolf Trap Dr Hampton (3.3 mi from the charger). Verified on hilton.com Dec 6 2026 (pages saved Sep to Nov 2026).",
-      "role": "Thursday overnight A / return Monday night C"
+      "role": "Thursday overnight A / return Monday night C",
+      "phone": "252-291-0330"
     },
     {
       "id": "THU_B",
@@ -135,7 +139,8 @@
       "address": "898 Wiggins Rd, Emporia, VA 23847",
       "geo_quality": "exact (Nominatim)",
       "notes": "Pets $50 per stay. Free parking. Supercharger Market Dr (8 stalls) under 1 mi. Hilton page is the oldest checked (saved Sep 28 2026). Verified on hilton.com Dec 6 2026 (pages saved Sep to Nov 2026).",
-      "role": "Thursday overnight B / return Monday night B"
+      "role": "Thursday overnight B / return Monday night B",
+      "phone": "434-634-9200"
     },
     {
       "id": "THU_C",
@@ -146,7 +151,8 @@
       "address": "403 E Roslyn Rd, Colonial Heights, VA 23834",
       "geo_quality": "exact (Nominatim)",
       "notes": "Pets $75 per stay. Parking $5 a day. Superchargers: Wawa 1270 Temple Ave (12 stalls) and Royal Farms 401 Temple Ave (8 stalls), about 1 mi. Verified on hilton.com Dec 6 2026 (pages saved Sep to Nov 2026).",
-      "role": "Thursday overnight C / return Monday night A"
+      "role": "Thursday overnight C / return Monday night A",
+      "phone": "804-520-7333"
     },
     {
       "id": "TUE_A",
@@ -157,7 +163,8 @@
       "address": "2671 Hospitality Blvd, Florence, SC 29501",
       "geo_quality": "exact (Nominatim)",
       "notes": "Pets $75 per stay (Expedia's $50 is stale). Free parking, on-site EV. Magnolia Mall Supercharger about 1 mi. Verified on hilton.com Dec 6 2026 (pages saved Sep to Nov 2026).",
-      "role": "Return Tuesday 2nd hotel A"
+      "role": "Return Tuesday 2nd hotel A",
+      "phone": "843-432-3001"
     },
     {
       "id": "TUE_B",
@@ -168,7 +175,8 @@
       "address": "70 Stephen S Green Dr, Savannah, GA 31408",
       "geo_quality": "exact (US Census geocoder)",
       "notes": "Pets $75 per stay. Free parking. Supercharger 439 Pooler Pkwy (8 stalls), 2 to 3 mi. Verified on hilton.com Dec 6 2026 (pages saved Sep to Nov 2026).",
-      "role": "Return Tuesday 2nd hotel B"
+      "role": "Return Tuesday 2nd hotel B",
+      "phone": "912-966-1240"
     },
     {
       "id": "TUE_C",
@@ -179,7 +187,8 @@
       "address": "1265 Airport Rd, Jacksonville, FL 32218",
       "geo_quality": "exact (Nominatim)",
       "notes": "Same property as Wednesday option A: pets $75 per stay.",
-      "role": "Return Tuesday 2nd hotel C"
+      "role": "Return Tuesday 2nd hotel C",
+      "phone": "904-420-7575"
     },
     {
       "id": "SC_FLORENCE_MALL",

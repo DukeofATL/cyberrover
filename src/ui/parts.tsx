@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { ReactNode } from "react";
 import type { DayId } from "../engine";
 
@@ -47,13 +48,39 @@ export function Status({ tone }: { tone: Tone }) {
 }
 
 /** Original hexagonal mission patch. */
+/** The CyberRover mark: a ringed planet driving on rocker-bogie wheels, with a camera mast. */
 export function Patch() {
+  const id = useId().replace(/:/g, "");
   return (
-    <svg className="patch" viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M16 2 L28 9 V23 L16 30 L4 23 V9 Z" fill="none" stroke="var(--mars)" strokeWidth="2" />
-      <circle cx="16" cy="17" r="6" fill="var(--mars)" opacity="0.85" />
-      <path d="M7 22 Q16 12 25 22" fill="none" stroke="var(--dust)" strokeWidth="1.5" />
-      <circle cx="22" cy="10" r="1.6" fill="var(--dust)" />
+    <svg className="patch" viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <radialGradient id={`pl${id}`} cx="38%" cy="30%" r="75%">
+          <stop offset="0" stopColor="#fff0c8" />
+          <stop offset="0.45" stopColor="#f6c065" />
+          <stop offset="1" stopColor="#b4602f" />
+        </radialGradient>
+        <linearGradient id={`rg${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#5ec8ff" />
+          <stop offset="1" stopColor="#a597ff" />
+        </linearGradient>
+        <clipPath id={`fr${id}`}>
+          <rect x="-20" y="29" width="104" height="40" transform="rotate(-14 32 29)" />
+        </clipPath>
+      </defs>
+      <path d="M38 16 L41 7" stroke="#eef1ff" strokeWidth="2.6" strokeLinecap="round" />
+      <rect x="37.5" y="3" width="9" height="5.5" rx="1.6" fill="#eef1ff" transform="rotate(10 42 6)" />
+      <circle cx="44.2" cy="6.2" r="1.3" fill="#5ec8ff" />
+      <path d="M23 38 L14 52 M41 38 L50 52 M32 42 L32 52 M14 50 Q32 44 50 50" stroke="#aab3d8" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      {[14, 32, 50].map((cx) => (
+        <circle key={cx} cx={cx} cy="53" r="4.4" fill="#161d38" stroke="#eef1ff" strokeWidth="2.2" />
+      ))}
+      <ellipse cx="32" cy="29" rx="29" ry="8" fill="none" stroke={`url(#rg${id})`} strokeWidth="3.4" transform="rotate(-14 32 29)" />
+      <circle cx="32" cy="29" r="14" fill={`url(#pl${id})`} />
+      <path d="M19.5 25 Q32 22 44.5 25" stroke="#b4602f" strokeOpacity="0.35" strokeWidth="1.6" fill="none" />
+      <path d="M18.4 31 Q32 28 45.6 31" stroke="#b4602f" strokeOpacity="0.3" strokeWidth="1.4" fill="none" />
+      <g clipPath={`url(#fr${id})`}>
+        <ellipse cx="32" cy="29" rx="29" ry="8" fill="none" stroke={`url(#rg${id})`} strokeWidth="3.4" transform="rotate(-14 32 29)" />
+      </g>
     </svg>
   );
 }

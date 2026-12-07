@@ -4,6 +4,7 @@ export interface Spot {
   address?: string;
   lat?: number;
   lon?: number;
+  phone?: string;
 }
 
 export function mapsUrl(spot: Spot): string {

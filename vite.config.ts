@@ -17,8 +17,8 @@ export default defineConfig({
         short_name: "Rover",
         description:
           "Offline A/B/C overnight planner for the family Cybertruck run from Deerfield Beach to Bethany.",
-        theme_color: "#0e0b0a",
-        background_color: "#0e0b0a",
+        theme_color: "#070a14",
+        background_color: "#070a14",
         display: "standalone",
         orientation: "portrait",
         id: BASE,
@@ -34,7 +34,7 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,svg,png,ico,webmanifest,woff2}"],
         navigateFallback: "index.html",
         // The app is English only; skip the other font subsets.
-        globIgnores: ["**/*{cyrillic,greek,vietnamese}*"],
+        globIgnores: ["**/*{cyrillic,greek,vietnamese,latin-ext}*"],
       },
     }),
   ],
