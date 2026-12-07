@@ -286,7 +286,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         tasks.push(
           dark
             ? { who: "Nash", text: "Field time falls after dark. Use a leashed walk in a lit area.", alert: true }
-            : { who: "Nash", text: "Nash's field: 20 minutes off the leash where it's fenced." },
+            : { who: "Nash", text: "Nash's throw: a handful of frisbee throws at the field listed above." },
         );
       } else {
         tasks.push({ who: "Nash", text: dark ? "Leashed walk in a lit area." : "Sniff walk on the leash." });

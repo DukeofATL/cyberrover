@@ -205,7 +205,7 @@ export function Today(props: {
           {nextDeadline && (
             <p className="sub" style={{ marginTop: 6 }}>
               <span className="chip warn">
-                <Glyph tone="warn" size={10} /> Last exit for {nextDeadline.letter}: {nextDeadline.clock}
+                <Glyph tone="warn" size={10} /> Decide by {nextDeadline.clock} at {nextDeadline.name.replace(/^Hampton Inn |^Tru by Hilton |^Home2 Suites /, "")}
               </span>
             </p>
           )}
@@ -309,6 +309,7 @@ function placeLine(place: Place): string {
   if (place.hours) bits.push(place.hours);
   if (place.dish) bits.push(place.dish);
   if (place.verified === false) bits.push("unverified");
+  if (place.note) bits.push(place.note);
   return bits.join(" · ");
 }
 
@@ -323,14 +324,15 @@ function StopKit({ stop }: { stop: ScheduleStop }) {
     const kw = node?.kw ? ` · ${node.kw} kW peak${node.stalls ? `, ${node.stalls} stalls` : ""}` : "";
     rows.push({ k: "CHARGE", v: `${stop.name}${kw} · about ${Math.round(stop.minutes)} min parked` });
   }
-  const wantsFood = stop.food || (stop.kind === "arrive" && isHotel);
-  if (wantsFood) {
-    const food = places.food?.[0];
-    rows.push(food ? { k: "FOOD", v: placeLine(food) } : { k: "FOOD", v: "Takeout pick not checked yet", muted: true });
+  const food = places.food?.[0];
+  if (food) {
+    const lead = stop.food ? "Planned food run: " : "";
+    rows.push({ k: "FOOD", v: lead + placeLine(food) + (places.food?.[1] ? ` (backup: ${places.food[1].name})` : "") });
+  } else if (stop.food) {
+    rows.push({ k: "FOOD", v: "Takeout pick not checked yet", muted: true });
   }
-  const coffee = places.coffee?.[0];
-  if (coffee) rows.push({ k: "COFFEE", v: placeLine(coffee) });
-  else if (stop.kind === "depart" || stop.kind === "charge" || stop.kind === "work") rows.push({ k: "COFFEE", v: "Not checked yet", muted: true });
+  const coffee = stop.kind === "arrive" ? undefined : places.coffee?.[0];
+  if (coffee) rows.push({ k: "COFFEE", v: placeLine(coffee) + (places.coffee?.[1] ? ` (backup: ${places.coffee[1].name})` : "") });
   if (stop.field) {
     const fields = places.field ?? [];
     rows.push(
