@@ -1204,7 +1204,7 @@ input[type="number"] {
   color: var(--text-1);
 }
 .patch {
-  width: 46px;
+  width: 56px; /* the wide Saturn ring makes the mark shallow; 56 keeps the truck as big as before */
   height: auto;
   flex: none;
 }

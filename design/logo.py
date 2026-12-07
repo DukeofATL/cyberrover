@@ -3,11 +3,12 @@
 One geometry source for every logo asset: the in-app SVG paths (src/ui/logoPaths.ts),
 the favicon, the design reference SVGs and the PNG app icons.
 
-Mark: a flat Cybertruck wedge on notched rover wheels, wrapped in a tilted Saturn ring.
+Mark: a flat Cybertruck wedge on notched rover wheels inside a wide Saturn ring tilted 9 degrees.
+The ring passes behind the cab and in front of the body, and both wheels sit on top of it.
 Three masters:
-  large  (192px and up): cyan ring with a thin rose inner band and a faint E-ring blue outer line
-  medium (96px):         cyan ring only, stroke 4
-  small  (48px and under, topbar, favicon): solid wheels, cyan ring only, stroke 5
+  large  (192px and up): two cyan bands split by a Cassini gap, a thin rose inner band, a faint E-ring blue outer line
+  medium (96px):         one cyan band
+  small  (48px and under, topbar, favicon): solid wheels, one heavier cyan band
 Wordmark: ROVER in straight-stroke letters, cap height 11, stroke 2.4, 45 degree chamfers.
 
 Run: python3 design/logo.py   (needs Pillow; writes into src/ui, public and design)
@@ -114,9 +115,11 @@ BODY = [(20, 92), (20, 82), (70, 63), (132, 74), (132, 92), (126, 92), (124, 82)
 WHEELS = [(41, 93), (115, 93)]
 WHEEL_R = 10.0
 HUB_R = 2.5
-RING_C = (76.0, 61.0)
-RING_ROT = math.radians(-2)
-CYAN_RX, CYAN_RY = 70.0, 18.0
+# Saturn ring, direction A "ringed planet" (picked Dec 7 2026): tilted 9 degrees rising right, wide and thin.
+# Openness (ry / rx) stays near 0.17: any rounder and the back arc rises above the roof and reads as a halo.
+RING_C = (80.0, 78.7)
+RING_ROT = math.radians(-9)
+CYAN_RX, CYAN_RY = 82.0, 13.9
 
 
 def ellipse_pt(t, rx, ry):
@@ -125,30 +128,45 @@ def ellipse_pt(t, rx, ry):
     return (RING_C[0] + x * c - y * s, RING_C[1] + x * s + y * c)
 
 
-def ring_band(rx, ry, w, front, n=160):
-    """Half of a ring band as a filled outline. Front is the half nearer the viewer (below the major axis)."""
+# Each band is (colour, out, in): offsets from the cyan centreline ellipse, measured at the ring's ends.
+# At the front and back the offsets are scaled by FLARE, so the ring is widest at its ends and thins toward
+# the viewer, like a projected disc. FLARE 1.0 would be an even stroke all the way round.
+BANDS = dict(
+    large=[("eblue", 9.2, 8.2),    # faint E ring, well outside
+           ("cyan", 4.0, 0.7),     # A ring
+           ("cyan", -0.7, -5.0),   # B ring, with the Cassini division between the two cyan bands
+           ("rose", -6.6, -8.0)],  # C ring, thin, inside
+    medium=[("cyan", 3.2, -3.6)],
+    small=[("cyan", 3.6, -3.6)],
+)
+FLARE = dict(large=0.25, medium=0.55, small=0.7)
+BODY_GAP = dict(large=1.0, medium=1.4, small=2.2)   # clearance where the ring meets the body
+WHEEL_GAP = dict(large=1.4, medium=1.8, small=2.4)  # clearance cut around each wheel
+
+
+def ellipse_half(a_o, b_o, a_i, b_i, front, n=220):
+    """Region between two co-centred, co-rotated ellipses: front (nearer the viewer) or back half."""
     t0, t1 = (0.0, math.pi) if front else (math.pi, 2 * math.pi)
     ts = [t0 + (t1 - t0) * i / n for i in range(n + 1)]
-    outer, inner = [], []
-    c, s = math.cos(RING_ROT), math.sin(RING_ROT)
-    for t in ts:
-        px, py = ellipse_pt(t, rx, ry)
-        dx, dy = -rx * math.sin(t), ry * math.cos(t)
-        dx, dy = dx * c - dy * s, dx * s + dy * c
+    return cw([ellipse_pt(t, a_o, b_o) for t in ts] + [ellipse_pt(t, a_i, b_i) for t in ts[::-1]])
+
+
+def band(out, inn, f, front, grow=0.0):
+    rx, ry = CYAN_RX, CYAN_RY
+    return ellipse_half(rx + out + grow, ry + out * f + grow, max(rx + inn - grow, 0.1), max(ry + inn * f - grow, 0.1), front)
+
+
+def grown(poly, g):
+    """Pieces that, unioned with poly, grow it by g: the clearance around the body."""
+    out = []
+    for i in range(len(poly)):
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        dx, dy = b[0] - a[0], b[1] - a[1]
         L = math.hypot(dx, dy)
-        nx, ny = dy / L, -dx / L
-        outer.append((px + nx * w / 2, py + ny * w / 2))
-        inner.append((px - nx * w / 2, py - ny * w / 2))
-    return cw(outer + inner[::-1])
-
-
-def rings(master):
-    """(colour, rx, ry, width) from outermost to innermost. Offsets keep each gap even all the way round."""
-    if master == "large":
-        return [("eblue", CYAN_RX + 2.4, CYAN_RY + 2.4, 0.9), ("cyan", CYAN_RX, CYAN_RY, 3.0), ("rose", CYAN_RX - 3.6, CYAN_RY - 3.6, 1.3)]
-    if master == "medium":
-        return [("cyan", CYAN_RX, CYAN_RY, 4.0)]
-    return [("cyan", CYAN_RX, CYAN_RY, 5.0)]
+        nx, ny = -dy / L * g, dx / L * g
+        out.append(cw([(a[0] + nx, a[1] + ny), (b[0] + nx, b[1] + ny), (b[0] - nx, b[1] - ny), (a[0] - nx, a[1] - ny)]))
+        out.append(circle(a[0], a[1], g, 24))
+    return out
 
 
 def wheel(cx, cy, notched):
@@ -172,20 +190,22 @@ def wheel(cx, cy, notched):
 
 
 def mark_layers(master):
-    """Ordered layers: (role, colour, ink polygons, hole polygons). Holes cut only their own layer."""
-    rs = rings(master)
-    gap = 1.0
-    layers = []
-    for col, rx, ry, w in rs:
-        layers.append(("ring-back", col, [ring_band(rx, ry, w, False)], []))
-    # Body, knocked out where the front ring crosses it, so the ring reads in front at any size.
-    cut = [ring_band(rx, ry, w + 2 * gap, True) for _, rx, ry, w in rs]
-    layers.append(("body", "ice", [cw(BODY)], cut))
+    """Ordered layers: (role, colour, ink polygons, hole polygons). Holes cut only their own layer.
+    1. ring-back:  back half of every band, cut away inside the truck plus a gap, so it passes behind the cab.
+    2. body:       the truck, knocked out where the front half crosses it, so the ring reads in front.
+    3. ring-front: front half of every band, cut around each wheel.
+    4. wheels:     drawn last and never cut, so both tires read whole at every size."""
+    f, g, wg = FLARE[master], BODY_GAP[master], WHEEL_GAP[master]
+    spec = BANDS[master]
+    body = cw(BODY)
+    wcut = [circle(cx, cy, WHEEL_R + wg) for cx, cy in WHEELS]
+    silhouette = [body] + grown(body, g) + wcut
+    layers = [("ring-back", col, [band(o, i, f, False)], silhouette) for col, o, i in spec]
+    layers.append(("body", "ice", [body], [band(o, i, f, True, grow=g) for _, o, i in spec]))
+    layers += [("ring-front", col, [band(o, i, f, True)], wcut) for col, o, i in spec]
     for cx, cy in WHEELS:
         ink, holes = wheel(cx, cy, master != "small")
-        layers.append(("wheel", "ice", ink, holes + cut))
-    for col, rx, ry, w in rs:
-        layers.append(("ring-front", col, [ring_band(rx, ry, w, True)], []))
+        layers.append(("wheel", "ice", ink, holes))
     return layers
 
 # ---------- the wordmark ----------
@@ -340,33 +360,34 @@ def main():
           f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150"><defs>{defs}</defs>'
           f'<rect width="150" height="150" rx="32" fill="{C["space"]}"/>{body}<path d="{word}" fill="{C["ice"]}"/></svg>\n')
 
-    s, tx, ty = fit("large", 128)
+    s, tx, ty = fit("large", 132)
     defs, body = svg_mark("large", tx, ty, s, idp="k")
     write("design/mark.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150"><defs>{defs}</defs>'
           f'<rect width="150" height="150" rx="32" fill="{C["space"]}"/>{body}</svg>\n')
     write("design/icon.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150"><defs>{defs}</defs>'
           f'<rect width="150" height="150" fill="{C["space"]}"/>{body}</svg>\n')
 
-    s, tx, ty = fit("small", 140)
+    s, tx, ty = fit("small", 142)
     defs, body = svg_mark("small", tx, ty, s, idp="f")
     write("public/favicon.svg", f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150"><defs>{defs}</defs>'
           f'<rect width="150" height="150" rx="30" fill="{C["space"]}"/>{body}</svg>\n')
 
     icons = os.path.join(ROOT, "public", "icons")
     os.makedirs(icons, exist_ok=True)
-    s, tx, ty = fit("large", 128)
+    s, tx, ty = fit("large", 132)
     rounded(render(512, "large", s, tx, ty)).save(os.path.join(icons, "icon-512.png"))
     rounded(render(192, "large", s, tx, ty)).save(os.path.join(icons, "icon-192.png"))
-    s, tx, ty = fit("medium", 128)
+    s, tx, ty = fit("medium", 134)
     rounded(render(96, "medium", s, tx, ty)).save(os.path.join(icons, "icon-96.png"))
-    s, tx, ty = fit("small", 136)
+    s, tx, ty = fit("small", 142)
     rounded(render(48, "small", s, tx, ty)).save(os.path.join(icons, "icon-48.png"))
     # Apple touch icon: iOS rounds it itself, so it is full bleed.
-    s, tx, ty = fit("large", 124)
+    s, tx, ty = fit("large", 128)
     render(180, "large", s, tx, ty).save(os.path.join(icons, "apple-touch-180.png"))
-    # Maskable: the truck stays inside the central 60% circle, the ring runs past it on purpose.
-    s = 0.70
-    tx, ty = 75 - s * 76, 75 - s * 83
+    # Maskable: the whole ring stays inside the central 80% safe zone, so launcher masks don't clip its ends.
+    x0, y0, x1, y1 = mark_bbox("large")
+    s = 0.62
+    tx, ty = 75 - s * (x0 + x1) / 2, 75 - s * (y0 + y1) / 2
     render(512, "large", s, tx, ty).save(os.path.join(icons, "icon-maskable-512.png"))
     # Monochrome for Android themed icons: white ink on transparent, same safe zone.
     render(512, "medium", s, tx, ty, bg=False, mono=True).save(os.path.join(icons, "icon-monochrome-512.png"))
