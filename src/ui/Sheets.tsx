@@ -266,6 +266,11 @@ export function DriveMode(props: { schedule: DaySchedule; reading: TrackReading 
   const tracked = reading?.onRoute ? reading : null;
   const next = schedule.stops.find((stop) => stop.kind !== "depart" && (tracked ? stop.mile > tracked.mile + 0.5 : true)) ?? last;
   const shift = tracked ? tracked.projectedArriveAbs - last.arriveAbs : 0;
+  // An optional Brody break that comes before the next planned stop.
+  const breakAhead =
+    schedule.breaks
+      .map((b) => b.suggestion)
+      .find((b) => b.mile < next.mile && (tracked ? b.mile > tracked.mile + 0.5 : true)) ?? null;
   const milesToNext = tracked ? Math.max(0, next.mile - tracked.mile) : next.mile;
   const [logged, setLogged] = useState<string | null>(null);
 
@@ -346,6 +351,15 @@ export function DriveMode(props: { schedule: DaySchedule; reading: TrackReading 
                     : `${Math.round(next.minutes)} min stop`}
           </div>
         </div>
+        {breakAhead && (
+          <div className="cell">
+            <div className="k">OPTIONAL BREAK · {cleanName(breakAhead.spot.name).toUpperCase()}</div>
+            <div className="s">
+              {Math.round(tracked ? Math.max(0, breakAhead.mile - tracked.mile) : breakAhead.mile)} mi ·{" "}
+              {formatClock(breakAhead.atAbs + (tracked ? tracked.rawGapMinutes : 0))} · 15 min for Brody
+            </div>
+          </div>
+        )}
         <div className="cell">
           <div className="k">ARRIVE</div>
           <div className="v">{formatClock(last.arriveAbs + shift)}</div>

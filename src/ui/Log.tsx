@@ -12,6 +12,7 @@ const QUICK: { kind: LogKind; label: string; text: string }[] = [
   { kind: "stop", label: "Brody fed", text: "Brody fed" },
   { kind: "stop", label: "Nash walked", text: "Nash walked" },
   { kind: "stop", label: "Minnie water/litter", text: "Minnie water and litter" },
+  { kind: "stop", label: "Break taken", text: "break taken" },
   { kind: "arrive", label: "Arrived", text: "arrived" },
   { kind: "fix", label: "Mark position", text: "position" },
 ];
