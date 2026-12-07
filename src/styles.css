@@ -1,32 +1,37 @@
-/* CyberRover: deep-space mission control. A ringed-planet rover, nebula violet for action,
-   cyan for charge, champagne for the ring, and green, amber and red kept for status only. */
+/* Rover: flat, quiet and legible from the passenger seat. Near-black surfaces, ice for text and action,
+   ring cyan for energy (charge) and the brand, and lime, peach and red kept for status only.
+   Palette from Saturn's rings in infrared (Hubble) and the Cassini occultation. */
 :root {
-  --bg-0: #070a14;
-  --bg-1: #0e1326;
-  --bg-2: #161d38;
-  --panel: rgba(16, 22, 44, 0.78);
-  --line: #252e55;
-  --line-hi: rgba(165, 151, 255, 0.28);
-  --grid: rgba(150, 165, 255, 0.06);
-  --text-1: #eef1ff;
-  --text-2: #aab3d8;
-  --text-3: #8a94bd;
-  --accent: #a597ff;
-  --accent-dim: #3a3478;
-  --accent-ink: #0b0820;
-  --ring: #f3cf8b;
-  --planet: #f6c065;
-  --go: #4ade9a;
-  --watch: #f5b841;
-  --nogo: #ff5d73;
-  --info: #9fb0e8;
-  --charge: #5ec8ff;
-  --glow: 0 0 24px rgba(165, 151, 255, 0.25);
+  --bg-0: #050607;
+  --bg-1: #0a0d0f;
+  --bg-2: #13181b;
+  --panel: #0f1316;
+  --line: #1f262b;
+  --line-hi: #2b353b;
+  --grid: rgba(234, 246, 244, 0.035);
+  --text-1: #eaf6f4;
+  --text-2: #9db5a8;
+  --text-3: #859890;
+  --accent: #eaf6f4;
+  --accent-dim: #26302f;
+  --accent-ink: #050607;
+  --ring: #34e0d4;
+  --planet: #eaf6f4;
+  --go: #c4ec7a;
+  --watch: #ffaa5c;
+  --nogo: #ff5a5f;
+  --info: #9db5a8;
+  --charge: #34e0d4;
+  --glow: none;
+  --logo-ice: #eaf6f4;
+  --logo-cyan: #34e0d4;
+  --logo-rose: #f07aa6;
+  --logo-eblue: #4aa8ff;
   --font-ui: "Inter Variable", "Inter", system-ui, sans-serif;
-  --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+  --font-display: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --pad: 16px;
-  --radius: 16px;
+  --radius: 12px;
   color-scheme: dark;
 }
 
@@ -48,11 +53,15 @@
   --ring: #a86a4a;
   --planet: #a86a4a;
   --go: #5f9a74;
-  --watch: #c9922e;
-  --nogo: #e0453a;
-  --info: #6f86a6;
-  --charge: #6f86a6;
+  --watch: #d0952e;
+  --nogo: #d4442f;
+  --info: #b0704f;
+  --charge: #e8a27c;
   --glow: none;
+  --logo-ice: #b86a45;
+  --logo-cyan: #b86a45;
+  --logo-rose: #b86a45;
+  --logo-eblue: #b86a45;
 }
 
 * {
@@ -69,44 +78,6 @@ body {
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* Deep field: two nebula glows and three layers of stars, fixed behind everything. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(1px 1px at 12% 18%, rgba(238, 241, 255, 0.9), transparent 60%),
-    radial-gradient(1px 1px at 78% 9%, rgba(238, 241, 255, 0.7), transparent 60%),
-    radial-gradient(1.5px 1.5px at 64% 31%, rgba(243, 207, 139, 0.8), transparent 60%),
-    radial-gradient(1px 1px at 32% 52%, rgba(238, 241, 255, 0.55), transparent 60%),
-    radial-gradient(1px 1px at 88% 61%, rgba(238, 241, 255, 0.7), transparent 60%),
-    radial-gradient(1.5px 1.5px at 8% 78%, rgba(94, 200, 255, 0.7), transparent 60%),
-    radial-gradient(1px 1px at 52% 88%, rgba(238, 241, 255, 0.6), transparent 60%),
-    radial-gradient(60% 40% at 92% 0%, rgba(165, 151, 255, 0.22), transparent 70%),
-    radial-gradient(55% 35% at 0% 100%, rgba(94, 200, 255, 0.12), transparent 70%),
-    radial-gradient(120% 80% at 50% -10%, #121a3c 0%, var(--bg-0) 60%);
-}
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: 0.55;
-  background-image:
-    radial-gradient(1px 1px at 20px 30px, rgba(238, 241, 255, 0.6), transparent 50%),
-    radial-gradient(1px 1px at 90px 140px, rgba(238, 241, 255, 0.4), transparent 50%),
-    radial-gradient(1px 1px at 160px 60px, rgba(170, 179, 216, 0.5), transparent 50%),
-    radial-gradient(1px 1px at 230px 190px, rgba(238, 241, 255, 0.35), transparent 50%);
-  background-size: 260px 230px;
-}
-:root[data-night="on"] body::before,
-:root[data-night="on"] body::after {
-  display: none;
 }
 
 button {
@@ -352,7 +323,7 @@ button {
   background: var(--text-1);
 }
 .rangebar .tick.plan {
-  background: var(--ring);
+  background: var(--text-2);
   width: 2px;
 }
 .rangebar .limit {
@@ -479,7 +450,7 @@ button {
   height: 14px;
   margin-top: 3px;
   border-radius: 50%;
-  border: 2px solid var(--ring);
+  border: 2px solid var(--text-2);
   background: var(--bg-0);
   z-index: 1;
 }
@@ -568,13 +539,13 @@ button {
 }
 .opt.sel {
   border-color: var(--accent);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 12%, transparent), var(--bg-1) 70%);
+  background: var(--bg-2);
 }
 .opt .letter {
   font-family: var(--font-mono);
   font-size: 22px;
   font-weight: 600;
-  color: var(--ring);
+  color: var(--text-1);
   text-align: center;
 }
 .opt.sel .letter {
@@ -693,8 +664,7 @@ input[type="number"] {
   bottom: 0;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: rgba(14, 11, 10, 0.94);
-  backdrop-filter: blur(10px);
+  background: var(--bg-0);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
   z-index: 10;
@@ -763,7 +733,7 @@ input[type="number"] {
   height: 26px;
   flex: none;
   border-radius: 7px;
-  border: 2px solid var(--ring);
+  border: 2px solid var(--text-2);
   display: grid;
   place-items: center;
 }
@@ -1225,71 +1195,56 @@ input[type="number"] {
   font-family: var(--font-mono);
 }
 
-/* ===== Deep-space layer: glass panels, ring gradients and glow. Night mode flattens all of it. ===== */
-.wordmark {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: 0.2em;
-  background: linear-gradient(90deg, var(--ring), #ffffff 45%, var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+/* ===== Flat layer: one surface tone, hairlines, no glass, glow or gradients. Colour only means state or energy. ===== */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--text-1);
 }
 .patch {
-  width: 38px;
-  height: 38px;
-  filter: drop-shadow(0 0 8px rgba(243, 207, 139, 0.25));
+  width: 46px;
+  height: auto;
+  flex: none;
 }
-.icon-btn {
-  background: var(--panel);
-  border-color: var(--line);
-  backdrop-filter: blur(8px);
+.logo .lg-ice {
+  fill: var(--logo-ice);
+}
+.logo .lg-cyan {
+  fill: var(--logo-cyan);
+}
+.logo .lg-rose {
+  fill: var(--logo-rose);
+}
+.logo .lg-eblue {
+  fill: var(--logo-eblue);
+}
+.wordmark-svg {
+  height: 11px;
+  width: auto;
+  fill: var(--text-1);
+  flex: none;
+}
+.crash .brand {
+  margin-bottom: 18px;
+}
+.icon-btn,
+.sol,
+.btn,
+.opt {
+  border-radius: 8px;
+}
+.btn.solid {
+  box-shadow: none;
 }
 .panel {
   background: var(--panel);
   border-color: var(--line);
-  backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 .panel.hero {
-  position: relative;
-  overflow: hidden;
-  border-color: transparent;
-  background:
-    radial-gradient(70% 60% at 100% 0%, rgba(165, 151, 255, 0.2), transparent 70%),
-    radial-gradient(50% 50% at 0% 100%, rgba(94, 200, 255, 0.1), transparent 70%),
-    linear-gradient(160deg, #18204a, #0d1228 65%);
-}
-/* Gradient hairline around the hero, ring gold through nebula violet to charge cyan. */
-.panel.hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(135deg, var(--ring), var(--accent) 45%, var(--charge));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-/* A faint orbit arc behind the hero numbers. */
-.panel.hero::after {
-  content: "";
-  position: absolute;
-  width: 420px;
-  height: 140px;
-  right: -170px;
-  top: -40px;
-  border-radius: 50%;
-  border: 1px solid rgba(243, 207, 139, 0.18);
-  transform: rotate(-14deg);
-  pointer-events: none;
-}
-.panel.hero > * {
-  position: relative;
-  z-index: 1;
+  background: var(--panel);
+  border-color: var(--line-hi);
 }
 .label {
   color: var(--info);
@@ -1300,92 +1255,64 @@ input[type="number"] {
 .drive .cell .v,
 .opt .letter,
 .odds .pct {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 .tile {
-  position: relative;
-  overflow: hidden;
-  background: rgba(7, 10, 20, 0.55);
+  background: var(--bg-1);
   border-color: var(--line);
 }
-.tile::before {
-  content: "";
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  top: 0;
-  height: 2px;
-  border-radius: 0 0 2px 2px;
-  background: linear-gradient(90deg, var(--accent), transparent);
-  opacity: 0.8;
-}
-.tile.wide::before {
-  background: linear-gradient(90deg, var(--ring), var(--accent) 50%, transparent);
-}
 .tile .v.xl {
-  font-size: 50px;
-  font-weight: 700;
-  text-shadow: 0 0 28px rgba(165, 151, 255, 0.35);
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1.05;
 }
 .tile .k {
   color: var(--info);
 }
-.sol {
-  background: var(--panel);
-  backdrop-filter: blur(8px);
-}
 .sol .n {
-  color: var(--ring);
+  color: var(--text-3);
 }
 .sol.sel {
-  background: linear-gradient(180deg, rgba(165, 151, 255, 0.22), rgba(165, 151, 255, 0.04));
+  background: var(--bg-2);
   border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent), var(--glow);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.sol.sel .n {
+  color: var(--text-1);
 }
 .rangebar .track {
-  background: rgba(165, 151, 255, 0.12);
+  background: var(--line);
 }
 .rangebar .span {
-  background: linear-gradient(90deg, var(--charge), var(--accent));
-  opacity: 0.55;
-}
-.rangebar .tick {
-  box-shadow: 0 0 8px rgba(238, 241, 255, 0.7);
+  background: var(--text-2);
+  opacity: 0.35;
 }
 .gap .meter {
-  background: rgba(165, 151, 255, 0.12);
+  background: var(--line);
 }
 .gap .meter i {
-  background: linear-gradient(90deg, var(--accent), var(--charge));
+  background: var(--accent);
 }
-/* Overnights and home are small planets on the timeline; charge stops glow cyan. */
 .tl.arrive .node,
 .tl.depart .node {
   border: 0;
-  background: radial-gradient(circle at 35% 30%, #fff0c8, var(--planet) 50%, #b4602f);
-  box-shadow: 0 0 0 3px rgba(243, 207, 139, 0.18);
-}
-.tl.charge .node {
-  box-shadow: 0 0 10px rgba(94, 200, 255, 0.55);
+  background: var(--text-1);
 }
 .tl .rail::after {
-  background: repeating-linear-gradient(rgba(165, 151, 255, 0.45) 0 4px, transparent 4px 8px);
+  background: repeating-linear-gradient(var(--line-hi) 0 4px, transparent 4px 8px);
 }
 .tasks .who {
-  color: var(--ring);
-}
-.opt {
-  background: var(--panel);
+  color: var(--text-2);
 }
 .opt.sel {
-  box-shadow: var(--glow);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 .tabs {
-  background: rgba(7, 10, 20, 0.88);
-  border-top: 1px solid var(--line-hi);
-  backdrop-filter: blur(14px);
+  background: var(--bg-0);
+  border-top: 1px solid var(--line);
 }
 .tab {
   position: relative;
@@ -1394,46 +1321,50 @@ input[type="number"] {
   content: "";
   position: absolute;
   top: 0;
-  left: 28%;
-  right: 28%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, var(--ring), var(--accent));
-  box-shadow: 0 0 12px var(--accent);
+  left: 30%;
+  right: 30%;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--accent);
 }
 .sheet {
-  background: linear-gradient(180deg, #141a36, var(--bg-1) 140px);
+  background: var(--bg-1);
   border-top: 1px solid var(--line-hi);
-  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
 }
 .sheet-backdrop {
-  background: rgba(3, 5, 12, 0.7);
-  backdrop-filter: blur(3px);
+  background: rgba(0, 0, 0, 0.72);
 }
 .seg button,
 input[type="time"],
 input[type="number"] {
-  background: rgba(7, 10, 20, 0.6);
+  background: var(--bg-1);
 }
 .drive {
-  background:
-    radial-gradient(80% 50% at 50% 0%, rgba(165, 151, 255, 0.12), transparent 70%),
-    #03050b;
+  background: var(--bg-0);
 }
 .update-banner {
-  background: #141a36;
-  border-color: var(--accent);
-  box-shadow: var(--glow);
+  background: var(--bg-2);
+  border-color: var(--line-hi);
+}
+button,
+.sol,
+.opt,
+.tab {
+  transition:
+    background-color 160ms ease-out,
+    border-color 160ms ease-out,
+    color 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .sol,
+  .opt,
+  .tab {
+    transition: none;
+  }
 }
 
-/* Night flattens the space layer so nothing glows in the cab. */
-:root[data-night="on"] .wordmark {
-  background: none;
-  color: var(--ring);
-}
-:root[data-night="on"] .patch {
-  filter: grayscale(1) sepia(1) hue-rotate(-30deg) saturate(2) brightness(0.6);
-}
+/* Night keeps the same flat layer; only the tokens change. */
 :root[data-night="on"] .panel,
 :root[data-night="on"] .panel.hero,
 :root[data-night="on"] .sol,
@@ -1441,30 +1372,6 @@ input[type="number"] {
 :root[data-night="on"] .tile,
 :root[data-night="on"] .sheet {
   background: var(--bg-1);
-  box-shadow: none;
-  backdrop-filter: none;
-}
-:root[data-night="on"] .panel.hero::before,
-:root[data-night="on"] .panel.hero::after,
-:root[data-night="on"] .tile::before {
-  display: none;
-}
-:root[data-night="on"] .panel.hero {
-  border-color: var(--line);
-}
-:root[data-night="on"] .tile .v.xl,
-:root[data-night="on"] .rangebar .tick {
-  text-shadow: none;
-  box-shadow: none;
-}
-:root[data-night="on"] .tl.arrive .node,
-:root[data-night="on"] .tl.depart .node {
-  background: var(--accent);
-  box-shadow: none;
-}
-:root[data-night="on"] .tab.on::before {
-  background: var(--accent);
-  box-shadow: none;
 }
 :root[data-night="on"] .drive {
   background: #000;
@@ -1487,9 +1394,10 @@ input[type="number"] {
   color: var(--info);
 }
 .mission-strip .v {
-  font-family: var(--font-display);
+  font-family: var(--font-ui);
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
@@ -1499,9 +1407,7 @@ input[type="number"] {
 }
 .traverse {
   padding: 12px 10px;
-  background:
-    radial-gradient(90% 60% at 100% 40%, rgba(94, 200, 255, 0.06), transparent 70%),
-    rgba(5, 8, 18, 0.85);
+  background: var(--bg-1);
 }
 .traverse .row {
   padding: 0 4px;
@@ -1513,16 +1419,13 @@ input[type="number"] {
   border-top-style: solid;
 }
 .legend .sw.north {
-  height: 3px;
-  border: 0;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent), #c9c0ff);
+  border-top: 2px solid var(--text-2);
 }
 .legend .sw.south {
-  border-top: 2px dashed var(--info);
+  border-top: 2px dashed var(--text-3);
 }
 .legend .sw.done {
-  border-top: 3px solid var(--ring);
+  border-top: 3px solid var(--text-1);
 }
 .trv-rover .pulse {
   transform-box: fill-box;

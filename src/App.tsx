@@ -6,7 +6,7 @@ import { useTripState } from "./state/useTripState";
 import { daySchedule, scheduleTone, type DaySchedule } from "./rover/schedule";
 import { activeDay, readTrack } from "./rover/tracking";
 import { requestPersist } from "./rover/log";
-import { Glyph, Patch, SOL, TabIcon } from "./ui/parts";
+import { Glyph, Patch, SOL, TabIcon, Wordmark } from "./ui/parts";
 import { Today, cleanName } from "./ui/Today";
 import { Options } from "./ui/Options";
 import { Traverse } from "./ui/Traverse";
@@ -79,8 +79,11 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <Patch />
-        <h1 className="wordmark">CYBERROVER</h1>
+        <h1 className="brand">
+          <Patch />
+          <Wordmark />
+          <span className="sr-only">Rover</span>
+        </h1>
         <span className="spacer" />
         <button className={`icon-btn ${night ? "on" : ""}`} onClick={() => setNight((n) => !n)} aria-pressed={night}>
           NIGHT

@@ -17,17 +17,20 @@ export default defineConfig({
         short_name: "Rover",
         description:
           "Offline A/B/C overnight planner for the family Cybertruck run from Deerfield Beach to Bethany.",
-        theme_color: "#070a14",
-        background_color: "#070a14",
+        theme_color: "#050607",
+        background_color: "#050607",
         display: "standalone",
         orientation: "portrait",
         id: BASE,
         start_url: BASE,
         scope: BASE,
         icons: [
+          { src: "icons/icon-48.png", sizes: "48x48", type: "image/png", purpose: "any" },
+          { src: "icons/icon-96.png", sizes: "96x96", type: "image/png", purpose: "any" },
           { src: "icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
           { src: "icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          { src: "icons/icon-monochrome-512.png", sizes: "512x512", type: "image/png", purpose: "monochrome" },
         ],
       },
       workbox: {

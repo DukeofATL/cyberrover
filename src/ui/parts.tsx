@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 import type { DayId } from "../engine";
+import { MARK_LARGE, MARK_MEDIUM, MARK_SMALL, WORDMARK } from "./logoPaths";
 
 export type Tone = "ok" | "warn" | "fail";
 
@@ -47,40 +48,37 @@ export function Status({ tone }: { tone: Tone }) {
   );
 }
 
-/** Original hexagonal mission patch. */
-/** The CyberRover mark: a ringed planet driving on rocker-bogie wheels, with a camera mast. */
-export function Patch() {
+/** The Rover mark: a flat Cybertruck wedge on notched rover wheels, wrapped in a Saturn ring.
+ *  Paths come from design/logo.py. Fills come from CSS variables, so night mode recolours it.
+ *  Small master (topbar, favicon) has solid wheels and one cyan ring; large adds the rose and E-ring bands. */
+export function Patch({ master = "small", className = "patch" }: { master?: "small" | "medium" | "large"; className?: string }) {
   const id = useId().replace(/:/g, "");
+  const m = master === "large" ? MARK_LARGE : master === "medium" ? MARK_MEDIUM : MARK_SMALL;
+  const [x, y, w, h] = m.box;
   return (
-    <svg className="patch" viewBox="0 0 64 64" aria-hidden="true">
+    <svg className={`logo ${className}`} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden="true">
       <defs>
-        <radialGradient id={`pl${id}`} cx="38%" cy="30%" r="75%">
-          <stop offset="0" stopColor="#fff0c8" />
-          <stop offset="0.45" stopColor="#f6c065" />
-          <stop offset="1" stopColor="#b4602f" />
-        </radialGradient>
-        <linearGradient id={`rg${id}`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#5ec8ff" />
-          <stop offset="1" stopColor="#a597ff" />
-        </linearGradient>
-        <clipPath id={`fr${id}`}>
-          <rect x="-20" y="29" width="104" height="40" transform="rotate(-14 32 29)" />
-        </clipPath>
+        {m.layers.map((l, i) =>
+          l.holes ? (
+            <mask key={i} id={`lm${id}${i}`} maskUnits="userSpaceOnUse" x={x - 4} y={y - 4} width={w + 8} height={h + 8}>
+              <rect x={x - 4} y={y - 4} width={w + 8} height={h + 8} fill="#fff" />
+              <path d={l.holes} fill="#000" />
+            </mask>
+          ) : null,
+        )}
       </defs>
-      <path d="M38 16 L41 7" stroke="#eef1ff" strokeWidth="2.6" strokeLinecap="round" />
-      <rect x="37.5" y="3" width="9" height="5.5" rx="1.6" fill="#eef1ff" transform="rotate(10 42 6)" />
-      <circle cx="44.2" cy="6.2" r="1.3" fill="#5ec8ff" />
-      <path d="M23 38 L14 52 M41 38 L50 52 M32 42 L32 52 M14 50 Q32 44 50 50" stroke="#aab3d8" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-      {[14, 32, 50].map((cx) => (
-        <circle key={cx} cx={cx} cy="53" r="4.4" fill="#161d38" stroke="#eef1ff" strokeWidth="2.2" />
+      {m.layers.map((l, i) => (
+        <path key={i} className={`lg-${l.tone}`} d={l.d} mask={l.holes ? `url(#lm${id}${i})` : undefined} />
       ))}
-      <ellipse cx="32" cy="29" rx="29" ry="8" fill="none" stroke={`url(#rg${id})`} strokeWidth="3.4" transform="rotate(-14 32 29)" />
-      <circle cx="32" cy="29" r="14" fill={`url(#pl${id})`} />
-      <path d="M19.5 25 Q32 22 44.5 25" stroke="#b4602f" strokeOpacity="0.35" strokeWidth="1.6" fill="none" />
-      <path d="M18.4 31 Q32 28 45.6 31" stroke="#b4602f" strokeOpacity="0.3" strokeWidth="1.4" fill="none" />
-      <g clipPath={`url(#fr${id})`}>
-        <ellipse cx="32" cy="29" rx="29" ry="8" fill="none" stroke={`url(#rg${id})`} strokeWidth="3.4" transform="rotate(-14 32 29)" />
-      </g>
+    </svg>
+  );
+}
+
+/** ROVER in straight-stroke letters, drawn as outlines so it matches the mark at any size. */
+export function Wordmark({ className = "wordmark-svg" }: { className?: string }) {
+  return (
+    <svg className={className} viewBox={`0 0 ${WORDMARK.width} ${WORDMARK.height}`} aria-hidden="true">
+      <path d={WORDMARK.d} />
     </svg>
   );
 }

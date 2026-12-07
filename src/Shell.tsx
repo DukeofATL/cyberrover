@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { Patch, Wordmark } from "./ui/parts";
 
 const PLAN_KEY = "cyberrover-trip-v2";
 
@@ -23,7 +24,11 @@ export class CrashGuard extends Component<{ children: ReactNode }, { error: Erro
     };
     return (
       <div className="app crash" role="alert">
-        <h1 className="wordmark">CYBERROVER</h1>
+        <h1 className="brand">
+          <Patch />
+          <Wordmark />
+          <span className="sr-only">Rover</span>
+        </h1>
         <h2>Something broke on this screen.</h2>
         <p className="muted">
           Reload first. If it breaks again, reset the plan settings: days, hotels and departure times go back to the defaults, and the mission

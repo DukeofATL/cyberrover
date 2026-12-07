@@ -78,16 +78,9 @@ function pointAtMile(schedule: DaySchedule, mile: number): LatLon {
 function Planet({ x, y, r, big }: { x: number; y: number; r: number; big?: boolean }) {
   return (
     <g>
-      {big && <circle cx={x} cy={y} r={r + 7} fill="url(#trv-halo)" />}
-      <circle cx={x} cy={y} r={r} fill="url(#trv-planet)" />
-      <ellipse cx={x} cy={y} rx={r * 2} ry={r * 0.55} fill="none" stroke="url(#trv-ring)" strokeWidth={1.4} transform={`rotate(-14 ${x} ${y})`} />
-      <path
-        d={`M${x - r * 2} ${y} A ${r * 2} ${r * 0.55} 0 0 0 ${x + r * 2} ${y}`}
-        fill="none"
-        stroke="url(#trv-ring)"
-        strokeWidth={1.6}
-        transform={`rotate(-14 ${x} ${y})`}
-      />
+      {big && <circle cx={x} cy={y} r={r + 4} fill="none" stroke="var(--line-hi)" strokeWidth={1} />}
+      <circle cx={x} cy={y} r={r} fill="var(--text-1)" stroke="var(--bg-0)" strokeWidth={1.5} />
+      <ellipse cx={x} cy={y} rx={r * 2} ry={r * 0.5} fill="none" stroke="var(--logo-cyan)" strokeWidth={1.2} transform={`rotate(-8 ${x} ${y})`} />
     </g>
   );
 }
@@ -151,48 +144,13 @@ export function Traverse(props: {
           </span>
         </div>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route from Deerfield Beach to Bethany with overnight stops">
-          <defs>
-            <linearGradient id="trv-land" x1="0" y1="1" x2="0.3" y2="0">
-              <stop offset="0" stopColor="#141b3c" />
-              <stop offset="1" stopColor="#1a2250" />
-            </linearGradient>
-            <radialGradient id="trv-sea" cx="85%" cy="45%" r="70%">
-              <stop offset="0" stopColor="rgba(94,200,255,0.10)" />
-              <stop offset="1" stopColor="rgba(94,200,255,0)" />
-            </radialGradient>
-            <linearGradient id="trv-north" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0" stopColor="var(--accent)" />
-              <stop offset="1" stopColor="#c9c0ff" />
-            </linearGradient>
-            <radialGradient id="trv-planet" cx="35%" cy="30%" r="75%">
-              <stop offset="0" stopColor="#fff0c8" />
-              <stop offset="0.5" stopColor="var(--planet)" />
-              <stop offset="1" stopColor="#b4602f" />
-            </radialGradient>
-            <linearGradient id="trv-ring" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stopColor="var(--charge)" />
-              <stop offset="1" stopColor="var(--accent)" />
-            </linearGradient>
-            <radialGradient id="trv-halo">
-              <stop offset="0" stopColor="rgba(243,207,139,0.35)" />
-              <stop offset="1" stopColor="rgba(243,207,139,0)" />
-            </radialGradient>
-            <filter id="trv-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="3" result="b" />
-              <feMerge>
-                <feMergeNode in="b" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
 
-          <rect width={W} height={H} fill="url(#trv-sea)" />
-          <path d={shape(COAST)} fill="url(#trv-land)" stroke="rgba(94,200,255,0.45)" strokeWidth={1} strokeLinejoin="round" />
-          <path d={shape(LONG_ISLAND)} fill="url(#trv-land)" stroke="rgba(94,200,255,0.45)" strokeWidth={1} strokeLinejoin="round" />
+                    <path d={shape(COAST)} fill="var(--panel)" stroke="var(--line-hi)" strokeWidth={1} strokeLinejoin="round" />
+          <path d={shape(LONG_ISLAND)} fill="var(--panel)" stroke="var(--line-hi)" strokeWidth={1} strokeLinejoin="round" />
           {STATES.map((s) => {
             const [x, y] = xy({ lat: s.lat, lon: s.lon });
             return (
-              <text key={s.t} x={x} y={y} fontSize={11} fill="rgba(170,179,216,0.35)" fontFamily="var(--font-display)" fontWeight={700} letterSpacing="0.2em" textAnchor="middle">
+              <text key={s.t} x={x} y={y} fontSize={11} fill="var(--text-3)" fillOpacity={0.55} fontFamily="var(--font-ui)" fontWeight={600} letterSpacing="0.2em" textAnchor="middle">
                 {s.t}
               </text>
             );
@@ -211,13 +169,12 @@ export function Traverse(props: {
                 <path
                   d={path(s.line)}
                   fill="none"
-                  stroke={done ? "var(--ring)" : north ? "url(#trv-north)" : "var(--info)"}
+                  stroke={done ? "var(--text-1)" : north ? "var(--text-2)" : "var(--text-3)"}
                   strokeOpacity={done ? 1 : north ? 0.95 : 0.75}
                   strokeWidth={done ? 3.4 : north ? 2.4 : 1.8}
                   strokeDasharray={done || north ? undefined : "5 5"}
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  filter={north || done ? "url(#trv-glow)" : undefined}
                   transform={`translate(${shift},0)`}
                 />
                 {s.stops
@@ -226,8 +183,7 @@ export function Traverse(props: {
                     const [x, y] = xy(stop.point!);
                     return (
                       <g key={stop.id}>
-                        <circle cx={x + shift} cy={y} r={5.5} fill="var(--charge)" opacity={0.18} />
-                        <circle cx={x + shift} cy={y} r={2.6} fill="var(--charge)" />
+                        <circle cx={x + shift} cy={y} r={3} fill="var(--charge)" stroke="var(--bg-0)" strokeWidth={1.2} />
                       </g>
                     );
                   })}
@@ -242,10 +198,9 @@ export function Traverse(props: {
                 pointAtMile(schedules[activeDay], reading.mile),
               ])}
               fill="none"
-              stroke="var(--ring)"
+              stroke="var(--text-1)"
               strokeWidth={3.6}
               strokeLinecap="round"
-              filter="url(#trv-glow)"
             />
           )}
 
@@ -282,7 +237,7 @@ export function Traverse(props: {
                   <text x={tx} y={ty + 1} fontSize={11} fontWeight={600} fill="var(--text-1)" fontFamily="var(--font-ui)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
                     {label.length > 26 ? `${label.slice(0, 25)}…` : label}
                   </text>
-                  <text x={tx} y={ty + 14} fontSize={9.5} fill="var(--ring)" fontFamily="var(--font-mono)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
+                  <text x={tx} y={ty + 14} fontSize={9.5} fill="var(--text-2)" fontFamily="var(--font-mono)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
                     {id === "WED" && stop === first ? `${SOL.WED} · ${formatClock(s.day.departAbs)}` : `${SOL[id]} · ${formatClock(stop.arriveAbs)}`}
                   </text>
                 </g>
