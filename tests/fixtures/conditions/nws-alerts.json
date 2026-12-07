@@ -1,0 +1,14 @@
+{
+  "features": [
+    {
+      "properties": {
+        "id": "urn:alert:winter",
+        "event": "Winter Storm Warning",
+        "severity": "Severe",
+        "headline": "Winter Storm Warning until 7 PM EST",
+        "onset": "2026-12-16T17:00:00-05:00",
+        "ends": "2026-12-16T19:00:00-05:00"
+      }
+    }
+  ]
+}

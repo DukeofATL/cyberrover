@@ -1,0 +1,25 @@
+{
+  "formatVersion": "0.0.12",
+  "routes": [
+    {
+      "summary": {
+        "lengthInMeters": 160934,
+        "travelTimeInSeconds": 7200,
+        "trafficDelayInSeconds": 600,
+        "noTrafficTravelTimeInSeconds": 6000,
+        "historicTrafficTravelTimeInSeconds": 6600,
+        "departureTime": "2026-12-16T17:00:00-05:00",
+        "arrivalTime": "2026-12-16T19:00:00-05:00"
+      },
+      "legs": [
+        {
+          "points": [
+            { "latitude": 26.32, "longitude": -80.13 },
+            { "latitude": 27.0, "longitude": -80.4 },
+            { "latitude": 27.8, "longitude": -80.7 }
+          ]
+        }
+      ]
+    }
+  ]
+}
