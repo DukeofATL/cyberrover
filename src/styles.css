@@ -7,14 +7,15 @@
   --grid: rgba(217, 162, 122, 0.07);
   --text-1: #f4ece6;
   --text-2: #bfafa4;
-  --text-3: #a8968a;
+  --text-3: #9d8a7e;
   --mars: #e2582b;
   --mars-dim: #7a3018;
   --dust: #d9a27a;
   --go: #4ade9a;
   --watch: #f5b841;
-  --nogo: #ff5a4e;
-  --info: #6cb8ff;
+  --nogo: #ff4d6d;
+  --info: #9db4d6;
+  --charge: #6cb8ff;
   --font-ui: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --pad: 16px;
@@ -31,13 +32,14 @@
   --text-1: #e8a27c;
   --text-2: #b0704f;
   --text-3: #a86a52;
-  --mars: #c44c28;
+  --mars: #a8603e;
   --mars-dim: #4a1c0f;
   --dust: #a86a4a;
   --go: #5f9a74;
   --watch: #c9922e;
-  --nogo: #c4473a;
-  --info: #b0704f;
+  --nogo: #e0453a;
+  --info: #6f86a6;
+  --charge: #6f86a6;
 }
 
 * {
@@ -286,8 +288,16 @@ button {
   top: 9px;
   height: 8px;
   border-radius: 4px;
-  background: linear-gradient(90deg, var(--go), var(--watch) 70%, var(--nogo));
-  opacity: 0.85;
+  background: color-mix(in srgb, var(--text-1) 30%, transparent);
+}
+.rangebar .limit span {
+  position: absolute;
+  top: -14px;
+  left: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--nogo);
+  white-space: nowrap;
 }
 .rangebar .tick {
   position: absolute;
@@ -428,7 +438,7 @@ button {
   z-index: 1;
 }
 .tl.charge .node {
-  border-color: var(--go);
+  border-color: var(--charge);
 }
 .tl.work .node {
   border-color: var(--info);
@@ -512,7 +522,7 @@ button {
 }
 .opt.sel {
   border-color: var(--mars);
-  background: linear-gradient(90deg, rgba(226, 88, 43, 0.12), var(--bg-1) 70%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mars) 12%, transparent), var(--bg-1) 70%);
 }
 .opt .letter {
   font-family: var(--font-mono);
@@ -611,7 +621,7 @@ button {
 .seg button.on {
   border-color: var(--mars);
   color: var(--text-1);
-  background: rgba(226, 88, 43, 0.15);
+  background: color-mix(in srgb, var(--mars) 15%, transparent);
 }
 input[type="range"] {
   width: 100%;
@@ -928,7 +938,7 @@ input[type="number"] {
   padding: 16px;
   border-radius: 16px;
   font-family: var(--font-mono);
-  font-size: 26px;
+  font-size: clamp(18px, 6vw, 26px);
   font-weight: 600;
   letter-spacing: 0.06em;
   border: 2px solid currentColor;
@@ -946,11 +956,11 @@ input[type="number"] {
   box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--nogo) 40%, transparent);
 }
 .drive.tone-warn {
-  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--watch) 30%, transparent);
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--watch) 45%, transparent);
 }
 .drive .cells {
-  align-content: start;
-  padding-top: 18px;
+  align-content: center;
+  padding-top: 8px;
 }
 .drive .cell .v {
   font-size: 64px;
@@ -1033,4 +1043,101 @@ input[type="number"] {
 }
 .legend .sw.done {
   border-top: 3px solid var(--mars);
+}
+
+/* Polish round */
+.btn,
+.seg button {
+  text-transform: uppercase;
+}
+.btn {
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  padding: 0 10px;
+}
+.tl {
+  grid-template-columns: 72px 18px 1fr;
+}
+.tl .time {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.tasks .who {
+  min-width: 64px;
+  flex: none;
+}
+.opt {
+  grid-template-columns: 38px 1fr 76px;
+}
+.stop-head .icons {
+  display: inline-flex;
+  gap: 6px;
+  color: var(--text-2);
+}
+.stop-icon.si-charge {
+  color: var(--charge);
+}
+.stop-icon.si-alert {
+  color: var(--watch);
+}
+.minibar {
+  position: relative;
+  height: 8px;
+  margin: 6px 0 4px;
+  border-radius: 4px;
+  background: var(--bg-2);
+}
+.minibar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--charge);
+}
+.minibar i.low {
+  background: var(--watch);
+}
+.minibar b {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-left: 2px dashed var(--text-1);
+}
+.gap .meter {
+  overflow: visible;
+}
+.gap .meter b {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--text-1);
+}
+@keyframes up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+.sheet {
+  animation: up 0.18s ease-out;
+}
+.tab,
+.opt,
+.sol,
+.btn {
+  transition:
+    opacity 0.12s,
+    background-color 0.12s,
+    border-color 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+  .tab,
+  .opt,
+  .sol,
+  .btn {
+    transition: none;
+  }
 }

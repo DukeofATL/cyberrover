@@ -3,7 +3,8 @@ import { APP_DEFAULTS, DAY_ORDER, formatClock, type DayId, type PlanInput } from
 import { parseClock } from "../engine/model";
 import type { DaySchedule } from "../rover/schedule";
 import { appendLog } from "../rover/log";
-import { gapWords, type TrackReading } from "../rover/tracking";
+import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
+import { cleanName } from "./Today";
 import { Glyph, SOL, type Tone } from "./parts";
 import { useWakeLock, type GpsState } from "./useDevice";
 
@@ -107,7 +108,14 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
   const set = (patch: Partial<PlanInput>) => setInput({ ...input, ...patch });
   const window = input.workWindow ?? { start: "13:00", end: "15:00" };
   const [windowNote, setWindowNote] = useState<string | null>(null);
-  const setWindow = (start: string, end: string) => {
+  const [departNote, setDepartNote] = useState<string | null>(null);
+  const setWindow = (start: string, end: string, movedStart = false) => {
+    if (movedStart) {
+      // Moving the start carries the end along, keeping the same length.
+      const length = parseClock(window.end) - parseClock(window.start);
+      const endMin = Math.min(23 * 60 + 59, parseClock(start) + length);
+      end = `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+    }
     if (parseClock(end) <= parseClock(start)) {
       setWindowNote("LIVE has to end after it starts.");
       return;
@@ -143,7 +151,7 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
         <div className="field">
           <span className="label">Thursday LIVE window at Florence</span>
           <div className="seg">
-            <input type="time" aria-label="LIVE starts" value={window.start} onChange={(e) => e.target.value && setWindow(e.target.value, window.end)} />
+            <input type="time" aria-label="LIVE starts" value={window.start} onChange={(e) => e.target.value && setWindow(e.target.value, window.end, true)} />
             <input type="time" aria-label="LIVE ends" value={window.end} onChange={(e) => e.target.value && setWindow(window.start, e.target.value)} />
           </div>
           {windowNote && <span className="note warn-text">{windowNote}</span>}
@@ -173,11 +181,18 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
             disabled={id === "FRI"}
             onChange={(e) => {
               // A start before 4:00 AM would read as the night before; hold it to the day shown.
-              if (e.target.value && parseClock(e.target.value) >= 4 * 60) set({ departures: { ...input.departures, [id]: e.target.value } });
+              if (!e.target.value) return;
+              if (parseClock(e.target.value) < 4 * 60) {
+                setDepartNote("Departures before 4:00 AM aren't allowed; they'd read as the night before.");
+                return;
+              }
+              setDepartNote(null);
+              set({ departures: { ...input.departures, [id]: e.target.value } });
             }}
           />
         </div>
       ))}
+      {departNote && <p className="note warn-text">{departNote}</p>}
       <details className="manual">
         <summary>Advanced</summary>
         <div className="field">
@@ -218,6 +233,7 @@ export function DriveMode(props: { schedule: DaySchedule; reading: TrackReading 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const risk = schedule.dayId === "THU" && tracked ? workRisk(schedule, reading) : null;
   let tone: Tone = "ok";
   let status = "ON PLAN";
   if (gps.error) {
@@ -232,13 +248,20 @@ export function DriveMode(props: { schedule: DaySchedule; reading: TrackReading 
   } else if (!reading.onRoute) {
     tone = "warn";
     status = `${Math.round(reading.offRouteMiles)} MI OFF ROUTE`;
+  } else if (risk && risk.level !== "ok") {
+    // Before Florence on Thursday, LIVE is the deadline that matters.
+    tone = risk.level === "late" ? "fail" : "warn";
+    const m = Math.round(Math.abs(risk.marginMinutes));
+    status = risk.level === "late" ? `LIVE · ${m} MIN LATE` : `LIVE · ${m} MIN TO SPARE`;
   } else if (tracked) {
     const gap = Math.round(tracked.gapMinutes);
     tone = gap > 45 ? "fail" : gap > 15 ? "warn" : "ok";
-    status = tracked.parkedAt ? `PARKED · ${tracked.parkedAt.toUpperCase()}` : gapWords(gap).toUpperCase();
+    status = tracked.parkedAt ? `PARKED · ON PLAN` : gapWords(gap).toUpperCase();
   }
 
-  const log = (kind: "charge" | "arrive", text: string) => {
+  const log = (kind: "charge" | "arrive", action: string) => {
+    const place = cleanName(kind === "arrive" ? last.name : tracked?.parkedAt ?? next.name);
+    const text = `${action} ${place}`;
     appendLog({
       at: new Date().toISOString(),
       kind,
@@ -247,7 +270,7 @@ export function DriveMode(props: { schedule: DaySchedule; reading: TrackReading 
       lon: gps.point?.lon,
       gapMinutes: tracked ? Math.round(tracked.gapMinutes) : undefined,
     });
-    setLogged(`${text} logged`);
+    setLogged(`${action[0].toUpperCase()}${action.slice(1)} logged`);
     setTimeout(() => setLogged(null), 2500);
   };
 
@@ -267,11 +290,19 @@ export function DriveMode(props: { schedule: DaySchedule; reading: TrackReading 
       </div>
       <div className="cells">
         <div className="cell">
-          <div className="k">NEXT · {next.name.replace(/\s*\(.*\)$/, "").replace(/ – .*$/, "").toUpperCase()}</div>
+          <div className="k">NEXT · {cleanName(next.name).toUpperCase()}</div>
           <div className="v">{Math.round(milesToNext)} mi</div>
           <div className="s">
             {formatClock(next.arriveAbs + (tracked ? tracked.rawGapMinutes : 0))} ·{" "}
-            {next.food ? "food run" : next.field ? "Nash's throw" : next.kind === "arrive" ? "arrive" : `${Math.round(next.minutes)} min stop`}
+            {next.kind === "work"
+              ? "LIVE work stop"
+              : next.food
+                ? "food run"
+                : next.field
+                  ? "Nash's throw"
+                  : next.kind === "arrive"
+                    ? "arrive"
+                    : `${Math.round(next.minutes)} min stop`}
           </div>
         </div>
         <div className="cell">

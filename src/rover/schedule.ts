@@ -359,6 +359,20 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     if (stop.point && stop.kind === "charge") marks.push({ mile: stop.mile, point: stop.point });
   }
   marks.sort((a, b) => a.mile - b.mile);
+  // Bend the outline along the interstate where long legs between stops cut corners.
+  const base = [...marks];
+  for (const shape of corridorShape(route)) {
+    let best = { miles: Infinity, mile: 0 };
+    for (let i = 1; i < base.length; i += 1) {
+      const a = base[i - 1];
+      const b = base[i];
+      const hit = projectOnto(shape, a.point, b.point);
+      if (hit.miles < best.miles) best = { miles: hit.miles, mile: a.mile + hit.t * (b.mile - a.mile) };
+    }
+    const inside = best.mile > base[0].mile + 5 && best.mile < base[base.length - 1].mile - 5;
+    if (best.miles < 40 && inside) marks.push({ mile: best.mile, point: shape });
+  }
+  marks.sort((a, b) => a.mile - b.mile);
   const traced = marks.filter((mark, i) => i === 0 || mark.mile - marks[i - 1].mile > 0.5);
 
   return {
@@ -409,4 +423,70 @@ export function scheduleTone(schedule: DaySchedule): "ok" | "warn" | "fail" {
   if (flags.some((flag) => flag.severity === "fail")) return "fail";
   if (flags.some((flag) => flag.severity === "warn")) return "warn";
   return "ok";
+}
+
+/** Points on the interstate the trip follows, south to north. Used only to bend the tracking outline. */
+const I95_SOUTH: LatLon[] = [
+  { lat: 26.71, lon: -80.11 }, // West Palm Beach
+  { lat: 27.45, lon: -80.4 }, // Fort Pierce
+  { lat: 28.08, lon: -80.7 }, // Melbourne
+  { lat: 28.61, lon: -80.87 }, // Titusville
+  { lat: 29.21, lon: -81.1 }, // Daytona Beach
+  { lat: 29.91, lon: -81.41 }, // St. Augustine
+  { lat: 30.33, lon: -81.66 }, // Jacksonville
+  { lat: 30.8, lon: -81.69 }, // Kingsland
+  { lat: 31.17, lon: -81.49 }, // Brunswick
+  { lat: 32.1, lon: -81.25 }, // Savannah
+  { lat: 32.74, lon: -80.86 }, // Yemassee
+  { lat: 33.53, lon: -80.4 }, // Santee
+  { lat: 34.62, lon: -79.05 }, // Lumberton
+  { lat: 35.05, lon: -78.9 }, // Fayetteville
+  { lat: 35.62, lon: -78.36 }, // Smithfield
+  { lat: 35.97, lon: -77.83 }, // Rocky Mount
+  { lat: 36.45, lon: -77.66 }, // Roanoke Rapids
+  { lat: 37.2, lon: -77.39 }, // Petersburg
+  { lat: 37.54, lon: -77.43 }, // Richmond
+  { lat: 38.0, lon: -77.47 }, // Ladysmith
+  { lat: 38.3, lon: -77.51 }, // Fredericksburg
+  { lat: 38.53, lon: -77.36 }, // Dumfries
+  { lat: 38.78, lon: -77.18 }, // Springfield
+  { lat: 39.1, lon: -76.84 }, // Laurel
+  { lat: 39.27, lon: -76.66 }, // Baltimore
+  { lat: 39.52, lon: -76.2 }, // Aberdeen
+  { lat: 39.69, lon: -75.6 }, // Delaware Memorial Bridge approach
+  { lat: 40.22, lon: -74.66 }, // New Jersey Turnpike, Hamilton
+  { lat: 40.52, lon: -74.37 }, // Turnpike at Edison
+];
+const I287_NORTH: LatLon[] = [
+  { lat: 40.58, lon: -74.57 }, // Bridgewater
+  { lat: 40.8, lon: -74.45 }, // Morristown
+  { lat: 41.05, lon: -74.2 }, // Mahwah
+  { lat: 41.04, lon: -73.72 }, // White Plains
+  { lat: 41.07, lon: -73.53 }, // Stamford area, Merritt Parkway
+  { lat: 41.24, lon: -73.12 }, // Route 8 toward Waterbury
+];
+const I95_NORTH: LatLon[] = [
+  { lat: 40.66, lon: -74.19 }, // Elizabeth
+  { lat: 40.85, lon: -73.95 }, // George Washington Bridge
+  { lat: 40.93, lon: -73.79 }, // New Rochelle
+  { lat: 41.05, lon: -73.53 }, // Stamford
+  { lat: 41.18, lon: -73.19 }, // Bridgeport
+];
+
+function corridorShape(route: "I95" | "BYPASS"): LatLon[] {
+  return [...I95_SOUTH, ...(route === "BYPASS" ? I287_NORTH : I95_NORTH)];
+}
+
+function projectOnto(point: LatLon, a: LatLon, b: LatLon): { t: number; miles: number } {
+  const latScale = 69.093;
+  const lonScale = latScale * Math.cos((point.lat * Math.PI) / 180);
+  const bx = (b.lon - a.lon) * lonScale;
+  const by = (b.lat - a.lat) * latScale;
+  const px = (point.lon - a.lon) * lonScale;
+  const py = (point.lat - a.lat) * latScale;
+  const len2 = bx * bx + by * by;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, (px * bx + py * by) / len2));
+  const dx = px - t * bx;
+  const dy = py - t * by;
+  return { t, miles: Math.sqrt(dx * dx + dy * dy) };
 }

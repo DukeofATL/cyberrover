@@ -19,17 +19,15 @@ import { scheduleFlags, scheduleTone, type DaySchedule, type ScheduleStop } from
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { placesFor, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
-import { Glyph, RangeBar, SOL, Status, type Tone } from "./parts";
+import { Glyph, RangeBar, SOL, Status, StopIcon, type Tone } from "./parts";
 import type { GpsState } from "./useDevice";
 
 const JACKET_WORDS = { none: "No jacket", light: "Light layer", jacket: "Jacket", heavy: "Heavy coat" } as const;
 const SEVERITY_TONE: Record<string, Tone> = { none: "ok", minor: "ok", moderate: "warn", severe: "fail" };
 
 export function cleanName(name: string): string {
-  return name
-    .replace(/^Home \(|\)$/g, "")
-    .replace(/\s*\(live work stop\)/, "")
-    .replace(/ – .*$/, "");
+  const home = /^Home \((.*)\)$/.exec(name);
+  return (home ? home[1] : name).replace(/\s*\(live work stop\)/, "").replace(/ – .*$/, "");
 }
 
 export function Today(props: {
@@ -44,6 +42,8 @@ export function Today(props: {
   setManualEta: (legId: string, minutes: number | null) => void;
   gps: GpsState & { start: () => void; stop: () => void };
   reading: TrackReading | null;
+  /** The day tracking is reading, when it isn't this one. */
+  trackingOther: DayId | null;
   nowAbs: number;
   onChecklist: () => void;
   onDrive: () => void;
@@ -58,7 +58,15 @@ export function Today(props: {
   const tracked = reading?.onRoute ? reading : null;
   const arrive = tracked ? tracked.projectedArriveAbs : last.arriveAbs;
   const shift = arrive - last.arriveAbs;
-  const risk = dayId === "THU" ? workRisk(schedule, reading) : null;
+  const offRoute = gps.on && reading != null && !reading.onRoute;
+  const risk = dayId === "THU" && !offRoute ? workRisk(schedule, reading) : null;
+  const rawShift = tracked ? tracked.rawGapMinutes : 0;
+  const workStop = schedule.stops.find((stop) => stop.kind === "work");
+  const beforeWork = tracked != null && workStop != null && tracked.mile < workStop.mile;
+  const span = (minutes: number) => {
+    const m = Math.round(Math.abs(minutes));
+    return m >= 90 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m} min`;
+  };
 
   // Decisions: only deadlines Kat can still act on, at least 15 minutes before arrival.
   const decisions = useMemo(() => {
@@ -154,11 +162,13 @@ export function Today(props: {
             <div className="s">of 8.5 · holds {Math.round(dayOdds.underLimit * 100)}%</div>
           </div>
           <div className="tile">
-            <div className="k">LOWEST CHARGE</div>
-            <div className={`v ${day.minSoc < 0.15 ? "st-warn" : ""}`}>{formatPercent(day.minSoc)}</div>
-            <div className="s">
-              target 20% · {day.chargeStopCount} stop{day.chargeStopCount === 1 ? "" : "s"}
+            <div className="k">CHARGE STOPS</div>
+            <div className="v">{day.chargeStopCount}</div>
+            <div className="minibar" aria-label={`Lowest charge ${formatPercent(day.minSoc)}, floor 20%`}>
+              <i className={day.minSoc < 0.15 ? "low" : ""} style={{ width: `${Math.round(day.minSoc * 100)}%` }} />
+              <b style={{ left: "20%" }} />
             </div>
+            <div className="s">lowest {formatPercent(day.minSoc)} · floor 20%</div>
           </div>
         </div>
         <RangeBar
@@ -168,6 +178,8 @@ export function Today(props: {
           worst={day.arriveAbs.worst}
           likely={day.arriveAbs.likely}
           plan={Math.abs(base.arriveAbs.likely - day.arriveAbs.likely) > 1 ? base.arriveAbs.likely : undefined}
+          limit={dayId === "FRI" ? 2 * 1440 + 17 * 60 : undefined}
+          limitLabel={dayId === "FRI" ? "5 PM" : undefined}
           left={`BEST ${formatClock(day.arriveAbs.best)}`}
           right={`WORST ${formatClock(day.arriveAbs.worst)}`}
         />
@@ -190,6 +202,12 @@ export function Today(props: {
         </div>
       </section>
 
+      {dayId === "THU" && offRoute && day.workArrive && (
+        <section className="panel banner tight" aria-label="LIVE check">
+          <span className="label">LIVE · {formatClock(day.workArrive.windowStart ?? 0)}</span>
+          <p className="sub">Off route, so Rover can't check Florence timing. Get back on I-95 or use the Tesla ETA.</p>
+        </section>
+      )}
       {risk && day.workArrive && (
         <section className={`panel banner ${risk.level}`} aria-label="LIVE check">
           <div className="row">
@@ -200,7 +218,7 @@ export function Today(props: {
           </div>
           <div className="mid">
             Florence {formatClock(risk.projectedAbs)} ·{" "}
-            {risk.marginMinutes >= 0 ? `${Math.round(risk.marginMinutes)} min to set up` : `${Math.round(-risk.marginMinutes)} min late`}
+            {risk.marginMinutes >= 0 ? `${span(risk.marginMinutes)} to set up` : `${span(risk.marginMinutes)} late`}
           </div>
           {risk.level !== "ok" && (
             <p className="sub">
@@ -230,7 +248,10 @@ export function Today(props: {
             </span>
           </div>
         )}
-        {gps.on && !reading && !gps.error && <p className="sub">Waiting for a location fix…</p>}
+        {gps.on && !reading && !gps.error && props.trackingOther && (
+          <p className="sub">Tracking {SOL[props.trackingOther]}. Open that day to see the gap.</p>
+        )}
+        {gps.on && !reading && !gps.error && !props.trackingOther && <p className="sub">Waiting for a location fix…</p>}
         {gps.error && <p className="sub warn-text">{gps.error}</p>}
         {reading && reading.offPlanClock && (
           <p className="sub">The phone's clock is far from {SOL[dayId]}'s plan, so there's no gap to read today.</p>
@@ -243,8 +264,8 @@ export function Today(props: {
         {tracked && (
           <>
             <div className="row" style={{ marginTop: 6 }}>
-              <div className={`mid ${tracked.gapMinutes > 30 ? "st-warn" : ""}`}>
-                {tracked.parkedAt ? `Parked at ${tracked.parkedAt}` : gapWords(tracked.gapMinutes)}
+              <div className={`mid ${(beforeWork ? tracked.rawGapMinutes : tracked.gapMinutes) > 30 ? "st-warn" : ""}`}>
+                {tracked.parkedAt ? `Parked at ${cleanName(tracked.parkedAt)}` : gapWords(beforeWork ? tracked.rawGapMinutes : tracked.gapMinutes)}
               </div>
               <div className="sub mono">
                 mi {Math.round(tracked.mile)} / {Math.round(day.miles)}
@@ -253,8 +274,15 @@ export function Today(props: {
             <div className="gap">
               <div className="meter">
                 <i style={{ width: `${Math.round(tracked.fraction * 100)}%` }} />
+                <b
+                  title="Where the plan has you now"
+                  style={{ left: `${Math.round(Math.max(0, Math.min(1, plannedFraction(schedule, props.nowAbs))) * 100)}%` }}
+                />
               </div>
             </div>
+            {beforeWork && Math.round(tracked.rawGapMinutes) !== Math.round(tracked.gapMinutes) && (
+              <p className="note">The parked time at Florence absorbs this, so the hotel arrival holds.</p>
+            )}
           </>
         )}
         {gps.on && (
@@ -358,20 +386,20 @@ export function Today(props: {
             const alert = stop.tasks.some((t) => t.alert);
             return (
               <li key={stop.id} className={`tl ${stop.kind} ${expanded ? "open" : ""}`}>
-                <div className="time">{formatClock(stop.arriveAbs + (tracked && stop.mile > tracked.mile ? shift : 0))}</div>
+                <div className="time">{formatClock(stop.arriveAbs + (tracked && stop.mile > tracked.mile ? (stop.kind === "arrive" ? shift : stop.mile <= (workStop?.mile ?? Infinity) ? rawShift : shift) : 0))}</div>
                 <div className="rail">
                   <span className="node" />
                 </div>
                 <div>
                   <button className="stop-head" onClick={() => setOpen((o) => ({ ...o, [stop.id]: !expanded }))} aria-expanded={expanded}>
                     <span className="what">{cleanName(stop.name)}</span>
-                    <span className="icons" aria-hidden="true">
-                      {stop.kind === "charge" || stop.kind === "work" ? "⚡" : ""}
-                      {stop.kind === "work" ? "💼" : ""}
-                      {stop.food ? "🍴" : ""}
-                      {stop.field ? "🐾" : ""}
-                      {stop.kind === "arrive" ? "🛏" : ""}
-                      {alert ? "⚠" : ""}
+                    <span className="icons">
+                      {(stop.kind === "charge" || stop.kind === "work") && <StopIcon name="charge" label="Charging" />}
+                      {stop.kind === "work" && <StopIcon name="work" label="LIVE work stop" />}
+                      {stop.food && <StopIcon name="food" label="Food run" />}
+                      {stop.field && <StopIcon name="throw" label="Nash's throw" />}
+                      {stop.kind === "arrive" && <StopIcon name="bed" label="Overnight" />}
+                      {alert && <StopIcon name="alert" label="Needs attention" />}
                     </span>
                   </button>
                   <div className="meta">
@@ -509,4 +537,20 @@ function StopKit({ stop }: { stop: ScheduleStop }) {
       ))}
     </ul>
   );
+}
+
+/** Share of the day's miles the plan expects to be done at this moment. */
+function plannedFraction(schedule: DaySchedule, nowAbs: number): number {
+  const { stops } = schedule;
+  if (nowAbs <= stops[0].departAbs) return 0;
+  for (let i = 1; i < stops.length; i += 1) {
+    const prev = stops[i - 1];
+    const next = stops[i];
+    if (nowAbs <= next.arriveAbs) {
+      const t = (nowAbs - prev.departAbs) / Math.max(1, next.arriveAbs - prev.departAbs);
+      return (prev.mile + Math.max(0, t) * (next.mile - prev.mile)) / schedule.totalMiles;
+    }
+    if (nowAbs <= next.departAbs) return next.mile / schedule.totalMiles;
+  }
+  return 1;
 }

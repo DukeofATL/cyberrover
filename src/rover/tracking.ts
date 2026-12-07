@@ -79,7 +79,13 @@ export function readTrack(schedule: DaySchedule, fix: TrackFix): TrackReading {
   if (parked) {
     mile = parked.mile;
     plannedAbs =
-      fix.nowAbs < parked.arriveAbs ? parked.arriveAbs : fix.nowAbs > parked.departAbs ? parked.departAbs : fix.nowAbs;
+      fix.nowAbs < parked.arriveAbs
+        ? parked.kind === "depart"
+          ? fix.nowAbs // waiting in the driveway before the leave time is not "ahead"
+          : parked.arriveAbs
+        : fix.nowAbs > parked.departAbs
+          ? parked.departAbs
+          : fix.nowAbs;
   } else {
     plannedAbs = plannedAbsAtMile(schedule, mile);
   }
@@ -151,8 +157,17 @@ export function workRisk(schedule: DaySchedule, reading: TrackReading | null): W
   const gap = reading?.onRoute ? reading.rawGapMinutes : 0;
   const projectedAbs = work.arriveAbs + gap;
   const margin = start - projectedAbs;
+  // Suggest a stop to pull over at only if the truck reaches it within 45 minutes of the start.
   const fallback =
-    schedule.stops.filter((stop) => stop.kind === "charge" && stop.mile > mile + 1 && stop.mile < work.mile).pop() ?? null;
+    schedule.stops
+      .filter(
+        (stop) =>
+          stop.kind === "charge" &&
+          stop.mile > mile + 1 &&
+          stop.mile < work.mile &&
+          Math.abs(stop.arriveAbs + gap - start) <= 45,
+      )
+      .pop() ?? null;
   return {
     projectedAbs,
     windowStart: start,

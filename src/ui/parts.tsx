@@ -67,6 +67,7 @@ export function RangeBar(props: {
   likely: number;
   plan?: number;
   limit?: number;
+  limitLabel?: string;
   left: ReactNode;
   right: ReactNode;
 }) {
@@ -77,7 +78,11 @@ export function RangeBar(props: {
       <div className="rangebar" aria-hidden="true">
         <div className="track" />
         <div className="span" style={{ left: pct(props.best), width: `calc(${pct(props.worst)} - ${pct(props.best)})` }} />
-        {props.limit != null && <div className="limit" style={{ left: pct(props.limit) }} />}
+        {props.limit != null && (
+          <div className="limit" style={{ left: pct(props.limit) }}>
+            {props.limitLabel && <span>{props.limitLabel}</span>}
+          </div>
+        )}
         {props.plan != null && <div className="tick plan" style={{ left: pct(props.plan) }} />}
         <div className="tick" style={{ left: pct(props.likely) }} />
       </div>
@@ -108,16 +113,68 @@ export function TabIcon({ name }: { name: "today" | "traverse" | "options" | "lo
         </svg>
       );
     case "options":
+      // A fork in the road: three ways forward.
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 20 V12 M5 12 L12 5 L19 12 M19 12 V20 M12 5 V20" {...common} />
+          <path d="M12 21 V13 M12 13 L5 5 M12 13 V4 M12 13 L19 5" {...common} />
+          <circle cx="5" cy="4.5" r="1.6" fill="currentColor" />
+          <circle cx="12" cy="3.5" r="1.6" fill="currentColor" />
+          <circle cx="19" cy="4.5" r="1.6" fill="currentColor" />
         </svg>
       );
     case "log":
+      // Timestamped entries.
       return (
         <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 6 H19 M5 12 H19 M5 18 H13" {...common} />
+          <circle cx="5" cy="6" r="1.4" fill="currentColor" />
+          <circle cx="5" cy="12" r="1.4" fill="currentColor" />
+          <circle cx="5" cy="18" r="1.4" fill="currentColor" />
+          <path d="M9 6 H20 M9 12 H18 M9 18 H15" {...common} />
         </svg>
       );
   }
+}
+
+export type StopIconName = "charge" | "work" | "food" | "throw" | "bed" | "alert";
+
+/** Drawn stop icons in the tab icons' stroke style; they follow the text color, so Night mode dims them. */
+export function StopIcon({ name, label }: { name: StopIconName; label: string }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  let body: ReactNode = null;
+  switch (name) {
+    case "charge":
+      body = <path d="M13 3 L6 13 H11 L10 21 L18 10 H13 Z" {...common} />;
+      break;
+    case "work":
+      body = (
+        <>
+          <rect x="4" y="5" width="16" height="11" rx="1.5" {...common} />
+          <path d="M9 20 H15 M12 16 V20" {...common} />
+          <circle cx="12" cy="10.5" r="1.8" fill="currentColor" />
+        </>
+      );
+      break;
+    case "food":
+      body = <path d="M7 3 V10 M5 3 V8 Q5 10 7 10 Q9 10 9 8 V3 M7 10 V21 M16 21 V3 Q19 6 19 11 H16" {...common} />;
+      break;
+    case "throw":
+      body = (
+        <>
+          <ellipse cx="12" cy="14" rx="8" ry="3" {...common} />
+          <path d="M6 9 Q12 3 18 9" {...common} strokeDasharray="2 2.5" />
+        </>
+      );
+      break;
+    case "bed":
+      body = <path d="M3 18 V7 M3 13 H21 V18 M3 10 H9 Q11 10 11 12 V13" {...common} />;
+      break;
+    case "alert":
+      body = <path d="M12 4 L21 19 H3 Z M12 10 V14 M12 16.5 V16.6" {...common} />;
+      break;
+  }
+  return (
+    <svg className={`stop-icon si-${name}`} viewBox="0 0 24 24" width={18} height={18} role="img" aria-label={label}>
+      {body}
+    </svg>
+  );
 }

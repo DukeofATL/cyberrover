@@ -55,13 +55,16 @@ export function removeLog(id: string, storage: Pick<Storage, "getItem" | "setIte
   return next;
 }
 
-/** "EVR 14:32 ARRIVED FLORENCE 41%" style line. */
+/** "Thu 17, 2:32 PM: arrived Florence SC, 41%" (Eastern time, the trip's clock). */
 export function evrLine(entry: LogEntry): string {
   const date = new Date(entry.at);
-  const hh = String(date.getHours()).padStart(2, "0");
-  const mm = String(date.getMinutes()).padStart(2, "0");
-  const soc = entry.soc != null ? ` ${Math.round(entry.soc * 100)}%` : "";
-  return `${hh}:${mm} ${entry.kind.toUpperCase()} ${entry.text.toUpperCase()}${soc}`;
+  const weekday = date.toLocaleDateString("en-US", { weekday: "short", timeZone: "America/New_York" });
+  const dayNum = date.toLocaleDateString("en-US", { day: "numeric", timeZone: "America/New_York" });
+  const time = date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  const soc = entry.soc != null ? `, ${Math.round(entry.soc * 100)}%` : "";
+  const gap =
+    entry.gapMinutes == null ? "" : Math.abs(entry.gapMinutes) <= 10 ? " (on plan)" : ` (${entry.gapMinutes > 0 ? "+" : "−"}${Math.abs(entry.gapMinutes)} min)`;
+  return `${weekday} ${dayNum}, ${time}: ${entry.text}${soc}${gap}`;
 }
 
 function safeStorage(): Storage | null {

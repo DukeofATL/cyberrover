@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { DAY_ORDER, formatClock, type DayId } from "../engine";
+import { BYPASS_VIA, DAY_ORDER, formatClock, type DayId } from "../engine";
 import type { LatLon } from "../conditions/types";
 import type { DaySchedule } from "../rover/schedule";
 import type { TrackReading } from "../rover/tracking";
@@ -52,6 +52,7 @@ export function Traverse(props: {
   activeDay: DayId;
   reading: TrackReading | null;
   gpsPoint: LatLon | null;
+  route: "I95" | "BYPASS";
   onPickDay: (day: DayId) => void;
 }) {
   const { schedules, activeDay, reading } = props;
@@ -103,7 +104,7 @@ export function Traverse(props: {
                   .filter((stop) => stop.kind === "charge" && stop.point)
                   .map((stop) => {
                     const [x, y] = xy(stop.point!);
-                    return <circle key={stop.id} cx={x + (north ? 0 : 6)} cy={y} r={3} fill="var(--go)" opacity={0.9} />;
+                    return <circle key={stop.id} cx={x + (north ? 0 : 6)} cy={y} r={3} fill="var(--charge)" opacity={0.9} />;
                   })}
               </g>
             );
@@ -141,9 +142,8 @@ export function Traverse(props: {
             });
           })}
           {(() => {
-            const fri = schedules.FRI;
-            const bridge = fri.line.length > 2 ? fri.line[1] : null;
-            if (!bridge) return null;
+            if (props.route !== "BYPASS") return null;
+            const bridge = { lat: BYPASS_VIA.lat, lon: BYPASS_VIA.lon };
             const [x, y] = xy(bridge);
             return (
               <g>
@@ -159,7 +159,7 @@ export function Traverse(props: {
             return (
               <g>
                 <circle cx={x} cy={y} r={9} fill="var(--mars)" opacity={0.25} />
-                <circle cx={x} cy={y} r={4.5} fill="var(--mars)" stroke="#fff" strokeWidth={1.2} />
+                <circle cx={x} cy={y} r={4.5} fill="var(--mars)" stroke="var(--bg-0)" strokeWidth={1.4} />
               </g>
             );
           })()}

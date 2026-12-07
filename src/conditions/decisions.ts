@@ -11,7 +11,7 @@ import {
   type TripPlan,
 } from "../engine";
 import { distanceToPolyline, haversine, polylineMiles, samplePolyline } from "./geo";
-import { legRecord, nodeById, nodePoint, optionChain } from "./graph";
+import { placeIndex, legRecord, nodeById, nodePoint, optionChain } from "./graph";
 import { formatOffsetISO, tripInstant } from "./time";
 import type { LatLon } from "./types";
 
@@ -86,7 +86,14 @@ function nearestName(point: LatLon, chain: string[]): string {
     const miles = haversine(point, nodePoint(id));
     if (miles < best.miles) best = { name: nodeById(id).name, miles };
   }
-  return best.name;
+  if (best.name !== "along the route") return best.name;
+  // No overnight or stop nearby: name the closest known place on the map instead.
+  let near = { name: "", miles: 40 };
+  for (const place of placeIndex()) {
+    const miles = haversine(point, place.point);
+    if (miles < near.miles) near = { name: place.name, miles };
+  }
+  return near.name ? `near ${near.name.replace(/^Supercharger\s+/, "")}` : "the split on the route";
 }
 
 function driveMinutes(chain: string[], legMinutes?: Record<string, number>, route?: RouteId, fixes = false): number {

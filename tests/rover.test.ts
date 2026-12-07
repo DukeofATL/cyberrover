@@ -89,7 +89,7 @@ describe("mission log", () => {
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
     const after = appendLog({ at: "2026-12-17T14:32:00-05:00", kind: "arrive", text: "Florence", soc: 0.41 }, storage);
     expect(readLog(storage)).toHaveLength(1);
-    expect(evrLine(after[0])).toMatch(/ARRIVE FLORENCE 41%$/);
+    expect(evrLine(after[0])).toBe("Thu 17, 2:32 PM: Florence, 41%");
     expect(removeLog(after[0].id, storage)).toHaveLength(0);
   });
 });
@@ -142,7 +142,10 @@ describe("reviewer fixes", () => {
     expect(onTime?.level).toBe("ok");
     const late = workRisk(thu, readTrack(thu, { point: start, nowAbs: thu.stops[0].departAbs + 40 }));
     expect(late?.level).toBe("late");
-    expect(late?.fallback?.name).toMatch(/St\. George/);
+    // St. George comes more than 45 minutes before 1:00 PM, so it's not offered as the call spot.
+    expect(late?.fallback).toBeNull();
+    const veryLate = workRisk(thu, readTrack(thu, { point: start, nowAbs: thu.stops[0].departAbs + 110 }));
+    expect(veryLate?.fallback?.name).toMatch(/St\. George/);
   });
 });
 
@@ -181,5 +184,24 @@ describe("stress-test fixes", () => {
     const day = coldPlan.days.find((d) => d.id === "THU")!;
     const work = thu.stops.find((s) => s.kind === "work")!;
     expect(work.arriveAbs).toBeCloseTo(day.workArrive!.abs, 3);
+  });
+});
+
+describe("production QA fixes", () => {
+  it("keeps real I-95 towns on the route", async () => {
+    const { readTrack } = await import("../src/rover/tracking");
+    const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
+    for (const town of [{ lat: 38.3, lon: -77.46 }, { lat: 38.57, lon: -77.33 }, { lat: 39.1, lon: -76.84 }]) {
+      expect(readTrack(fri, { point: town, nowAbs: fri.stops[0].departAbs }).offRouteMiles).toBeLessThan(25);
+    }
+    const home = daySchedule(plan, APP_DEFAULTS, "WEDR");
+    expect(readTrack(home, { point: { lat: 30.8, lon: -81.69 }, nowAbs: home.stops[0].departAbs }).offRouteMiles).toBeLessThan(25);
+  });
+
+  it("reads zero gap while waiting in the driveway before leaving", async () => {
+    const { readTrack } = await import("../src/rover/tracking");
+    const mon = daySchedule(plan, APP_DEFAULTS, "MON");
+    const reading = readTrack(mon, { point: mon.stops[0].point!, nowAbs: mon.stops[0].arriveAbs - 30 });
+    expect(Math.abs(reading.gapMinutes)).toBeLessThan(1);
   });
 });

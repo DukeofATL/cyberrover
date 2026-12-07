@@ -122,6 +122,7 @@ export default function App() {
             setManualEta={live.setManualEta}
             gps={gps}
             reading={dayReading}
+            trackingOther={reading && reading.dayId !== dayId ? reading.dayId : null}
             nowAbs={nowAbs}
             onChecklist={() => setSheet("checklist")}
             onDrive={() => setDrive(true)}
@@ -133,6 +134,7 @@ export default function App() {
             activeDay={tracking}
             reading={reading}
             gpsPoint={gps.point}
+            route={input.route ?? "I95"}
             onPickDay={(id) => {
               setDayId(id);
               setTab("today");
@@ -143,7 +145,7 @@ export default function App() {
         {tab === "log" && (
           <Log gps={gps} reading={reading} fromPlace={cleanName(trackingDay.fromName)} toPlace={cleanName(trackingDay.toName)} />
         )}
-        <div className="footer">
+        {tab === "today" && <div className="footer">
           <p className="note">
             {live.updatedAt && liveData
               ? `Live traffic and weather from ${new Date(live.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
@@ -166,7 +168,7 @@ export default function App() {
               </ul>
             </details>
           )}
-        </div>
+        </div>}
       </main>
 
       <nav className="tabs" aria-label="Sections">

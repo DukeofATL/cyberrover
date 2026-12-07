@@ -68,10 +68,7 @@ export function Log(props: { gps: GpsState; reading: TrackReading | null; fromPl
     <div className="screen">
       <section className="panel" aria-label="Log an event">
         <span className="label">Log event</span>
-        <p className="sub">
-          Every entry records the time, the phone's position when tracking is on, and the gap to plan. The return trip
-          will learn from what's logged going north.
-        </p>
+        <p className="note">Each entry keeps the time, place and gap to plan.</p>
         <div className="field">
           <label className="label" htmlFor="soc">
             Battery now (optional)
@@ -106,7 +103,7 @@ export function Log(props: { gps: GpsState; reading: TrackReading | null; fromPl
                 }
               }}
             >
-              Add
+              ADD
             </button>
           </div>
         </div>
@@ -117,7 +114,7 @@ export function Log(props: { gps: GpsState; reading: TrackReading | null; fromPl
           <span className="label">Mission log · {entries.length}</span>
           {entries.length > 0 && (
             <button className="btn ghost" onClick={exportLog}>
-              Share
+              SHARE
             </button>
           )}
         </div>
@@ -127,7 +124,6 @@ export function Log(props: { gps: GpsState; reading: TrackReading | null; fromPl
             <div className="evr" key={entry.id}>
               <span>
                 {evrLine(entry)}
-                {entry.gapMinutes != null ? ` Δ${entry.gapMinutes > 0 ? "+" : ""}${entry.gapMinutes}m` : ""}
               </span>
               {confirmId === entry.id ? (
                 <button

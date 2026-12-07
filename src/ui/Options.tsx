@@ -66,7 +66,7 @@ export function Options(props: { input: PlanInput; plan: TripPlan; onPick: (day:
                     {day.placeholder ? " · hotel TBD" : ""}
                   </div>
                   <div className="facts">
-                    {Math.round(day.miles)} mi · {formatHours(day.driveHours.likely)}h · in {formatClock(day.arriveAbs.likely)}
+                    {Math.round(day.miles)} mi · {formatHours(day.driveHours.likely)}h · arrive {formatClock(day.arriveAbs.likely)}
                   </div>
                   <div className="daybars">
                     {d.scored.map((id) => {
@@ -79,7 +79,7 @@ export function Options(props: { input: PlanInput; plan: TripPlan; onPick: (day:
                             <i className={h > 8.5 ? "over" : h >= 8 ? "near" : ""} style={{ width: `${Math.min(100, (h / 10) * 100)}%` }} />
                             <b style={{ left: "85%" }} />
                           </span>
-                          <span className="mono">{h.toFixed(1)}h</span>
+                          <span className="mono">{formatHours(h)}h</span>
                         </div>
                       );
                     })}
