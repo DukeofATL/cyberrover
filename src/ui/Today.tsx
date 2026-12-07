@@ -492,7 +492,7 @@ export function Today(props: {
 
 function placeLine(place: Place): string {
   const bits = [place.name];
-  if (place.minutes != null) bits.push(`${place.minutes} min`);
+  if (place.minutes) bits.push(`${place.minutes} min`);
   if (place.hours) bits.push(place.hours);
   if (place.dish) bits.push(place.dish);
   if (place.verified === false) bits.push("unverified");

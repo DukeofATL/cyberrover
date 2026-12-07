@@ -1,6 +1,5 @@
 import { BYPASS_VIA, dayById, hasBypass, legRange, planTrip, type ChoiceDayId, type PlanInput, type RouteId, type TripPlan } from "../engine";
 import { SCENARIOS } from "../engine/model";
-import { API_LIMITS } from "./env";
 import { chargerConfidence, type ChargerReport } from "./chargers";
 import { buildCorridor, type CorridorReport } from "./corridor";
 import { decisionDeadlines, type DecisionReport } from "./decisions";
@@ -122,7 +121,8 @@ export async function buildLivePlan(
     input.route === "BYPASS"
       ? selected.filter((leg) => hasBypass(leg.id)).map((leg) => ({ ...leg, id: leg.id + I95_SUFFIX }))
       : [];
-  const limitations: string[] = [...API_LIMITS];
+  // API_LIMITS are notes for whoever maintains Rover; Kat gets plain notes built at the end.
+  const limitations: string[] = [];
   let traffic: TrafficReport | null = null;
   try {
     traffic = await fetchTraffic(
@@ -218,7 +218,7 @@ export async function buildLivePlan(
     chargers: chargerConfidence(plan),
     decisions: decisionDeadlines(input, plan, { polylines, legMinutes }),
     manualEta,
-    limitations,
+    limitations: userNotes(limitations),
   };
 }
 
@@ -230,4 +230,45 @@ export function liveMinutesByLeg(traffic: TrafficReport | null): Record<string, 
     if (!leg.error && leg.liveMinutes > 0) out[leg.id] = leg.liveMinutes;
   }
   return out;
+}
+
+const DAY_WORDS = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+function dayWords(key: string): string {
+  return DAY_WORDS.format(new Date(`${key}T12:00:00Z`));
+}
+
+/**
+ * Turn raw fetch notes into a few lines Kat can read: one line for days the forecast doesn't reach yet,
+ * one for legs without live traffic, and any other message once.
+ */
+export function userNotes(raw: string[]): string[] {
+  const missingDays = new Set<string>();
+  const trafficLegs = new Set<string>();
+  const other: string[] = [];
+  for (const line of raw) {
+    const forecast = /^No hourly forecast for (\d{4}-\d{2}-\d{2})/.exec(line);
+    if (forecast) {
+      missingDays.add(forecast[1]);
+      continue;
+    }
+    const leg = /^([^\s:>]+>[^\s:]+): /.exec(line);
+    if (leg) {
+      trafficLegs.add(leg[1]);
+      continue;
+    }
+    if (!other.includes(line)) other.push(line);
+  }
+  const notes: string[] = [];
+  if (missingDays.size > 0) {
+    const days = [...missingDays].sort();
+    const span = days.length === 1 ? dayWords(days[0]) : `${dayWords(days[0])} to ${dayWords(days[days.length - 1])}`;
+    notes.push(`No road forecast yet for ${span}. Forecasts reach about two weeks out, so these fill in as the day gets closer.`);
+  }
+  if (trafficLegs.size > 0) {
+    notes.push(
+      `Live traffic didn't load for ${trafficLegs.size} ${trafficLegs.size === 1 ? "leg" : "legs"}, so ${trafficLegs.size === 1 ? "it uses" : "they use"} typical drive times.`,
+    );
+  }
+  return [...notes, ...other.slice(0, 3)];
 }

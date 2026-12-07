@@ -427,6 +427,15 @@ export async function forecastStops(
   return { stops: forecasts, limitations };
 }
 
+/** NWS sends test, exercise and draft messages on the live feed; only actual alerts reach the car. */
+export function isRealAlert(props: { status?: string; messageType?: string; event?: string } | undefined): boolean {
+  if (!props) return false;
+  if (props.status && props.status !== "Actual") return false;
+  if (props.messageType === "Cancel") return false;
+  if (/^test message$/i.test((props.event ?? "").trim())) return false;
+  return true;
+}
+
 export async function alertsAt(
   point: LatLon,
   cache: WeatherCache,
@@ -441,9 +450,20 @@ export async function alertsAt(
       { headers: NWS_HEADERS },
       fetcher,
     )) as {
-      features?: { properties?: { id?: string; event?: string; severity?: string; headline?: string; onset?: string | null; ends?: string | null } }[];
+      features?: {
+        properties?: {
+          id?: string;
+          event?: string;
+          severity?: string;
+          headline?: string;
+          onset?: string | null;
+          ends?: string | null;
+          status?: string;
+          messageType?: string;
+        };
+      }[];
     };
-    const alerts: CorridorAlert[] = (payload.features ?? []).map((feature) => {
+    const alerts: CorridorAlert[] = (payload.features ?? []).filter((feature) => isRealAlert(feature.properties)).map((feature) => {
       const props = feature.properties ?? {};
       return {
         id: props.id ?? props.headline ?? "alert",

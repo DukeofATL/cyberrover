@@ -38,7 +38,7 @@ describe("live plan", () => {
     expect(live.traffic?.legs.length).toBeGreaterThan(0);
     expect(live.chargers.stops.length).toBeGreaterThan(0);
     expect(live.decisions.deadlines).toHaveLength(4);
-    expect(live.limitations.some((line) => line.includes("dukeofatl.github.io"))).toBe(true);
+    expect(live.limitations.some((line) => line.includes("dukeofatl.github.io"))).toBe(false);
     expect(API_LIMITS.length).toBeGreaterThan(0);
     expect(tomtomKey()).toBe("Hfb2IcbtlXQX7rIIvkgSqHNP3Xm0t515");
     expect(tomtomKey("override-key")).toBe("override-key");
@@ -71,5 +71,22 @@ describe("dead zone", () => {
     };
     const live = await buildLivePlan(input(), { "ORIGIN>WED_A": 200 }, { fetcher });
     expect(live.plan.days[0].driveMinutes.likely).toBeCloseTo(200, 4);
+  });
+});
+
+describe("live data notes", () => {
+  it("folds per-point forecast gaps and per-leg traffic errors into plain lines", async () => {
+    const { userNotes } = await import("../../src/conditions/live");
+    const notes = userNotes([
+      "No hourly forecast for 2026-12-28T09:00 at 40.10,-74.50.",
+      "No hourly forecast for 2026-12-28T10:00 at 39.90,-75.10.",
+      "No hourly forecast for 2026-12-30T11:00 at 27.90,-80.60.",
+      "ORIGIN>WED_A: HTTP 403",
+      "THU_B>FLORENCE: HTTP 403",
+    ]);
+    expect(notes).toEqual([
+      "No road forecast yet for Mon, Dec 28 to Wed, Dec 30. Forecasts reach about two weeks out, so these fill in as the day gets closer.",
+      "Live traffic didn't load for 2 legs, so they use typical drive times.",
+    ]);
   });
 });
