@@ -14,7 +14,7 @@ export const SOL: Record<DayId, string> = {
   WEDR: "SOL 06",
 };
 
-export const TONE_WORD: Record<Tone, string> = { ok: "NOMINAL", warn: "CAUTION", fail: "FAULT" };
+export const TONE_WORD: Record<Tone, string> = { ok: "ON TRACK", warn: "WATCH", fail: "LATE" };
 
 /** Status never relies on color alone: circle, triangle, square. */
 export function Glyph({ tone, size = 12 }: { tone: Tone; size?: number }) {
