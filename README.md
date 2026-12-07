@@ -13,13 +13,13 @@ pnpm build
 pnpm preview
 ```
 
-Open http://127.0.0.1:4173/xo-football/ when using `pnpm preview` (the production base path). `pnpm dev` serves the same base path. In the phone browser the home-screen name is Rover. After the first load the service worker serves the app with no network, and the choices stay in local storage.
+Open http://127.0.0.1:4173/ when using `pnpm preview`. The production base, manifest scope, and service worker registration are relative (`./`), so the same build works under any GitHub Pages repo name. In the phone browser the home-screen name is Rover. After the first load the service worker serves the app with no network, and the choices stay in local storage.
 
 The origin is stored as Home in Deerfield Beach, without a street address. Hotels and the Bethany destination stay as published places.
 
 ## GitHub Pages
 
-The site base, manifest scope, and service worker scope are `/xo-football/`, which is what Add to Home Screen and offline need on GitHub Pages.
+The site base, manifest scope, and service worker scope are relative (`./`), so Add to Home Screen and offline work under whatever repository name GitHub Pages uses.
 
 `pnpm dev` runs the Vite dev server. npm 10 can fail while resolving this tree (`edgesOut`); pnpm is the install path that works here.
 
