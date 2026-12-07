@@ -1,3 +1,4 @@
+import { API_LIMITS } from "./env";
 import { BYPASS_VIA, dayById, hasBypass, legRange, planTrip, type ChoiceDayId, type PlanInput, type RouteId, type TripPlan } from "../engine";
 import { SCENARIOS } from "../engine/model";
 import { chargerConfidence, type ChargerReport } from "./chargers";
@@ -257,6 +258,8 @@ export function userNotes(raw: string[]): string[] {
       trafficLegs.add(leg[1]);
       continue;
     }
+    // Maintainer notes from older saved data never reach Kat.
+    if ((API_LIMITS as readonly string[]).includes(line)) continue;
     if (!other.includes(line)) other.push(line);
   }
   const notes: string[] = [];

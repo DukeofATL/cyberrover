@@ -91,6 +91,8 @@ export function Today(props: {
   const dayStart = tripInstant(day.departAbs).getTime();
   const dayEnd = tripInstant(day.arriveAbs.worst).getTime();
   const alerts = (live?.corridor?.alerts ?? []).filter((alert) => {
+    // Saved data from before the fetch-time filter can still hold NWS test messages.
+    if (alert.event === "Test Message") return false;
     const onset = alert.onset ? Date.parse(alert.onset) : -Infinity;
     const ends = alert.ends ? Date.parse(alert.ends) : Infinity;
     return onset <= dayEnd && ends >= dayStart;

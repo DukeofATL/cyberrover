@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DAY_ORDER, planTrip, tripOdds, withChoice, type DayId } from "./engine";
 import { useLivePlan } from "./conditions/hooks";
 import { tripAbs } from "./conditions/time";
+import { userNotes } from "./conditions/live";
 import { useTripState } from "./state/useTripState";
 import { daySchedule, scheduleTone, type DaySchedule } from "./rover/schedule";
 import { activeDay, readTrack } from "./rover/tracking";
@@ -74,7 +75,7 @@ export default function App() {
   }, [gps.point, gps.at, schedules, tracking]);
   const dayReading = reading && reading.dayId === dayId ? reading : null;
   const trackingDay = plan.days.find((d) => d.id === tracking)!;
-  const limitations = liveData?.limitations ?? [];
+  const limitations = userNotes(liveData?.limitations ?? []);
 
   return (
     <div className="app">

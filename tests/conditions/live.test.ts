@@ -90,3 +90,11 @@ describe("live data notes", () => {
     ]);
   });
 });
+
+describe("userNotes on older saved data", () => {
+  it("drops maintainer notes", async () => {
+    const { API_LIMITS } = await import("../../src/conditions/env");
+    const { userNotes } = await import("../../src/conditions/live");
+    expect(userNotes([...API_LIMITS, "No hourly forecast for 2026-12-28 at X"])).toHaveLength(1);
+  });
+});
