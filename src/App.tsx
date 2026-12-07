@@ -14,6 +14,9 @@ import { Traverse } from "./ui/Traverse";
 import { Log } from "./ui/Log";
 import { Checklist, DriveMode, Settings } from "./ui/Sheets";
 import { useGps, useNow } from "./ui/useDevice";
+import { PairBanner } from "./ui/TruckPanel";
+import { TruckProvider, useTruckState } from "./truck/useTruck";
+import { freshReading } from "./truck/charge";
 
 type Tab = "today" | "traverse" | "options" | "log";
 
@@ -52,6 +55,14 @@ export default function App() {
   const [drive, setDrive] = useState(false);
   const [night, setNight] = useState<boolean>(() => readFlag(NIGHT_KEY));
   const gps = useGps();
+  const truck = useTruckState(gps.on || drive);
+  // The phone's GPS comes first. Without it, a fresh reading from the truck stands in.
+  const truckFix = !gps.point && freshReading(truck.reading, now) && truck.reading.lat != null && truck.reading.lon != null ? truck.reading : null;
+  const fix = gps.point && gps.at
+    ? { point: gps.point, at: gps.at, source: "gps" as const }
+    : truckFix
+      ? { point: { lat: truckFix.lat!, lon: truckFix.lon! }, at: truckFix.at!, source: "truck" as const }
+      : null;
 
   useEffect(() => {
     document.documentElement.dataset.night = night ? "on" : "off";
@@ -68,16 +79,20 @@ export default function App() {
     return out;
   }, [plan, input]);
 
-  const tracking = activeDay(plan, gps.at ? tripAbs(new Date(gps.at)) : nowAbs);
+  const tracking = activeDay(plan, fix ? tripAbs(new Date(fix.at)) : nowAbs);
+  const fixLat = fix?.point.lat;
+  const fixLon = fix?.point.lon;
+  const fixAt = fix?.at;
   const reading = useMemo(() => {
-    if (!gps.point || !gps.at) return null;
-    return readTrack(schedules[tracking], { point: gps.point, nowAbs: tripAbs(new Date(gps.at)) });
-  }, [gps.point, gps.at, schedules, tracking]);
+    if (fixLat == null || fixLon == null || fixAt == null) return null;
+    return readTrack(schedules[tracking], { point: { lat: fixLat, lon: fixLon }, nowAbs: tripAbs(new Date(fixAt)) });
+  }, [fixLat, fixLon, fixAt, schedules, tracking]);
   const dayReading = reading && reading.dayId === dayId ? reading : null;
   const trackingDay = plan.days.find((d) => d.id === tracking)!;
   const limitations = userNotes(liveData?.limitations ?? []);
 
   return (
+    <TruckProvider value={truck}>
     <div className="app">
       <header className="topbar">
         <h1 className="brand">
@@ -113,6 +128,7 @@ export default function App() {
       </nav>
 
       <main>
+        <PairBanner />
         {tab === "today" && (
           <Today
             plan={plan}
@@ -125,6 +141,7 @@ export default function App() {
             manualEta={live.manualEta}
             setManualEta={live.setManualEta}
             gps={gps}
+            fixSource={fix?.source ?? null}
             reading={dayReading}
             trackingOther={reading && reading.dayId !== dayId ? reading.dayId : null}
             nowAbs={nowAbs}
@@ -137,7 +154,7 @@ export default function App() {
             schedules={schedules}
             activeDay={tracking}
             reading={reading}
-            gpsPoint={gps.point}
+            gpsPoint={fix?.point ?? null}
             route={input.route ?? "I95"}
             onPickDay={(id) => {
               setDayId(id);
@@ -188,5 +205,6 @@ export default function App() {
       {sheet === "checklist" && <Checklist schedule={schedules[dayId]} onClose={() => setSheet(null)} />}
       {drive && <DriveMode schedule={schedules[tracking]} reading={reading} gps={gps} onClose={() => setDrive(false)} />}
     </div>
+    </TruckProvider>
   );
 }

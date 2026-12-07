@@ -1472,3 +1472,21 @@ button,
 .tl.break .what {
   font-size: 14px;
 }
+
+/* Truck reading inside Plan vs actual. */
+.truck-row {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.truck-row .row {
+  gap: 8px;
+}
+.spot-actions:has(.spot-why) {
+  flex-wrap: wrap;
+}
+.spot-actions .spot-why {
+  flex-basis: 100%;
+  display: block;
+  margin-top: 4px;
+}

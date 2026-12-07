@@ -1,4 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTruck } from "../truck/useTruck";
+import { familyLink, postEta } from "../truck/client";
+import { agoWords, chargeAhead, freshReading, truckLine } from "../truck/charge";
 import {
   LIMIT_HOURS,
   formatClock,
@@ -43,6 +46,8 @@ export function Today(props: {
   manualEta: Record<string, number>;
   setManualEta: (legId: string, minutes: number | null) => void;
   gps: GpsState & { start: () => void; stop: () => void };
+  /** Where the position comes from: the phone, or the truck when the phone has none. */
+  fixSource: "gps" | "truck" | null;
   reading: TrackReading | null;
   /** The day tracking is reading, when it isn't this one. */
   trackingOther: DayId | null;
@@ -132,13 +137,47 @@ export function Today(props: {
   const firstMove = schedule.stops[0];
   const throwAtHome = firstMove.field && firstMove.minutes > 0;
 
-  const shareEta = () => {
+  const truck = useTruck();
+  const truckNow = truck && freshReading(truck.reading, Date.now()) ? truck.reading : null;
+  const ahead = tracked && truckNow?.soc != null ? chargeAhead(schedule, tracked.mile, truckNow.soc, input.scenario) : null;
+  const [etaNote, setEtaNote] = useState<string | null>(null);
+  // Fetched ahead, because the share sheet only opens straight after a tap.
+  const [familyUrl, setFamilyUrl] = useState<string | null>(null);
+  const truckLink = truck?.link ?? null;
+  useEffect(() => {
+    setFamilyUrl(null);
+    if (!truckLink) return;
+    familyLink(truckLink).then(setFamilyUrl, () => setFamilyUrl(null));
+  }, [truckLink]);
+
+  const shareEta = async () => {
     const words = tracked ? ` (${gapWords(tracked.gapMinutes).toLowerCase()})` : "";
-    void shareText(
-      "Rover ETA",
-      `${cleanName(day.fromName)} to ${cleanName(day.toName)}: arriving about ${formatClock(arrive)}${words}. Could be ${formatClock(day.arriveAbs.best + shift)} to ${formatClock(day.arriveAbs.worst + shift)}.`,
-    );
+    const text = `${cleanName(day.fromName)} to ${cleanName(day.toName)}: arriving about ${formatClock(arrive)}${words}. Could be ${formatClock(day.arriveAbs.best + shift)} to ${formatClock(day.arriveAbs.worst + shift)}.`;
+    const link = truck?.link;
+    if (!link || !familyUrl) {
+      void shareText("Rover ETA", text);
+      return;
+    }
+    // With the truck linked, the family gets a page that keeps itself up to date.
+    void shareText("Rover ETA", `${text} Live: ${familyUrl}`);
+    setEtaNote(null);
+    const gap = tracked ? (beforeWork ? tracked.rawGapMinutes : tracked.gapMinutes) : 0;
+    const next = schedule.stops.find((stop) => stop.kind !== "depart" && stop.kind !== "arrive" && (tracked ? stop.mile > tracked.mile + 0.5 : stop.arriveAbs >= props.nowAbs));
+    try {
+      await postEta(link, {
+        etaAt: tripInstant(arrive).getTime(),
+        destination: cleanName(day.toName),
+        milesLeft: tracked ? Math.max(0, day.miles - tracked.mile) : day.miles,
+        next: next ? cleanName(next.name) : null,
+        status: gap > 30 ? "late" : gap > 10 ? "watch" : "ok",
+        statusText: tracked ? gapWords(gap) : `Leaving ${formatClock(day.departAbs)}`,
+        arrived: !!tracked && day.miles - tracked.mile < 0.5,
+      });
+    } catch (err) {
+      setEtaNote(err instanceof Error ? `The live page didn't update: ${err.message}` : null);
+    }
   };
+
 
   return (
     <div className="screen">
@@ -205,10 +244,11 @@ export function Today(props: {
           <button className="btn" onClick={props.onDrive}>
             DRIVE
           </button>
-          <button className="btn" onClick={shareEta}>
+          <button className="btn" onClick={() => void shareEta()}>
             SHARE ETA
           </button>
         </div>
+        {etaNote && <p className="note warn-text">{etaNote}</p>}
       </section>
 
       {dayId === "THU" && offRoute && day.workArrive && (
@@ -246,8 +286,10 @@ export function Today(props: {
         <div className="row">
           <span className="label">Plan vs actual</span>
           {gps.on && gps.point && !gps.error && <span className="st-word st-ok">● GPS</span>}
+          {props.fixSource === "truck" && <span className="st-word st-ok">● TRUCK</span>}
         </div>
-        {!gps.on && (
+        {truck?.link && <TruckRow truck={truck} ahead={ahead} />}
+        {!gps.on && props.fixSource !== "truck" && (
           <div className="btn-row">
             <button className="btn" onClick={gps.start}>
               TRACK ON
@@ -519,7 +561,53 @@ function pickLine(choice: { pick: Place; state: OpenState; skipped: Place | null
   return lead + placeLine(choice.pick) + STATE_NOTE[choice.state] + tail;
 }
 
+function TruckRow({ truck, ahead }: { truck: NonNullable<ReturnType<typeof useTruck>>; ahead: ReturnType<typeof chargeAhead> }) {
+  const r = truck.reading;
+  const stale = r?.at != null && Date.now() - r.at > 10 * 60_000;
+  return (
+    <div className="truck-row">
+      <div className="row">
+        <span className="sub mono">
+          TRUCK {r && r.state !== "unlinked" ? truckLine(r) : truck.busy ? "reading…" : "no reading yet"}
+        </span>
+        <button className="mini" disabled={truck.busy} onClick={() => void truck.refresh(r?.state === "asleep")}>
+          {r?.state === "asleep" ? "WAKE" : "READ"}
+        </button>
+      </div>
+      {r?.at != null && (stale || r.state === "asleep") && <p className="note">Last reading {agoWords(r.at)}.</p>}
+      {r?.note && <p className="note">{r.note}</p>}
+      {truck.error && <p className="note warn-text">{truck.error}</p>}
+      {ahead && (
+        <p className={`sub ${ahead.arrivePct < 12 ? "warn-text" : ""}`}>
+          About {Math.max(0, ahead.arrivePct)}% at {cleanName(ahead.stop.name)} in {Math.round(ahead.milesToGo)} mi. The plan arrives with {ahead.planPct}%.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function SpotActions({ spot }: { spot: Spot }) {
+  const truck = useTruck();
+  const [sent, setSent] = useState<"idle" | "sending" | "sent" | "shared" | "failed">("idle");
+  const [why, setWhy] = useState<string | null>(null);
+  const send = async () => {
+    const text = spotText(spot);
+    // After a failed send, the next tap goes to the share sheet, which reaches the Tesla app.
+    if (truck?.link && sent !== "failed") {
+      setSent("sending");
+      const result = await truck.send(text);
+      if (result?.ok) {
+        setSent("sent");
+        setWhy(null);
+        return;
+      }
+      setWhy(result?.note ?? "The truck didn't take it.");
+      setSent("failed");
+      return;
+    }
+    if (await shareText(spot.name, text)) setSent(truck?.link ? "shared" : "idle");
+  };
+  const label = { idle: "SEND", sending: "SENDING", sent: "SENT", shared: "SHARED", failed: "SHARE" }[sent];
   return (
     <span className="spot-actions">
       <a className="mini" href={mapsUrl(spot)} target="_blank" rel="noreferrer">
@@ -530,9 +618,15 @@ function SpotActions({ spot }: { spot: Spot }) {
           CALL
         </a>
       )}
-      <button className="mini" onClick={() => void shareText(spot.name, spotText(spot))}>
-        SEND
+      <button
+        className={`mini ${sent === "sent" ? "st-ok" : sent === "failed" ? "warn-text" : ""}`}
+        disabled={sent === "sending"}
+        title={why ?? (truck?.link ? "Send to the truck's navigation" : "Share to the Tesla app")}
+        onClick={() => void send()}
+      >
+        {label}
       </button>
+      {sent === "failed" && why && <span className="note warn-text spot-why">{why} Tap Share to send it from the phone.</span>}
     </span>
   );
 }

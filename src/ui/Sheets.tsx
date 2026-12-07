@@ -7,6 +7,7 @@ import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { cleanName } from "./Today";
 import { Glyph, SOL, type Tone } from "./parts";
 import { useWakeLock, type GpsState } from "./useDevice";
+import { TruckSettings } from "./TruckPanel";
 
 const FOCUSABLE = 'button, [href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
 
@@ -233,6 +234,7 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
         </div>
       ))}
       {departNote && <p className="note warn-text">{departNote}</p>}
+      <TruckSettings />
       <details className="manual">
         <summary>Advanced</summary>
         <div className="field">
