@@ -7,6 +7,7 @@ import {
   type DayId,
   type Letter,
   type PlanInput,
+  type RouteId,
   type TripPlan,
 } from "../engine";
 import { distanceToPolyline, haversine, polylineMiles, samplePolyline } from "./geo";
@@ -88,7 +89,7 @@ function nearestName(point: LatLon, chain: string[]): string {
   return best.name;
 }
 
-function driveMinutes(chain: string[], legMinutes?: Record<string, number>): number {
+function driveMinutes(chain: string[], legMinutes?: Record<string, number>, route?: RouteId): number {
   let total = 0;
   for (let i = 0; i < chain.length - 1; i += 1) {
     const id = `${chain[i]}>${chain[i + 1]}`;
@@ -97,7 +98,7 @@ function driveMinutes(chain: string[], legMinutes?: Record<string, number>): num
       total += override;
       continue;
     }
-    const record = legRecord(id);
+    const record = legRecord(id, route);
     total += record ? legRange(record).likely : 0;
   }
   return total;
@@ -148,7 +149,7 @@ export function decisionDeadlines(
       const line = picked.letter === "B" ? lineB : lineC;
       const total = polylineMiles(line) || 1;
       const fraction = Math.min(1, picked.miles / total);
-      atAbs = day.departAbs + fraction * driveMinutes(picked.chain, options?.legMinutes);
+      atAbs = day.departAbs + fraction * driveMinutes(picked.chain, options?.legMinutes, input.route);
       reason = `B and C share the road until ${nearestName(picked.point, [...chainB, ...chainC])}.`;
     }
     const name = nearestName(picked.point, [...chainB, ...chainC]);

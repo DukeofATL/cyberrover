@@ -1,4 +1,4 @@
-import { dayById, legRange, planTrip, type ChoiceDayId, type PlanInput, type TripPlan } from "../engine";
+import { BYPASS_VIA, dayById, hasBypass, legRange, planTrip, type ChoiceDayId, type PlanInput, type RouteId, type TripPlan } from "../engine";
 import { SCENARIOS } from "../engine/model";
 import { API_LIMITS } from "./env";
 import { chargerConfidence, type ChargerReport } from "./chargers";
@@ -14,8 +14,26 @@ import type { LatLon } from "./types";
 
 const CHOICE_DAYS: ChoiceDayId[] = ["WED", "THU", "MON", "TUE"];
 
+/** The leg the engine actually drives on this route (the bypass version when there is one). */
+function routedLeg(id: string, route: RouteId | undefined) {
+  return legRecord(id, route ?? "I95");
+}
+
+/** Live minutes on both NYC routes for one leg, from the same traffic call. */
+export interface RouteCompare {
+  legId: string;
+  dayId: "FRI" | "MON";
+  bypassMinutes: number | null;
+  i95Minutes: number | null;
+  /** Positive means the Tappan Zee bypass is faster. */
+  bypassSavesMinutes: number | null;
+}
+
+export const I95_SUFFIX = "@I95";
+
 export interface LivePlanResult {
   plan: TripPlan;
+  routeCompare: RouteCompare[];
   baseline: TripPlan;
   traffic: TrafficReport | null;
   corridor: CorridorReport | null;
@@ -46,7 +64,7 @@ function schedule(input: PlanInput, plan: TripPlan): ScheduledLeg[] {
     let cursor = day.departAbs;
     for (let i = 0; i < chain.length - 1; i += 1) {
       const id = legId(chain[i], chain[i + 1]);
-      const record = legRecord(id);
+      const record = routedLeg(id, input.route);
       const planned = record ? legRange(record).likely : 0;
       out.push({ id, fromId: chain[i], toId: chain[i + 1], departAbs: cursor, plannedMinutes: planned });
       cursor += planned;
@@ -66,7 +84,7 @@ function choiceSchedule(input: PlanInput, plan: TripPlan, selected: ScheduledLeg
       let cursor = day.departAbs;
       for (let i = 0; i < chain.length - 1; i += 1) {
         const id = legId(chain[i], chain[i + 1]);
-        const record = legRecord(id);
+        const record = routedLeg(id, input.route);
         const planned = record ? legRange(record).likely : 0;
         if (!known.has(id)) {
           known.add(id);
@@ -80,12 +98,14 @@ function choiceSchedule(input: PlanInput, plan: TripPlan, selected: ScheduledLeg
   return extra;
 }
 
-function queryFor(leg: ScheduledLeg): TrafficLegQuery {
+function queryFor(leg: ScheduledLeg, route: RouteId | undefined): TrafficLegQuery {
+  const viaBridge = route === "BYPASS" && hasBypass(leg.id);
   return {
     id: leg.id,
     from: nodePoint(leg.fromId),
     to: nodePoint(leg.toId),
     departAt: formatOffsetISO(tripInstant(leg.departAbs)),
+    ...(viaBridge ? { waypoints: [{ lat: BYPASS_VIA.lat, lon: BYPASS_VIA.lon }] } : {}),
   };
 }
 
@@ -97,10 +117,21 @@ export async function buildLivePlan(
   const baseline = planTrip(input);
   const selected = schedule(input, baseline);
   const queried = [...selected, ...choiceSchedule(input, baseline, selected)];
+  // On the bypass, also price the selected Friday and Monday legs on I-95 so the app can show the saving.
+  const compareLegs =
+    input.route === "BYPASS"
+      ? selected.filter((leg) => hasBypass(leg.id)).map((leg) => ({ ...leg, id: leg.id + I95_SUFFIX }))
+      : [];
   const limitations: string[] = [...API_LIMITS];
   let traffic: TrafficReport | null = null;
   try {
-    traffic = await fetchTraffic(queried.map(queryFor), { fetcher: deps?.fetcher, key: deps?.tomtomKey });
+    traffic = await fetchTraffic(
+      [
+        ...queried.map((leg) => queryFor(leg, input.route)),
+        ...compareLegs.map((leg) => queryFor(leg, "I95")),
+      ],
+      { fetcher: deps?.fetcher, key: deps?.tomtomKey },
+    );
     if (traffic.errors.length > 0) {
       limitations.push(...traffic.errors.map((error) => `${error.legId}: ${error.message}`));
     }
@@ -123,7 +154,7 @@ export async function buildLivePlan(
       points,
       departAt: formatOffsetISO(tripInstant(leg.departAbs)),
       durationMinutes: duration,
-      miles: legRecord(leg.id)?.miles,
+      miles: routedLeg(leg.id, input.route)?.miles,
     };
   });
 
@@ -153,8 +184,25 @@ export async function buildLivePlan(
   );
   const plan = resolveLivePlan(input, adjustments);
   const legMinutes = Object.fromEntries(adjustments.map((leg) => [leg.legId, leg.minutes]));
+  const minutesOf = (id: string): number | null => {
+    const leg = byId.get(id);
+    return leg && !leg.error && leg.liveMinutes > 0 ? leg.liveMinutes : null;
+  };
+  const routeCompare: RouteCompare[] = compareLegs.map((leg) => {
+    const legIdBase = leg.id.slice(0, -I95_SUFFIX.length);
+    const bypassMinutes = minutesOf(legIdBase);
+    const i95Minutes = minutesOf(leg.id);
+    return {
+      legId: legIdBase,
+      dayId: legIdBase.endsWith(">DEST") ? "FRI" : "MON",
+      bypassMinutes,
+      i95Minutes,
+      bypassSavesMinutes: bypassMinutes != null && i95Minutes != null ? i95Minutes - bypassMinutes : null,
+    };
+  });
   return {
     plan,
+    routeCompare,
     baseline,
     traffic,
     corridor,

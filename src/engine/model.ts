@@ -1,5 +1,6 @@
 import graphJson from "../data/trip-graph.json";
 import daylightJson from "../data/daylight.json";
+import bypassJson from "../data/bypass-legs.json";
 
 export type Letter = "A" | "B" | "C";
 export type DayId = "WED" | "THU" | "FRI" | "MON" | "TUE" | "WEDR";
@@ -7,6 +8,8 @@ export type ChoiceDayId = "WED" | "THU" | "MON" | "TUE";
 export type ScenarioId = "BASE" | "COLD" | "DELAY";
 export type Status = "PASS" | "WARN" | "FAIL";
 export type Severity = "fail" | "warn" | "info";
+/** I95 runs through the Bronx (the workbook route). BYPASS crosses the Tappan Zee on I-287. */
+export type RouteId = "I95" | "BYPASS";
 
 export interface TimeRange {
   best: number;
@@ -35,6 +38,11 @@ export interface PlanInput {
    * Charge rate stays on the scenario.
    */
   legEfficiency?: Record<string, number>;
+  /**
+   * Route between Virginia/North Carolina and Bethany on Friday and Monday.
+   * Omitted means I95, which is what the stress-test workbook scores.
+   */
+  route?: RouteId;
 }
 
 export interface ChargeStop {
@@ -111,6 +119,8 @@ export interface GraphLeg {
   miles: number;
   base_minutes: number;
   planned_stops_detail: { base: GraphStop[]; cold: GraphStop[] };
+  /** Set on legs that replace an I-95 leg, such as the Tappan Zee bypass. */
+  variant?: "BYPASS";
 }
 
 interface GraphNode {
@@ -180,6 +190,16 @@ export const SHORT_PLACE: Record<ChoiceDayId, Record<Letter, string>> = {
 
 const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
 const legs = new Map(graph.legs.map((leg) => [leg.id, leg]));
+
+interface BypassFile {
+  via: { name: string; lat: number; lon: number };
+  legs: GraphLeg[];
+}
+const bypass = bypassJson as BypassFile;
+const bypassLegs = new Map(bypass.legs.map((leg) => [leg.id, leg]));
+
+/** The point every bypass leg passes through, for live routing and map links. */
+export const BYPASS_VIA = bypass.via;
 const daylight = daylightJson as Record<string, { sunrise: number; sunset: number }>;
 
 export function nodeName(id: string): string {
@@ -194,7 +214,11 @@ export function choiceNode(day: ChoiceDayId, letter: Letter): string {
   return NODE[day][letter];
 }
 
-export function legBetween(from: string, to: string): GraphLeg {
+export function legBetween(from: string, to: string, route: RouteId = "I95"): GraphLeg {
+  if (route === "BYPASS") {
+    const alt = bypassLegs.get(`${from}>${to}`);
+    if (alt) return alt;
+  }
   const leg = legs.get(`${from}>${to}`);
   if (!leg) throw new Error(`No leg ${from}>${to}`);
   return leg;
@@ -209,6 +233,11 @@ export function sunFor(from: string, to: string, via?: string): { sunrise: numbe
 
 export function allLegs(): GraphLeg[] {
   return graph.legs;
+}
+
+/** True when this leg id has a Tappan Zee version. */
+export function hasBypass(legId: string): boolean {
+  return bypassLegs.has(legId);
 }
 
 export function parseClock(hm: string): number {
@@ -236,10 +265,14 @@ export const APP_DEFAULTS: PlanInput = {
   morningSoc: 0.9,
   scenario: "BASE",
   florenceMinutes: 90,
+  route: "BYPASS",
 };
 
 export const BYPASS_NOTE =
-  "The I-287 / Tappan Zee bypass is a live alternative to I-95 through NYC (similar time, about +14 mi). These times stay on the I-95 plan.";
+  "Friday runs the I-287 / Tappan Zee bypass around New York City. Free-flow routing has it about 11 mi and 16 min longer than I-95 through the Bronx, but free-flow can't see Bronx traffic. Live traffic replaces these minutes as departure gets close.";
+
+export const I95_NOTE =
+  "Friday is on I-95 through the Bronx, the route the stress-test workbook scores. The I-287 / Tappan Zee bypass is the default.";
 
 export const TUESDAY_NOTE =
   "Tuesday always ends at a second hotel. Driving home from the Monday stop is not an option.";

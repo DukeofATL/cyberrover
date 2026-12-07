@@ -1,4 +1,4 @@
-import type { ScenarioId, TripPlan } from "../engine";
+import type { RouteId, ScenarioId, TripPlan } from "../engine";
 import { chargerNodes, legRecord, type GraphNode, type StopDetail } from "./graph";
 import { haversine } from "./geo";
 
@@ -32,8 +32,8 @@ function norm(name: string): string {
   return name.toLowerCase().replace(/^supercharger\s+/, "").trim();
 }
 
-function detailRows(legId: string, scenario: ScenarioId): StopDetail[] {
-  const leg = legRecord(legId);
+function detailRows(legId: string, scenario: ScenarioId, route?: RouteId): StopDetail[] {
+  const leg = legRecord(legId, route);
   if (!leg) return [];
   return scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base;
 }
@@ -78,7 +78,7 @@ export function chargerConfidence(plan: TripPlan): ChargerReport {
       const key = `${stop.legId}|${stop.name}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const detail = detailRows(stop.legId, scenario).find((row) => row.name === stop.name);
+      const detail = detailRows(stop.legId, scenario, plan.input.route).find((row) => row.name === stop.name);
       const node = detail ? matchNode(detail) : undefined;
       const named = node ?? chargerNodes().find((item) => norm(item.name).includes(norm(stop.name)));
       const arriveSoc = detail?.arrive_soc ?? null;

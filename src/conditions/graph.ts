@@ -1,5 +1,6 @@
 import graphJson from "../data/trip-graph.json";
-import { choiceNode, type ChoiceDayId, type DayId, type Letter, type PlanInput } from "../engine";
+import { choiceNode, type ChoiceDayId, type DayId, type Letter, type PlanInput, type RouteId } from "../engine";
+import { legBetween } from "../engine/model";
 import type { LatLon } from "./types";
 
 export interface GraphNode {
@@ -47,8 +48,11 @@ export function nodePoint(id: string): LatLon {
   return { lat: node.lat, lon: node.lon };
 }
 
-export function legRecord(id: string): GraphLegRecord | undefined {
-  return legs.get(id);
+/** The leg record, swapped for its Tappan Zee version when the route is BYPASS. */
+export function legRecord(id: string, route: RouteId = "I95"): GraphLegRecord | undefined {
+  const record = legs.get(id);
+  if (!record || route === "I95") return record;
+  return legBetween(record.from, record.to, route) as GraphLegRecord;
 }
 
 export function chargerNodes(): GraphNode[] {

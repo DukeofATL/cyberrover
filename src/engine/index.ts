@@ -1,6 +1,9 @@
 export {
   APP_DEFAULTS,
   BYPASS_NOTE,
+  BYPASS_VIA,
+  I95_NOTE,
+  hasBypass,
   DAY_META,
   DAY_ORDER,
   LIMIT_HOURS,
@@ -16,6 +19,7 @@ export type {
   DayPlan,
   Letter,
   PlanInput,
+  RouteId,
   ScenarioId,
   Status,
   TimeRange,

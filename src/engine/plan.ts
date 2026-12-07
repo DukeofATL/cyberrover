@@ -2,6 +2,7 @@ import { addRanges, legRange } from "./ranges";
 import { formatClock, formatHours, formatPercent, formatSignedMiles, formatSignedMinutes, weekdayName } from "./format";
 import {
   BYPASS_NOTE,
+  I95_NOTE,
   DAY_META,
   DAY_ORDER,
   FIELD_MIN,
@@ -258,7 +259,8 @@ function buildMath(input: PlanInput): BuiltDays {
 
   const friReq = scheduledAbs("FRI", input.departures, input.scenario);
   const friSun = sunFor(thuNode, "DEST");
-  const friLeg = legBetween(thuNode, "DEST");
+  const route = input.route ?? "I95";
+  const friLeg = legBetween(thuNode, "DEST", route);
   const fri = runDay({
     id: "FRI",
     leg1: friLeg,
@@ -273,7 +275,7 @@ function buildMath(input: PlanInput): BuiltDays {
 
   const monReq = scheduledAbs("MON", input.departures, input.scenario);
   const monSun = sunFor("DEST", monNode);
-  const monLeg = legBetween("DEST", monNode);
+  const monLeg = legBetween("DEST", monNode, route);
   const mon = runDay({
     id: "MON",
     leg1: monLeg,
@@ -555,7 +557,7 @@ function toPlan(input: PlanInput, built: BuiltDays, flags: DayFlag[]): TripPlan 
     };
     const shift = (minutes: number) => math.arriveAbs + (minutes - math.driveMinutes.likely);
     let note: string | null = null;
-    if (id === "FRI") note = BYPASS_NOTE;
+    if (id === "FRI") note = (input.route ?? "I95") === "BYPASS" ? BYPASS_NOTE : I95_NOTE;
     if (id === "TUE") note = TUESDAY_NOTE;
     return {
       id,
