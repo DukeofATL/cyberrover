@@ -1,0 +1,110 @@
+{
+ "BASE|A|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Fri Dark:Wed FriLock"
+ },
+ "BASE|A|B": {
+  "status": "WARN",
+  "flags": "Dark:Wed"
+ },
+ "BASE|A|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "BASE|B|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Fri Dark:Wed FriLock"
+ },
+ "BASE|B|B": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "BASE|B|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "BASE|C|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu 8.5h:Fri Dark:Wed FriLock"
+ },
+ "BASE|C|B": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "BASE|C|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "COLD|A|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Fri Dark:Wed <20%:Thu FriLock"
+ },
+ "COLD|A|B": {
+  "status": "WARN",
+  "flags": "Dark:Wed"
+ },
+ "COLD|A|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "COLD|B|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Fri Dark:Wed <20%:Thu FriLock"
+ },
+ "COLD|B|B": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "COLD|B|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "COLD|C|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu 8.5h:Fri Dark:Wed <20%:Wed <20%:Thu FriLock"
+ },
+ "COLD|C|B": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed <20%:Wed"
+ },
+ "COLD|C|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed <20%:Wed"
+ },
+ "DELAY|A|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Fri Dark:Wed FriLock"
+ },
+ "DELAY|A|B": {
+  "status": "WARN",
+  "flags": "Dark:Wed"
+ },
+ "DELAY|A|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "DELAY|B|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Fri Dark:Wed FriLock"
+ },
+ "DELAY|B|B": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "DELAY|B|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "DELAY|C|A": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu 8.5h:Fri Dark:Wed FriLock"
+ },
+ "DELAY|C|B": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ },
+ "DELAY|C|C": {
+  "status": "FAIL",
+  "flags": "8.5h:Thu Dark:Wed"
+ }
+}
