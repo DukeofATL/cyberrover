@@ -1,7 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#10211b"/>
-  <path d="M8 40h48l-6 8H14z" fill="#d7f5e4"/>
-  <circle cx="20" cy="48" r="4" fill="#10211b"/>
-  <circle cx="46" cy="48" r="4" fill="#10211b"/>
-  <path d="M14 40l6-12h16l8 12" fill="none" stroke="#7dffb3" stroke-width="3"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="sky" cx="30%" cy="22%" r="95%"><stop offset="0" stop-color="#26306a"/><stop offset="0.55" stop-color="#0e1326"/><stop offset="1" stop-color="#05070f"/></radialGradient>
+<radialGradient id="neb" cx="80%" cy="85%" r="45%"><stop offset="0" stop-color="#a597ff" stop-opacity="0.35"/><stop offset="1" stop-color="#a597ff" stop-opacity="0"/></radialGradient></defs>
+<rect width="64" height="64" rx="14" fill="url(#sky)"/><rect width="64" height="64" rx="14" fill="url(#neb)"/>
+<g fill="#eef1ff"><circle cx="9" cy="10" r="0.7"/><circle cx="55" cy="14" r="0.9"/><circle cx="12" cy="44" r="0.5"/><circle cx="57" cy="40" r="0.6" opacity="0.7"/><circle cx="24" cy="6" r="0.45" opacity="0.8"/><circle cx="50" cy="58" r="0.5" opacity="0.6"/></g><g transform="translate(3.20 4.70) scale(0.9)">
+  <defs>
+    <radialGradient id="pl" cx="38%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#fff0c8"/>
+      <stop offset="0.45" stop-color="#f6c065"/>
+      <stop offset="1" stop-color="#b4602f"/>
+    </radialGradient>
+    <linearGradient id="rg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5ec8ff"/>
+      <stop offset="1" stop-color="#a597ff"/>
+    </linearGradient>
+    <clipPath id="front"><rect x="-20" y="29" width="104" height="40" transform="rotate(-14 32 29)"/></clipPath>
+  </defs>
+  <!-- mast and camera head -->
+  <path d="M38 16 L41 7" stroke="#eef1ff" stroke-width="2.6" stroke-linecap="round"/>
+  <rect x="37.5" y="3" width="9" height="5.5" rx="1.6" fill="#eef1ff" transform="rotate(10 42 6)"/>
+  <circle cx="44.2" cy="6.2" r="1.3" fill="#5ec8ff"/>
+  <!-- rocker-bogie and wheels -->
+  <path d="M23 38 L14 52 M41 38 L50 52 M32 42 L32 52 M14 50 Q32 44 50 50" stroke="#aab3d8" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <circle cx="14" cy="53" r="4.4" fill="#161d38" stroke="#eef1ff" stroke-width="2.2"/>
+  <circle cx="32" cy="53" r="4.4" fill="#161d38" stroke="#eef1ff" stroke-width="2.2"/>
+  <circle cx="50" cy="53" r="4.4" fill="#161d38" stroke="#eef1ff" stroke-width="2.2"/>
+  <!-- ring, back half -->
+  <ellipse cx="32" cy="29" rx="29" ry="8" fill="none" stroke="url(#rg)" stroke-width="3.4" transform="rotate(-14 32 29)"/>
+  <!-- planet body -->
+  <circle cx="32" cy="29" r="14" fill="url(#pl)"/>
+  <path d="M19.5 25 Q32 22 44.5 25" stroke="#b4602f" stroke-opacity="0.35" stroke-width="1.6" fill="none"/>
+  <path d="M18.4 31 Q32 28 45.6 31" stroke="#b4602f" stroke-opacity="0.3" stroke-width="1.4" fill="none"/>
+  <!-- ring, front half -->
+  <g clip-path="url(#front)">
+    <ellipse cx="32" cy="29" rx="29" ry="8" fill="none" stroke="url(#rg)" stroke-width="3.4" transform="rotate(-14 32 29)"/>
+  </g>
+</g></svg>
