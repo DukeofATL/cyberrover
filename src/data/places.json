@@ -1,5 +1,15 @@
 {
-  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed.",
+  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come.",
+  "orders": {
+    "Chick-fil-A": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce",
+    "Waffle House": "For both of you: All-Star Special with a waffle, hashbrowns covered, eggs scrambled, bacon, and a Coke Zero",
+    "Starbucks": "Two venti iced americanos, 2/3 decaf (or full decaf) with oat milk: one with three pumps of white mocha, one with caramel brûlée",
+    "Dunkin'": "Coffee only, in a pinch: medium iced americano, decaf, caramel swirl, oat milk",
+    "Jersey Mike's": "Mike's Hot Italian, regular, on white with ham, pepperoni, hard salami, lettuce, chipotle mayo and grilled onions (light onions, please). #7 Turkey and Provolone as a wheat wrap with onions, lettuce, tomatoes, red wine vinegar, olive oil blend, oregano, dill pickles and banana peppers",
+    "Panda Express": "Mushroom chicken and orange chicken on lo mein, and the same over white rice",
+    "Bojangles": "Spicy chicken biscuit, bacon egg and cheese biscuit, two Coke Zeros",
+    "First Watch": "Farm Stand Breakfast Tacos, no cheese and no beans, fruit instead of potatoes, with an orange juice and a Coke Zero"
+  },
   "anchors": {
     "ORIGIN": {
       "field": [
@@ -64,7 +74,6 @@
           "miles": 0.3,
           "minutes": 1,
           "hours": "24 hours",
-          "dish": "Scrambled eggs, hashbrowns and a waffle, no bacon",
           "note": "Takeout only after 11:30 PM, with a 20% service charge (per a review).",
           "verified": true
         },
@@ -76,7 +85,6 @@
           "miles": 0.3,
           "minutes": 1,
           "hours": "24 hours",
-          "dish": "Pancake breakfast with eggs and hash browns, no meat",
           "verified": true
         }
       ],
@@ -99,7 +107,7 @@
           "miles": 1.0,
           "minutes": 3,
           "hours": "Opens 6 AM",
-          "dish": "Egg White Grill",
+          "dish": "Breakfast order to come. Nuggets start at 10:30 AM.",
           "verified": true
         }
       ]
@@ -191,7 +199,6 @@
           "miles": 0.2,
           "minutes": 1,
           "hours": "Thu 6:30 AM to 10 PM",
-          "dish": "Grilled Cool Wrap",
           "note": "Long drive-thru waits reported: order in the app.",
           "verified": true
         },
@@ -203,7 +210,6 @@
           "miles": 0.2,
           "minutes": 1,
           "hours": "Opens 10:45 AM",
-          "dish": "Chicken bowl with rice, cheese, lettuce and sour cream, no beans or red salsa",
           "verified": true
         }
       ],
@@ -342,7 +348,6 @@
           "miles": 0.3,
           "minutes": 1,
           "hours": "Until 10 PM",
-          "dish": "Grilled nuggets",
           "verified": true
         },
         {
@@ -353,7 +358,6 @@
           "miles": 0.3,
           "minutes": 1,
           "hours": "Until 1 AM",
-          "dish": "Plain or lemon pepper wings",
           "verified": true
         }
       ],
@@ -403,7 +407,6 @@
           "miles": 2.3,
           "minutes": 6,
           "hours": "Tue 6 AM to 10 PM",
-          "dish": "Grilled nuggets",
           "verified": true
         },
         {
@@ -414,7 +417,6 @@
           "miles": 2.5,
           "minutes": 7,
           "hours": "Tue 4 PM to 9 PM",
-          "dish": "Grilled grouper with vegetables",
           "verified": true
         }
       ],
@@ -456,7 +458,6 @@
           "miles": 0.6,
           "minutes": 2,
           "hours": "Wed 6:30 AM to 10 PM",
-          "dish": "Grilled nuggets and a fruit cup",
           "note": "Reviews report 20 to 35 min drive-thru waits: order in the app and walk in.",
           "verified": true
         },
@@ -468,7 +469,6 @@
           "miles": 0,
           "minutes": 0,
           "hours": "24 hours",
-          "dish": "Turkey hoagie, no ketchup",
           "verified": true
         }
       ],
@@ -529,7 +529,6 @@
           "miles": 0.6,
           "minutes": 2,
           "hours": "Thu 6 AM to 10 PM",
-          "dish": "Grilled nuggets",
           "verified": true
         },
         {
@@ -540,7 +539,6 @@
           "miles": 0,
           "minutes": 1,
           "hours": "24 hours",
-          "dish": "Eggs, hashbrowns and a waffle, skip the chili",
           "verified": true
         }
       ]
@@ -555,7 +553,6 @@
           "miles": 0,
           "minutes": 0,
           "hours": "24 hours",
-          "dish": "Turkey and cheese hoagie",
           "verified": true
         },
         {
@@ -566,7 +563,7 @@
           "miles": 1.7,
           "minutes": 5,
           "hours": "Opens 6 AM",
-          "dish": "Egg White Grill before 10:30, grilled nuggets after",
+          "dish": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce (from 10:30 AM). Breakfast order to come.",
           "verified": true
         }
       ],
@@ -637,7 +634,6 @@
           "miles": 1.3,
           "minutes": 4,
           "hours": "Mon 11 AM to 9 PM",
-          "dish": "Grilled chicken bowl with lemon vinaigrette, no beans or red salsa",
           "verified": true
         },
         {
@@ -648,7 +644,6 @@
           "miles": 0,
           "minutes": 0,
           "hours": "24 hours",
-          "dish": "Turkey hoagie, no ketchup",
           "verified": true
         }
       ],
@@ -724,7 +719,6 @@
           "miles": 0.1,
           "minutes": 1,
           "hours": "Opens 10:30 AM (after you arrive)",
-          "dish": "Chicken bowl, no beans, no salsa",
           "verified": true
         }
       ],
@@ -809,7 +803,6 @@
           "miles": 0.1,
           "minutes": 1,
           "hours": "Until 10 PM",
-          "dish": "Grilled Cool Wrap",
           "verified": true
         },
         {
@@ -820,7 +813,6 @@
           "miles": 0.3,
           "minutes": 1,
           "hours": "Opens 10:30 AM",
-          "dish": "Grilled chicken bowl with tzatziki, no hummus or falafel",
           "verified": true
         }
       ],

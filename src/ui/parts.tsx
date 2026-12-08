@@ -1,7 +1,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 import type { DayId } from "../engine";
-import { MARK_LARGE, MARK_MEDIUM, MARK_SMALL, WORDMARK } from "./logoPaths";
+import { MARK_LARGE, MARK_MEDIUM, MARK_SMALL, ROVER_RING_LARGE, ROVER_RING_SMALL, WORDMARK } from "./logoPaths";
 
 export type Tone = "ok" | "warn" | "fail";
 
@@ -71,6 +71,38 @@ export function Wordmark({ className = "wordmark-svg" }: { className?: string })
   return (
     <svg className={className} viewBox={`0 0 ${WORDMARK.width} ${WORDMARK.height}`} aria-hidden="true">
       <path d={WORDMARK.d} />
+    </svg>
+  );
+}
+
+/** Secondary logo: ROVER with the primary's ring around the V. Large keeps all four bands; small keeps one cyan band.
+ *  The ring's back half hides behind the letters and its front half cuts across them, each with a small clearance. */
+export function RoverRing({ master = "large", className = "rover-ring" }: { master?: "large" | "small"; className?: string }) {
+  const id = useId().replace(/:/g, "");
+  const m = master === "large" ? ROVER_RING_LARGE : ROVER_RING_SMALL;
+  const [x, y, w, h] = m.box;
+  const area = { maskUnits: "userSpaceOnUse" as const, x: x - 2, y: y - 2, width: w + 4, height: h + 4 };
+  return (
+    <svg className={`logo ${className}`} viewBox={`${x} ${y} ${w} ${h}`} role="img" aria-label="Rover">
+      <defs>
+        <mask id={`rb${id}`} {...area}>
+          <rect x={x - 2} y={y - 2} width={w + 4} height={h + 4} fill="#fff" />
+          <path d={WORDMARK.d} fill="#000" stroke="#000" strokeWidth={2 * m.gap} strokeLinejoin="round" />
+        </mask>
+        <mask id={`rw${id}`} {...area}>
+          <rect x={x - 2} y={y - 2} width={w + 4} height={h + 4} fill="#fff" />
+          <path d={m.front.map((b) => b.d).join(" ")} fill="#000" stroke="#000" strokeWidth={2 * m.gap} strokeLinejoin="round" />
+        </mask>
+      </defs>
+      <g mask={`url(#rb${id})`}>
+        {m.back.map((b, i) => (
+          <path key={i} className={`lg-${b.tone}`} d={b.d} />
+        ))}
+      </g>
+      <path className="rr-word" d={WORDMARK.d} mask={`url(#rw${id})`} />
+      {m.front.map((b, i) => (
+        <path key={i} className={`lg-${b.tone}`} d={b.d} />
+      ))}
     </svg>
   );
 }

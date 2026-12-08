@@ -154,6 +154,15 @@ a {
 .logo .lg-eblue {
   fill: var(--logo-eblue);
 }
+.rover-ring {
+  display: block;
+  width: min(260px, 70%);
+  height: auto;
+  margin: 28px auto 8px;
+}
+.rover-ring .rr-word {
+  fill: var(--text-1);
+}
 .wordmark-svg {
   height: 11px;
   width: auto;

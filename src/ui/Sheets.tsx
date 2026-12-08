@@ -447,7 +447,7 @@ export function DriveMode(props: {
 
   const charge = next.kind === "charge" || next.kind === "work";
   const right =
-    next.kind === "work" ? "LIVE WORK STOP" : charge ? `${Math.round(next.minutes)} MIN CHARGE` : next.kind === "arrive" ? "OVERNIGHT" : `${Math.round(next.minutes)} MIN STOP`;
+    next.kind === "work" ? "LIVE WORK STOP" : charge ? `${Math.round(next.chargeMin)} MIN CHARGE` : next.kind === "arrive" ? "OVERNIGHT" : `${Math.round(next.minutes)} MIN STOP`;
   const nextAt = clockParts(next.arriveAbs + (tracked ? (next.kind === "arrive" ? shift : tracked.rawGapMinutes) : 0));
   const arrive = clockParts(last.arriveAbs + shift);
   const total = schedule.totalMiles;

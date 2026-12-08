@@ -22,7 +22,24 @@ export interface AnchorPlaces {
   sameAs?: string;
 }
 
-const anchors = (placesJson as { anchors: Record<string, AnchorPlaces> }).anchors;
+const data = placesJson as { orders: Record<string, string>; anchors: Record<string, AnchorPlaces> };
+
+/** Your usual order at a chain, matched on the start of the place's name ("Wawa (at the Supercharger)"). */
+export function orderFor(name: string): string | undefined {
+  const chain = Object.keys(data.orders).find((key) => name.startsWith(key));
+  return chain ? data.orders[chain] : undefined;
+}
+
+/** Fills in each spot's order: its own line if it has one, else the chain's, else "Order to come" for food. */
+function withOrders(entry: AnchorPlaces): AnchorPlaces {
+  const fill = (list: Place[] | undefined, food: boolean) =>
+    list?.map((place) => ({ ...place, dish: place.dish ?? orderFor(place.name) ?? (food ? "Order to come" : undefined) }));
+  return { ...entry, food: fill(entry.food, true), coffee: fill(entry.coffee, false) };
+}
+
+const anchors: Record<string, AnchorPlaces> = Object.fromEntries(
+  Object.entries(data.anchors).map(([id, entry]) => [id, withOrders(entry)]),
+);
 
 /** Places for an anchor (a hotel, the Florence stop, a charger), following `sameAs` links. */
 export function placesFor(anchorId: string | null | undefined): AnchorPlaces {

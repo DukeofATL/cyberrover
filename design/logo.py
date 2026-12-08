@@ -248,6 +248,31 @@ def wordmark():
             x += 16 + KERN[word[i:i + 2]]
     return out, x + 16  # polygons, width
 
+# ---------- secondary logo: ROVER with the ring around the V (approved Dec 7 2026) ----------
+# The primary ring, scaled by SEC_K so it clears the O and the E. Large keeps all four bands;
+# small keeps the primary's single cyan band, as the primary does at small sizes.
+SEC_K = 0.128
+SEC_GAP = dict(large=0.45, small=0.55)  # clearance where the ring crosses the letters
+
+
+def secondary(master):
+    """(back bands, front bands) as [(tone, poly)], on the wordmark's own grid."""
+    global RING_C, CYAN_RX, CYAN_RY, ellipse_half
+    saved = RING_C, CYAN_RX, CYAN_RY, ellipse_half
+    full = ellipse_half
+    ellipse_half = lambda a, b, c, d_, front, n=48: full(a, b, c, d_, front, n)
+    vx = 16 + KERN["RO"] + 16 + KERN["OV"]
+    RING_C = (vx + 8.0, 5.0)
+    CYAN_RX = 82.0 * SEC_K
+    CYAN_RY = CYAN_RX * 0.17
+    src = BANDS["large" if master == "large" else "small"]
+    f = FLARE["large" if master == "large" else "small"]
+    back = [(c, band(o * SEC_K, i * SEC_K, f, False)) for c, o, i in src]
+    front = [(c, band(o * SEC_K, i * SEC_K, f, True)) for c, o, i in src]
+    RING_C, CYAN_RX, CYAN_RY, ellipse_half = saved
+    return back, front
+
+
 # ---------- output: SVG ----------
 
 def d(poly, nd=2):
@@ -341,6 +366,15 @@ def main():
         ts.append("")
     wpolys, ww = wordmark()
     ts.append(f"export const WORDMARK = {{ width: {ww:.2f}, height: {CAP}, d: \"{' '.join(d(p) for p in wpolys)}\" }};")
+    for master in ("large", "small"):
+        back, front = secondary(master)
+        pts = [pt for _, p in back + front for pt in p] + [pt for p in wpolys for pt in p]
+        bx0, by0 = min(p[0] for p in pts) - 0.5, min(p[1] for p in pts) - 0.5
+        bx1, by1 = max(p[0] for p in pts) + 0.5, max(p[1] for p in pts) + 0.5
+        lay = lambda bands: ", ".join(f'{{ tone: "{c}", d: "{d(p)}" }}' for c, p in bands)
+        ts.append(f"export const ROVER_RING_{master.upper()} = {{ box: [{bx0:.2f}, {by0:.2f}, {bx1 - bx0:.2f}, {by1 - by0:.2f}] as const, "
+                  f"gap: {SEC_GAP[master]}, back: [{lay(back)}] as {{ tone: LogoLayer[\"tone\"]; d: string }}[], "
+                  f"front: [{lay(front)}] as {{ tone: LogoLayer[\"tone\"]; d: string }}[] }};")
     write("src/ui/logoPaths.ts", "\n".join(ts) + "\n")
 
     # Lockup: mark over the word, word set to the truck body's width, 14 units apart.
@@ -359,6 +393,24 @@ def main():
     write("design/lockup.svg",
           f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150"><defs>{defs}</defs>'
           f'<rect width="150" height="150" rx="32" fill="{C["space"]}"/>{body}<path d="{word}" fill="{C["ice"]}"/></svg>\n')
+
+    # Secondary: ROVER with the ring around the V, on the dark tile, large and small masters.
+    wd = " ".join(d(p) for p in wpolys)
+    for master, name in (("large", "secondary"), ("small", "secondary-small")):
+        back, front = secondary(master)
+        g = SEC_GAP[master]
+        m = 'maskUnits="userSpaceOnUse" x="-10" y="-10" width="120" height="40"'
+        fd = " ".join(d(p) for _, p in front)
+        svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 112 31"><defs>'
+               f'<mask id="b" {m}><rect x="-10" y="-10" width="120" height="40" fill="#fff"/>'
+               f'<path d="{wd}" fill="#000" stroke="#000" stroke-width="{2 * g}" stroke-linejoin="round"/></mask>'
+               f'<mask id="w" {m}><rect x="-10" y="-10" width="120" height="40" fill="#fff"/>'
+               f'<path d="{fd}" fill="#000" stroke="#000" stroke-width="{2 * g}" stroke-linejoin="round"/></mask></defs>'
+               f'<rect x="-6" y="-10" width="112" height="31" rx="5" fill="{C["space"]}"/>'
+               f'<g mask="url(#b)">{"".join(f"<path d=\"{d(p)}\" fill=\"{C[c]}\"/>" for c, p in back)}</g>'
+               f'<path d="{wd}" fill="{C["ice"]}" mask="url(#w)"/>'
+               f'{"".join(f"<path d=\"{d(p)}\" fill=\"{C[c]}\"/>" for c, p in front)}</svg>\n')
+        write(f"design/{name}.svg", svg)
 
     s, tx, ty = fit("large", 132)
     defs, body = svg_mark("large", tx, ty, s, idp="k")

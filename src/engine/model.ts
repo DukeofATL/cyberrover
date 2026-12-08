@@ -107,6 +107,20 @@ export interface DayPlan {
   restHoursBefore: number | null;
   /** Thursday only: likely arrival at the Florence work stop, and the drive and charge minutes before it. */
   workArrive: { abs: number; driveMinutes: number; chargeMinutes: number; windowStart: number | null; windowEnd: number | null } | null;
+  /**
+   * ROVER without a fixed work window: where the food run and Nash's throw happen, both while the truck
+   * charges. Indexes count the day's middle stops (charge stops and the work stop) in mile order;
+   * "depart" means the throw happens before leaving. extraAt is how far each stop runs past its charge.
+   */
+  family: {
+    foodIndex: number | null;
+    fieldIndex: number | "depart" | null;
+    stopMinutes: number[];
+    extraAt: number[];
+    departExtra: number;
+    arriveExtra: number;
+    extraMinutes: number;
+  } | null;
   stops: ChargeStop[];
   flags: DayFlag[];
   note: string | null;
@@ -284,6 +298,16 @@ export function stopPeakKw(stop: { supercharge_info_id?: number; name: string })
     if (node.type === "charger" && node.kw && node.name.toLowerCase().replace(/^supercharger\s+/, "") === wanted) return node.kw;
   }
   return undefined;
+}
+
+/** The graph node behind a route-sketch stop, by its Supercharger id or its name. */
+export function stopNodeId(stop: { supercharge_info_id?: number; name: string }): string | null {
+  if (stop.supercharge_info_id != null && nodes.has(`SC_${stop.supercharge_info_id}`)) return `SC_${stop.supercharge_info_id}`;
+  const wanted = stop.name.toLowerCase().replace(/^supercharger\s+/, "");
+  for (const node of graph.nodes) {
+    if (node.type === "charger" && node.name.toLowerCase().replace(/^supercharger\s+/, "") === wanted) return node.id;
+  }
+  return null;
 }
 
 /** V2 sites peak at 150 kW and carry the short cables. */

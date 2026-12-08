@@ -37,8 +37,10 @@ export interface ScheduleStop {
   mile: number;
   /** Engine absolute minutes when the truck arrives here (departure for the first stop). */
   arriveAbs: number;
-  /** Minutes parked here. */
+  /** Minutes parked here: the charge, plus any time the food run or the throw runs past it. */
   minutes: number;
+  /** Minutes the truck needs on the charger here (the Florence block at the work stop). */
+  chargeMin: number;
   departAbs: number;
   point: LatLon | null;
   food: boolean;
@@ -321,6 +323,16 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       share(enroute, day.enrouteChargeMinutes);
     }
   }
+  // ROVER: take each stop's charge minutes straight from the engine, so the family plan lines up stop by stop.
+  if (day.family) {
+    const work = raws.find((raw) => raw.kind === "work");
+    const middleRaws = [...enroute, ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
+    if (middleRaws.length === day.family.stopMinutes.length) {
+      middleRaws.forEach((raw, i) => {
+        if (raw.kind === "charge") raw.minutes = day.family!.stopMinutes[i];
+      });
+    }
+  }
   raws.push(...enroute);
   raws.push({ nodeId: chain[chain.length - 1], kind: "arrive", name: day.toName, mile: day.miles, minutes: 0, point: nodePoint(chain[chain.length - 1]) });
   raws.sort((a, b) => a.mile - b.mile);
@@ -361,6 +373,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       mile: raw.mile,
       arriveAbs: clock,
       minutes: raw.minutes,
+      chargeMin: raw.minutes,
       departAbs: clock + raw.minutes,
       point: raw.point,
       food: false,
@@ -447,20 +460,38 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   const workStop = stops.find((stop) => stop.kind === "work");
   const windowed = day.workArrive?.windowEnd != null && workStop != null;
   const windowedWork = (stop: ScheduleStop) => windowed && stop === workStop;
+  const fam = day.family;
+  const famFits = fam != null && fam.stopMinutes.length === middle.length;
   if (windowed) {
     workStop.food = true;
+  } else if (famFits) {
+    // ROVER: the engine already placed the food run and the throw inside the charges.
+    if (fam.foodIndex != null) middle[fam.foodIndex].food = true;
+    else stops[stops.length - 1].food = true;
+    if (fam.fieldIndex === "depart") stops[0].field = true;
+    else if (fam.fieldIndex != null) middle[fam.fieldIndex].field = true;
+    // Each shift only adds time that runs past this stop's charge, so the order doesn't matter.
+    middle.forEach((stop, i) => {
+      if (fam.extraAt[i] > 0) shift(stop, fam.extraAt[i]);
+    });
+    if (fam.departExtra > 0) shift(stops[0], fam.departExtra);
+    if (fam.arriveExtra > 0) {
+      const last = stops[stops.length - 1];
+      last.arriveAbs += fam.arriveExtra;
+      last.departAbs += fam.arriveExtra;
+    }
   } else if (foodStop) {
     foodStop.food = true;
     shift(foodStop, TAKEOUT_MIN);
   } else {
     stops[stops.length - 1].food = true;
   }
-  if (!windowed && fieldStop) {
+  if (!windowed && !famFits && fieldStop) {
     fieldStop.field = true;
     shift(fieldStop, FIELD_MIN);
   }
   // Without a middle stop the engine's food and field minutes still count; park them at the end.
-  if (!windowed && (!foodStop || !fieldStop)) {
+  if (!windowed && !famFits && (!foodStop || !fieldStop)) {
     const last = stops[stops.length - 1];
     const extra = (foodStop ? 0 : TAKEOUT_MIN) + (fieldStop ? 0 : FIELD_MIN);
     last.arriveAbs += extra;
@@ -509,10 +540,11 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         tasks.push({ who: "Nash", text: dark ? "Leashed walk in a lit area." : "Sniff walk on the leash." });
       }
       tasks.push({ who: "Minnie", text: stop.minutes >= 20 ? "Water, and offer the litter pan in the carrier." : "Offer water." });
+      if (day.family && stop.kind === "charge") tasks.splice(tasks[0]?.stretch ? 1 : 0, 0, { who: "Everyone", text: chargeWindowPlan(stop) });
       if (stop.food && !(stop.kind === "work" && day.workArrive?.windowEnd != null)) {
         tasks.push({
           who: "Everyone",
-          text: "Food run: one adult goes in. Pet Mode holds the cabin for Nash and Minnie. It warns below 20% battery and needs cell signal on both the truck and the phone.",
+          text: `Food run: one adult goes in. Pet Mode holds the cabin for ${stop.field ? "Minnie while Nash is out with the other adult" : "Nash and Minnie"}. It warns below 20% battery and needs cell signal on both the truck and the phone.`,
         });
       }
     }
@@ -533,6 +565,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
           text:
             `Charge tonight: once everyone's checked in, one adult takes the truck to ${night.name}, ${night.miles} mi away, ` +
             `${Math.round(night.fromSoc * 100)}% to ${Math.round(night.toSoc * 100)}%. About ${Math.round(night.totalMin)} min round trip, back about ${formatClock(night.doneAbs)}.` +
+            dinnerDuringCharge(night.doneAbs - night.totalMin) +
             (night.hotelEv ? " Or plug in at the hotel's own EV charger overnight." : ""),
         });
       }
@@ -622,6 +655,34 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
 }
 
 /** Badges for the stop card: one word each for Brody, Nash and Minnie, read from the same rules as the task list. */
+/** One line on what fills this charge: who does what while the truck is plugged in. */
+export function chargeWindowPlan(stop: ScheduleStop): string {
+  const charge = Math.round(stop.chargeMin);
+  const extra = Math.round(stop.minutes - stop.chargeMin);
+  const wait = extra >= 2 ? ` The truck's done first, so plan on about ${extra} more min for the food.` : "";
+  if (stop.food && stop.field) {
+    return `${charge} min on the charger. One of you does the food run (about ${TAKEOUT_MIN} min) while the other takes Nash for his throw with Brody along (about ${FIELD_MIN} min).${wait}`;
+  }
+  if (stop.food) {
+    return `${charge} min on the charger. One of you does the food run (about ${TAKEOUT_MIN} min) while the other walks Nash and changes Brody.${wait}`;
+  }
+  if (stop.field) {
+    return `${charge} min on the charger: Nash's throw (about ${FIELD_MIN} min) while the other changes Brody.${wait}`;
+  }
+  if (charge >= 25) {
+    return `${charge} min on the charger: room for a real walk with Nash, a bathroom run and a snack or coffee.`;
+  }
+  return `${charge} min on the charger: a quick potty walk for Nash, a diaper check for Brody and a bathroom run.`;
+}
+
+/** At an early evening hotel charge, dinner pickup fits inside the wait. */
+function dinnerDuringCharge(startAbs: number): string {
+  const clock = clockOf(startAbs);
+  if (clock >= 16 * 60 + 30 && clock <= 20 * 60 + 30) return " Pick up dinner near the charger while it charges.";
+  if (clock < 16 * 60 + 30) return " It's early, so you could wait and pair it with a dinner run after 5.";
+  return "";
+}
+
 function careFor(stop: ScheduleStop, stretch: number, tasks: FamilyTask[], day: DayPlan, windowed: boolean): CareBadge[] {
   if (stop.kind === "depart") return [];
   const dark = clockOf(stop.arriveAbs) > day.sunset || clockOf(stop.arriveAbs) < day.sunrise;

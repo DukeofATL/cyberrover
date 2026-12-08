@@ -38,7 +38,7 @@ function arriveOf(s: DaySchedule): number {
 }
 
 function chargeMinutes(s: DaySchedule): number {
-  return s.stops.filter((stop) => stop.kind === "charge" || stop.kind === "work").reduce((sum, stop) => sum + stop.minutes, 0);
+  return s.stops.filter((stop) => stop.kind === "charge" || stop.kind === "work").reduce((sum, stop) => sum + stop.chargeMin, 0);
 }
 
 function clockOf(abs: number): number {

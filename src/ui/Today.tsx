@@ -243,7 +243,7 @@ export function Today(props: {
     : null;
 
   const chargeStops = schedule.stops.filter((s) => s.kind === "charge" || s.kind === "work");
-  const chargeMinutes = chargeStops.reduce((sum, s) => sum + s.minutes, 0);
+  const chargeMinutes = chargeStops.reduce((sum, s) => sum + s.chargeMin, 0);
   const hoursTone: Tone = day.driveHours.likely > LIMIT_HOURS ? "fail" : day.driveHours.likely >= 8 ? "warn" : "ok";
   const oddsPct = Math.round(dayOdds.underLimit * 100);
   const oddsTone: Tone = oddsPct >= 70 ? "ok" : oddsPct >= 40 ? "warn" : "fail";
@@ -722,8 +722,10 @@ function closesWords(state: OpenState): string | null {
 function placeSub(place: Place): string | null {
   const bits: string[] = [];
   if (place.minutes) bits.push(`${place.minutes} min away`);
-  if (place.dish) bits.push(place.dish);
+  // A real order wins the line; until there is one, the hours matter more.
+  if (place.dish && place.dish !== "Order to come") bits.push(place.dish);
   else if (place.hours) bits.push(place.hours);
+  if (place.dish === "Order to come") bits.push("order to come");
   if (place.verified === false) bits.push("unverified");
   return bits.length > 0 ? bits.join(" · ") : null;
 }
@@ -784,7 +786,7 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
       iconClass: "charge-text",
       value: charged ? `${socPct(stop.arriveSoc, socLines)} → ${socPct(stop.departSoc)}` : `${socPct(stop.arriveSoc, socLines)}, no charge`,
       valueClass: "charge-text",
-      lines: [stop.kind === "work" && liveWindow ? `LIVE ${liveWindow}` : null, kw ?? `${Math.round(stop.minutes)} min plugged in`].filter(Boolean),
+      lines: [stop.kind === "work" && liveWindow ? `LIVE ${liveWindow}` : null, kw ?? `${Math.round(stop.chargeMin)} min plugged in`].filter(Boolean),
       bar: { from: stop.arriveSoc, to: stop.departSoc, buffer: socLines[0] },
       spot: stop.point ? { name: `Tesla Supercharger ${cleanName(stop.name)}`, lat: stop.point.lat, lon: stop.point.lon, address: node?.address } : undefined,
     });

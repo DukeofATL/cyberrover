@@ -15,7 +15,7 @@ import {
   type TripPlan,
 } from "../engine";
 import type { DaySchedule } from "../rover/schedule";
-import { Glyph, Icon, SOL, type Tone } from "./parts";
+import { Glyph, Icon, RoverRing, SOL, type Tone } from "./parts";
 import { shortStop } from "./BatteryRoute";
 
 const DAYS: { id: ChoiceDayId; weekday: string; scored: DayId[] }[] = [
@@ -173,6 +173,7 @@ export function Options(props: {
           </section>
         );
       })}
+      <RoverRing />
     </div>
   );
 }

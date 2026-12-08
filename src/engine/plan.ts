@@ -1,3 +1,4 @@
+import placesJson from "../data/places.json";
 import { addRanges, legRange } from "./ranges";
 import { chargeMinutes, fillStopMiles, traceSoc } from "./soc";
 import { formatClock, formatHours, formatPercent, formatSignedMiles, formatSignedMinutes, weekdayName } from "./format";
@@ -25,6 +26,7 @@ import {
   V2_PEAK_KW,
   choiceNode,
   stopPeakKw,
+  stopNodeId,
   isPlaceholder,
   legBetween,
   nodeName,
@@ -76,6 +78,7 @@ interface DayMath {
   stops: ChargeStop[];
   topUpMin: number;
   workArrive: DayPlan["workArrive"];
+  family: DayPlan["family"];
 }
 
 function excelRoundUp(n: number): number {
@@ -144,6 +147,88 @@ function rangeFor(leg: GraphLeg, minutes: number | undefined): TimeRange {
   return { best: base.best * scale, likely: override, worst: base.worst * scale };
 }
 
+const MEAL_CLOCKS = [7 * 60 + 30, 12 * 60 + 30, 18 * 60];
+const placeAnchors = (placesJson as { anchors: Record<string, { field?: unknown[]; sameAs?: string }> }).anchors;
+/** A checked dog field at a node (hotel, home, Florence or a Supercharger). */
+function fieldAt(nodeId: string | null): boolean {
+  if (!nodeId) return false;
+  let anchor = placeAnchors[nodeId];
+  if (anchor?.sameAs) anchor = placeAnchors[anchor.sameAs];
+  return (anchor?.field?.length ?? 0) > 0;
+}
+
+/**
+ * ROVER: the food run and Nash's throw happen while the truck charges, so a stop only runs long when
+ * they take longer than the charge. One adult does the food run while the other takes Nash to the field.
+ */
+function planFamily(args: {
+  departAbs: number;
+  driveMinutes: number;
+  totalMiles: number;
+  originId: string | null;
+  sunrise: number;
+  sunset: number;
+  stops: { mile: number; minutes: number; nodeId: string | null }[];
+}): NonNullable<DayPlan["family"]> & { fieldAbs: number; dark: boolean } {
+  const { departAbs, stops } = args;
+  const arrive: number[] = [];
+  let parked = 0;
+  for (const stop of stops) {
+    arrive.push(departAbs + (args.totalMiles > 0 ? (args.driveMinutes * stop.mile) / args.totalMiles : 0) + parked);
+    parked += stop.minutes;
+  }
+  const end = departAbs + args.driveMinutes + parked;
+  const light = (abs: number) => clockOf(abs) >= args.sunrise && clockOf(abs) + FIELD_MIN <= args.sunset;
+  // Food: the stop nearest the day's first mealtime.
+  const dayStart = departAbs - clockOf(departAbs);
+  const meal = MEAL_CLOCKS.flatMap((clock) => [dayStart + clock, dayStart + 1440 + clock])
+    .filter((abs) => abs >= departAbs && abs <= end)
+    .sort((a, b) => a - b)[0];
+  let foodIndex: number | null = null;
+  if (meal != null && stops.length > 0) {
+    foodIndex = 0;
+    stops.forEach((_, i) => {
+      if (Math.abs(arrive[i] - meal) < Math.abs(arrive[foodIndex!] - meal)) foodIndex = i;
+    });
+  }
+  // Field: a daylight stop with a checked field wins, sharing the food stop's charge is next best, then
+  // the throw before leaving, then any daylight stop near midday.
+  const middayAbs = departAbs + (end - departAbs) / 2;
+  const options: { index: number | "depart"; abs: number; score: number }[] = [];
+  if (light(departAbs - FIELD_MIN)) {
+    options.push({ index: "depart", abs: departAbs - FIELD_MIN, score: (fieldAt(args.originId) ? 0 : 1000) + 200 + Math.abs(departAbs - middayAbs) / 60 });
+  }
+  stops.forEach((stop, i) => {
+    if (!light(arrive[i])) return;
+    const shared = i === foodIndex ? -500 : 0;
+    options.push({ index: i, abs: arrive[i], score: (fieldAt(stop.nodeId) ? 0 : 1000) + shared + Math.abs(arrive[i] - middayAbs) / 60 });
+  });
+  options.sort((a, b) => a.score - b.score);
+  const pick = options[0];
+  let fieldIndex: number | "depart" | null = pick ? pick.index : foodIndex;
+  if (fieldIndex == null && stops.length > 0) fieldIndex = 0;
+  const fieldAbs = pick ? pick.abs : typeof fieldIndex === "number" ? arrive[fieldIndex] : middayAbs;
+  // Minutes each stop runs past its charge.
+  const extraAt = stops.map((stop, i) => {
+    const activity = Math.max(i === foodIndex ? TAKEOUT_MIN : 0, i === fieldIndex ? FIELD_MIN : 0);
+    return Math.max(0, activity - stop.minutes);
+  });
+  const departExtra = fieldIndex === "depart" ? FIELD_MIN : 0;
+  const arriveExtra = foodIndex == null ? TAKEOUT_MIN : 0;
+  const extraMinutes = extraAt.reduce((a, b) => a + b, 0) + departExtra + arriveExtra;
+  return {
+    foodIndex,
+    fieldIndex,
+    stopMinutes: stops.map((stop) => stop.minutes),
+    extraAt,
+    departExtra,
+    arriveExtra,
+    extraMinutes,
+    fieldAbs,
+    dark: !pick,
+  };
+}
+
 function runDay(args: {
   id: DayId;
   leg1: GraphLeg;
@@ -189,6 +274,7 @@ function runDay(args: {
   // and charging above 80% pays its taper.
   let roverLowest: number | null = null;
   let roverLowAt: string | null = null;
+  let roverStops: { mile: number; minutes: number; nodeId: string | null; work: boolean }[] = [];
   if (rover) {
     const eff1 = usable(args.eff1) ?? scenario.eff;
     const eff2 = usable(args.eff2) ?? scenario.eff;
@@ -201,13 +287,16 @@ function runDay(args: {
       ...(args.leg2 ? sketchMiles(args.leg2, args.scenario).map((m) => leg1Miles + m) : []),
     ];
     const sketchNames = [...sketchStops(args.leg1, args.scenario), ...(args.leg2 ? sketchStops(args.leg2, args.scenario) : [])].map((stop) => stop.name);
+    const detailOf = (leg: GraphLeg) => (args.scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base) ?? [];
+    const sketchIds = [...detailOf(args.leg1), ...(args.leg2 ? detailOf(args.leg2) : [])].map((stop) => stopNodeId(stop));
     const charge = fillStopMiles(sketch, total, first.stops + second.stops).map((mile, i) => ({
       mile,
       kind: "charge" as const,
       minutes: 1,
       name: sketchNames[i] ?? "a charge stop Tesla picks",
+      nodeId: sketchIds[i] ?? null,
     }));
-    const all = [...charge, ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const, minutes: 0, name: args.viaName ?? "the work stop" }] : [])].sort(
+    const all = [...charge, ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const, minutes: 0, name: args.viaName ?? "the work stop", nodeId: args.leg1.to }] : [])].sort(
       (a, b) => a.mile - b.mile,
     );
     const legs = [{ endMile: leg1Miles, eff: eff1 }, ...(args.leg2 ? [{ endMile: total, eff: eff2 }] : [])];
@@ -224,6 +313,7 @@ function runDay(args: {
       const minutes = chargeMinutes(arrive, depart, onFirst ? kw1 : kw2);
       if (onFirst) before += minutes;
       else after += minutes;
+      roverStops.push({ mile: stop.mile, minutes, nodeId: stop.nodeId, work: false });
     });
     first = { ...first, chargeMin: before, arriveSoc: args.leg2 ? trace.stops[all.findIndex((s) => s.kind === "work")].arrive : trace.end };
     second = { ...second, chargeMin: after, arriveSoc: trace.end };
@@ -236,6 +326,12 @@ function runDay(args: {
       } else {
         florenceBlock = Math.max(args.workMinutes, florenceCharge);
       }
+      const workAt = all.findIndex((stop) => stop.kind === "work");
+      roverStops.splice(
+        all.slice(0, workAt).filter((stop) => stop.kind !== "work").length,
+        0,
+        { mile: leg1Miles, minutes: florenceBlock, nodeId: args.leg1.to, work: true },
+      );
     }
   }
   const driveMinutes = args.leg2
@@ -245,14 +341,27 @@ function runDay(args: {
   const enrouteChargeMinutes = first.chargeMin + second.chargeMin;
   const chargeStopCount = first.stops + second.stops + (args.leg2 ? 1 : 0);
   // With a fixed work window, the food run and the throw happen while the truck sits through it.
-  const familyMinutes = args.workWindow ? 0 : TAKEOUT_MIN + FIELD_MIN;
+  // ROVER: they ride along with the charge, so only the minutes past the charge count.
+  const family =
+    rover && !args.workWindow
+      ? planFamily({
+          departAbs: args.departAbs,
+          driveMinutes: driveMinutes.likely,
+          totalMiles: args.leg1.miles + (args.leg2?.miles ?? 0),
+          originId: args.leg1.from,
+          sunrise: args.sunrise,
+          sunset: args.sunset,
+          stops: roverStops,
+        })
+      : null;
+  const familyMinutes = args.workWindow ? 0 : family ? family.extraMinutes : TAKEOUT_MIN + FIELD_MIN;
   const elapsedMinutes = driveMinutes.likely + enrouteChargeMinutes + florenceBlock + familyMinutes;
   const arriveAbs = args.departAbs + elapsedMinutes;
   const arrivalSoc = args.leg2 ? second.arriveSoc : first.arriveSoc;
   const minSoc = roverLowest ?? (args.leg2 ? Math.min(first.arriveSoc, second.arriveSoc) : first.arriveSoc);
-  const fieldAbs = args.departAbs + (elapsedMinutes - FIELD_MIN) / 2;
+  const fieldAbs = family ? family.fieldAbs : args.departAbs + (elapsedMinutes - FIELD_MIN) / 2;
   const fieldClock = clockOf(fieldAbs);
-  const dark = fieldClock + FIELD_MIN > args.sunset || fieldClock < args.sunrise;
+  const dark = family ? family.dark : fieldClock + FIELD_MIN > args.sunset || fieldClock < args.sunrise;
   const lowSoc = minSoc < SOC_FLAG - 0.0001;
   const overLimit = driveMinutes.likely / 60 > LIMIT_HOURS;
   const topUpMin = lowSoc ? ((SOC_TARGET - minSoc) * PACK_KWH) / scenario.chargeKw * 60 + OVERHEAD_MIN : 0;
@@ -279,6 +388,17 @@ function runDay(args: {
     overLimit,
     stops,
     topUpMin,
+    family: family
+      ? {
+          foodIndex: family.foodIndex,
+          fieldIndex: family.fieldIndex,
+          stopMinutes: family.stopMinutes,
+          extraAt: family.extraAt,
+          departExtra: family.departExtra,
+          arriveExtra: family.arriveExtra,
+          extraMinutes: family.extraMinutes,
+        }
+      : null,
     workArrive:
       workArrive == null
         ? null
@@ -741,6 +861,7 @@ function toPlan(input: PlanInput, built: BuiltDays, flags: DayFlag[]): TripPlan 
       sunset: math.sunset,
       restHoursBefore: id === "FRI" ? built.restHours : null,
       workArrive: math.workArrive,
+      family: math.family,
       stops: math.stops,
       flags: byDay.get(id) ?? [],
       note,
