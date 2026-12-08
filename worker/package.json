@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Rover's backend: live Cybertruck charge and location, sending stops to the truck, and the family ETA page.",
   "scripts": {
+    "build": "echo \"No build step: wrangler bundles src/index.ts when it deploys.\"",
     "deploy": "wrangler deploy",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
@@ -33,5 +34,6 @@
       "esbuild",
       "workerd"
     ]
-  }
+  },
+  "packageManager": "pnpm@10.28.0"
 }
