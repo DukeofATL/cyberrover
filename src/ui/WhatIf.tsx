@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { WEATHER_WORDS, weatherCase, weatherPatch } from "./weather";
 import {
   DAY_ORDER,
   FRI_HARD_MIN,
@@ -257,7 +258,7 @@ export function WhatIfPanel(props: {
         <Group
           icon="bolt"
           title="Charge, route and weather"
-          summary={`Hotels ${Math.round(sandbox.morningSoc * 100)}% · ${sandbox.route === "I95" ? "I-95 Bronx" : "Tappan Zee"} · ${sandbox.scenario === "COLD" ? "cold" : "normal"}`}
+          summary={`Hotels ${Math.round(sandbox.morningSoc * 100)}% · ${sandbox.route === "I95" ? "I-95 Bronx" : "Tappan Zee"} · ${WEATHER_WORDS[weatherCase(sandbox)]}`}
         >
           {!props.driven.has("WED") && (
             <Slider id="wi-soc-home" label="Charge leaving home" value={Math.round(sandbox.startSocWednesday * 100)} onChange={(pct) => set({ startSocWednesday: pct / 100 })} />
@@ -277,12 +278,11 @@ export function WhatIfPanel(props: {
           <div className="field">
             <span className="label">Weather</span>
             <div className="seg">
-              <button className={sandbox.scenario !== "COLD" ? "on" : ""} onClick={() => set({ scenario: "BASE" })}>
-                Normal
-              </button>
-              <button className={sandbox.scenario === "COLD" ? "on" : ""} onClick={() => set({ scenario: "COLD" })}>
-                Cold
-              </button>
+              {(["NORMAL", "NORTH", "COLD"] as const).map((which) => (
+                <button key={which} className={weatherCase(sandbox) === which ? "on" : ""} onClick={() => set(weatherPatch(which))}>
+                  {which === "NORMAL" ? "Normal" : which === "NORTH" ? "Cold Fri, Mon" : "Cold all trip"}
+                </button>
+              ))}
             </div>
           </div>
         </Group>

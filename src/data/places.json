@@ -1,5 +1,5 @@
 {
-  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come. Jersey Mike's, Panda Express, Bojangles and First Watch added from Google Places Dec 8 2026; all are closed Dec 25 and close early Dec 24 and 31. Dec 8 late: a wider survey added lunch and dinner spots at every food stop and hotel; their distances are straight-line plus 20%, and 'known' is what each place is known for, not your order.",
+  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come. Jersey Mike's, Panda Express, Bojangles and First Watch added from Google Places Dec 8 2026; all are closed Dec 25 and close early Dec 24 and 31. Dec 8 late: a wider survey added lunch and dinner spots at every food stop and hotel; their distances are straight-line plus 20%, and 'known' is what each place is known for, not your order. Dec 8 afternoon: Greenbelt, Woolwich Township and Fredericksburg added from Google Places for the cold-weather Friday and Monday stops.",
   "orders": {
     "Chick-fil-A": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce",
     "Waffle House": "For both of you: All-Star Special with a waffle, hashbrowns covered, eggs scrambled, bacon, and a Coke Zero",
@@ -1458,6 +1458,251 @@
           "minutes": 0,
           "hours": "8 AM to 8 PM",
           "verified": true
+        }
+      ]
+    },
+    "SC_9401": {
+      "food": [
+        {
+          "name": "Silver Diner",
+          "address": "6040 Greenbelt Rd, Greenbelt, MD",
+          "lat": 38.9981162,
+          "lon": -76.9100275,
+          "miles": 1.2,
+          "hours": "Fri 7 AM to 12 AM",
+          "known": "Breakfast all day, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "IHOP",
+          "address": "7405 Greenbelt Rd, Greenbelt, MD",
+          "lat": 38.9937587,
+          "lon": -76.8798192,
+          "miles": 0.8,
+          "hours": "6 AM to 10 PM",
+          "known": "Pancakes and breakfast plates",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Greenbelt Deli",
+          "address": "6000 Greenbelt Rd #1112, Greenbelt, MD",
+          "lat": 38.9995236,
+          "lon": -76.9099301,
+          "miles": 1.2,
+          "hours": "Fri 7 AM to 7 PM",
+          "known": "Breakfast sandwiches and scrapple",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Colette's Cafe",
+          "address": "6411 Ivy Ln Ste 114, Greenbelt, MD",
+          "lat": 39.0080555,
+          "lon": -76.8941603,
+          "miles": 0.9,
+          "hours": "Fri 7:30 AM to 3 PM",
+          "known": "Breakfast burritos and coffee",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Chipotle",
+          "address": "5506 Cherrywood Ln, Greenbelt, MD",
+          "lat": 38.9986163,
+          "lon": -76.9121508,
+          "miles": 1.3,
+          "hours": "10 AM to 11 PM",
+          "known": "Build-your-own bowls and burritos",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Bubbakoo's Burritos",
+          "address": "6098 Greenbelt Rd, Greenbelt, MD",
+          "lat": 38.9992296,
+          "lon": -76.9082464,
+          "miles": 1.0,
+          "hours": "Fri 10 AM to 10 PM",
+          "known": "Burritos and taco salads",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "CAVA",
+          "address": "7350 Baltimore Ave, College Park, MD",
+          "lat": 38.980751,
+          "lon": -76.9390756,
+          "miles": 3.3,
+          "hours": "10:30 AM to 10 PM",
+          "known": "Mediterranean bowls and pitas",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Starbucks",
+          "address": "7541 Greenbelt Rd Space 16, Greenbelt, MD",
+          "lat": 38.9921839,
+          "lon": -76.8782402,
+          "miles": 1.0,
+          "hours": "5 AM to 8 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "field": [
+        {
+          "name": "Buddy Attick Lake Park",
+          "address": "555 Crescent Rd, Greenbelt, MD",
+          "lat": 39.0045746,
+          "lon": -76.8879845,
+          "miles": 0.7,
+          "hours": "5 AM to 11 PM",
+          "known": "Wide open grass around the lake; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Greenbelt Park",
+          "address": "6565 Greenbelt Rd, Greenbelt, MD",
+          "lat": 38.982649,
+          "lon": -76.8975474,
+          "miles": 1.2,
+          "hours": "8 AM to 4 PM",
+          "known": "National park with an open grassy area; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ]
+    },
+    "SC_7168": {
+      "food": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "123 Paulsboro Rd, Woolwich Township, NJ",
+          "lat": 39.7605985,
+          "lon": -75.3042043,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "The Juice Pod",
+          "address": "10 Village Center Dr, Swedesboro, NJ",
+          "lat": 39.7568866,
+          "lon": -75.3535284,
+          "miles": 3.2,
+          "hours": "Mon 9 AM to 7 PM",
+          "known": "Acai bowls, wraps and paninis",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "The Village Pub",
+          "address": "5 Village Center Dr, Swedesboro, NJ",
+          "lat": 39.7572663,
+          "lon": -75.3538252,
+          "miles": 3.2,
+          "hours": "Mon 11 AM to 11 PM",
+          "known": "Gastropub, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "123 Paulsboro Rd, Woolwich Township, NJ",
+          "lat": 39.7605985,
+          "lon": -75.3042043,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Starbucks",
+          "address": "1619 Center Square Rd, Logan Township, NJ",
+          "lat": 39.75578,
+          "lon": -75.35405,
+          "miles": 3.3,
+          "hours": "6 AM to 8 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "field": [
+        {
+          "name": "Swedesboro Auction Park",
+          "address": "Locke Ave and Fow Ave, Swedesboro, NJ",
+          "lat": 39.7534544,
+          "lon": -75.316402,
+          "miles": 1.0,
+          "hours": "6 AM to 10 PM",
+          "known": "Open grass field; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "High Hill Park",
+          "address": "162 County Rd 662, Woolwich Township, NJ",
+          "lat": 39.7463566,
+          "lon": -75.3247738,
+          "miles": 1.8,
+          "hours": "6 AM to 8 PM",
+          "known": "Ball field and picnic area; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ]
+    },
+    "SC_9549": {
+      "food": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "830 Warrenton Rd, Fredericksburg, VA",
+          "lat": 38.355531,
+          "lon": -77.510314,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Chick-fil-A",
+          "address": "1094 International Pkwy, Fredericksburg, VA",
+          "lat": 38.3595085,
+          "lon": -77.5176846,
+          "miles": 0.6,
+          "hours": "Mon 6 AM to 10 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "830 Warrenton Rd, Fredericksburg, VA",
+          "lat": 38.355531,
+          "lon": -77.510314,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Starbucks",
+          "address": "821 Warrenton Rd, Fredericksburg, VA",
+          "lat": 38.3544585,
+          "lon": -77.5111167,
+          "miles": 0.1,
+          "hours": "5 AM to 9 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ]
     }

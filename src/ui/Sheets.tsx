@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { WEATHER_WORDS, weatherCase, weatherPatch } from "./weather";
 import { APP_DEFAULTS, DAY_ORDER, formatClock, type DayId, type PlanInput } from "../engine";
 import { parseClock } from "../engine/model";
 import { scheduleTone, type ChecklistItem, type DaySchedule } from "../rover/schedule";
@@ -273,7 +274,7 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
     set({ workWindow: { start, end } });
   };
   const routeWords = input.route === "I95" ? "I-95 Bronx" : "Tappan Zee (I-287)";
-  const caseWords = input.scenario === "COLD" ? "cold weather" : "normal weather";
+  const caseWords = WEATHER_WORDS[weatherCase(input)];
   return (
     <Sheet title="Settings" onClose={props.onClose}>
       <Group icon="truck" title="Truck" summary={truckSummary(truck)} open>
@@ -303,12 +304,11 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
         <div className="field">
           <span className="label">Weather case</span>
           <div className="seg">
-            <button className={input.scenario === "BASE" ? "on" : ""} onClick={() => set({ scenario: "BASE" })}>
-              Normal · 2.3 mi/kWh
-            </button>
-            <button className={input.scenario === "COLD" ? "on" : ""} onClick={() => set({ scenario: "COLD" })}>
-              Cold · 2.0 mi/kWh
-            </button>
+            {(["NORMAL", "NORTH", "COLD"] as const).map((which) => (
+              <button key={which} className={weatherCase(input) === which ? "on" : ""} onClick={() => set(weatherPatch(which))}>
+                {which === "NORMAL" ? "Normal" : which === "NORTH" ? "Cold Fri, Mon" : "Cold all trip"}
+              </button>
+            ))}
           </div>
         </div>
         <div className="field">

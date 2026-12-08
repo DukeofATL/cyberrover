@@ -13,6 +13,8 @@ export {
   SHORT_PLACE,
   TUESDAY_NOTE,
   choiceNode,
+  COLD_DAYS_DEFAULT,
+  dayScenario,
 } from "./model";
 export type {
   ChoiceDayId,

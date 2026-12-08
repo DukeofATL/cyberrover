@@ -27,6 +27,11 @@ export interface PlanInput {
   /** State of charge leaving a hotel on later mornings, 0–1. */
   morningSoc: number;
   scenario: ScenarioId;
+  /**
+   * Days planned with the cold-weather numbers when the scenario is BASE. Omitted means
+   * COLD_DAYS_DEFAULT: Friday and Monday, the two days that run north of Virginia in late December.
+   */
+  coldDays?: DayId[];
   /** Thursday live work block at Florence, minutes. */
   florenceMinutes: number;
   /**
@@ -283,8 +288,23 @@ export function sunFor(from: string, to: string, via?: string): { sunrise: numbe
   return sun;
 }
 
+/** Friday and Monday run north of Virginia in late December, so they plan cold unless told otherwise. */
+export const COLD_DAYS_DEFAULT: DayId[] = ["FRI", "MON"];
+
+/** The weather numbers one day plans with: cold all trip, or cold on the cold days only. */
+export function dayScenario(input: Pick<PlanInput, "scenario" | "coldDays">, day: DayId): ScenarioId {
+  // Only the normal case takes per-day cold; the cold and delay cases apply to every day.
+  if (input.scenario !== "BASE") return input.scenario;
+  return (input.coldDays ?? COLD_DAYS_DEFAULT).includes(day) ? "COLD" : "BASE";
+}
+
 export function allLegs(): GraphLeg[] {
   return graph.legs;
+}
+
+/** The Tappan Zee bypass versions of the legs that have one. */
+export function allBypassLegs(): GraphLeg[] {
+  return [...bypassLegs.values()];
 }
 
 /** Peak kW of a planned stop's site, when the charger list knows it. */
@@ -342,6 +362,7 @@ export const APP_DEFAULTS: PlanInput = {
   startSocWednesday: 1,
   morningSoc: 1,
   scenario: "BASE",
+  coldDays: ["FRI", "MON"],
   florenceMinutes: 90,
   route: "BYPASS",
   model: "ROVER",

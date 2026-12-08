@@ -1,4 +1,4 @@
-import type { RouteId, ScenarioId, TripPlan } from "../engine";
+import { dayScenario, type RouteId, type ScenarioId, type TripPlan } from "../engine";
 import { chargerNodes, legRecord, type GraphNode, type StopDetail } from "./graph";
 import { haversine } from "./geo";
 
@@ -69,7 +69,6 @@ export function nearestBackup(node: GraphNode | undefined, fallbackName: string)
  * when arrival state of charge is under 15%.
  */
 export function chargerConfidence(plan: TripPlan): ChargerReport {
-  const scenario: ScenarioId = plan.input.scenario;
   const stops: ChargeConfidence[] = [];
   const seen = new Set<string>();
   for (const day of plan.days) {
@@ -78,6 +77,7 @@ export function chargerConfidence(plan: TripPlan): ChargerReport {
       const key = `${stop.legId}|${stop.name}`;
       if (seen.has(key)) continue;
       seen.add(key);
+      const scenario: ScenarioId = dayScenario(plan.input, day.id);
       const detail = detailRows(stop.legId, scenario, plan.input.route, plan.input.model === "ROVER").find((row) => row.name === stop.name);
       const node = detail ? matchNode(detail) : undefined;
       const named = node ?? chargerNodes().find((item) => norm(item.name).includes(norm(stop.name)));

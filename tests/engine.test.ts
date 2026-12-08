@@ -45,6 +45,8 @@ function sheetInput(scenario: ScenarioId, wed: Letter, thu: Letter, mon: Letter 
     startSocWednesday: 1,
     morningSoc: 0.9,
     scenario,
+    // The workbook cases apply one weather case to every day.
+    coldDays: [],
     florenceMinutes: 90,
   };
 }

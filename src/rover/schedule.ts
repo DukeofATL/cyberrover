@@ -1,4 +1,4 @@
-import { BYPASS_VIA, SCENARIOS, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
+import { BYPASS_VIA, SCENARIOS, allBypassLegs, allLegs, dayScenario, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
 import { chargeMinutes, traceSoc } from "../engine/soc";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
@@ -144,8 +144,8 @@ function legMinutes(leg: GraphLeg, input: PlanInput): number {
   return live != null && live > 0 ? live : leg.base_minutes * SPEED_FACTOR;
 }
 
-function stopDetail(leg: GraphLeg, input: PlanInput) {
-  return (input.scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base) ?? [];
+function stopDetail(leg: GraphLeg, input: PlanInput, dayId: DayId) {
+  return (dayScenario(input, dayId) === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base) ?? [];
 }
 
 function nameOnly(name: string): string {
@@ -163,7 +163,13 @@ function milesBetween(a: LatLon, b: LatLon): number {
 }
 
 /** The Supercharger trip after a hotel arrival that brings the truck back up for the next morning. */
-export function overnightCharge(hotelId: string | null, arriveAbs: number, fromSoc: number, input: PlanInput): OvernightCharge | undefined {
+export function overnightCharge(
+  hotelId: string | null,
+  arriveAbs: number,
+  fromSoc: number,
+  input: PlanInput,
+  dayId?: DayId,
+): OvernightCharge | undefined {
   if (!hotelId) return undefined;
   const hotel = maybeNode(hotelId);
   if (!hotel || hotel.type !== "hotel") return undefined;
@@ -176,7 +182,7 @@ export function overnightCharge(hotelId: string | null, arriveAbs: number, fromS
     if (!best || miles < best.miles) best = { node, miles };
   }
   if (!best || best.miles > 5) return undefined;
-  const scenario = SCENARIOS[input.scenario];
+  const scenario = SCENARIOS[dayId ? dayScenario(input, dayId) : input.scenario];
   const kw = (best.node as { kw?: number }).kw ?? V2_PEAK_KW;
   const rate = kw <= V2_PEAK_KW ? scenario.florenceKw : scenario.chargeKw;
   const chargeMin = chargeMinutes(fromSoc, toSoc, rate);
@@ -199,6 +205,47 @@ export function overnightCharge(hotelId: string | null, arriveAbs: number, fromS
     doneAbs: startAbs + totalMin,
     hotelEv: /on-site EV/i.test((hotel as { notes?: string }).notes ?? ""),
   };
+}
+
+/**
+ * A named Supercharger for a stop the engine adds where the route sketch names none. It comes from the
+ * planned stops of the other legs that share this leg's start or end (same corridor), placed by its
+ * distance from that shared end, and must sit within 40 miles of the gap's middle. Friday from Emporia
+ * on the bypass gets Hamilton Township, NJ this way.
+ */
+function fillCharger(
+  leg: GraphLeg,
+  legIndex: number,
+  legs: GraphLeg[],
+  at: number,
+  taken: Set<string>,
+): { id: string; name: string; mile: number; point: LatLon } | null {
+  const legStart = legs.slice(0, legIndex).reduce((sum, l) => sum + l.miles, 0);
+  const siblings = (hasBypass(leg.id) ? allBypassLegs() : allLegs()).filter(
+    (other) => other.id !== leg.id && (other.to === leg.to || other.from === leg.from),
+  );
+  const nodes = chargerNodes();
+  let best: { id: string; name: string; mile: number; point: LatLon; off: number; kw: number } | null = null;
+  for (const other of siblings) {
+    const stops = [...(other.planned_stops_detail.base ?? []), ...(other.planned_stops_detail.cold ?? [])];
+    for (const stop of stops) {
+      const node = nodes.find((n) => n.id === `SC_${stop.supercharge_info_id}`);
+      if (!node || taken.has(node.id)) continue;
+      const within = other.to === leg.to ? leg.miles - (other.miles - stop.route_mile) : stop.route_mile;
+      if (within < 5 || within > leg.miles - 5) continue;
+      const mile = legStart + within;
+      const off = Math.abs(mile - at);
+      if (off > 40) continue;
+      const kw = (node as { kw?: number }).kw ?? 0;
+      // Within 15 miles of each other, the faster charger wins; otherwise the closer one does.
+      const better = !best
+        || (Math.abs(off - best.off) <= 15 ? kw > best.kw || (kw === best.kw && off < best.off) : off < best.off);
+      if (better) {
+        best = { id: node.id, name: nameOnly(node.name), mile, point: { lat: node.lat, lon: node.lon }, off, kw };
+      }
+    }
+  }
+  return best && { id: best.id, name: best.name, mile: best.mile, point: best.point };
 }
 
 interface Raw {
@@ -239,7 +286,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   const enroute: Raw[] = [];
   let legStart = 0;
   legs.forEach((leg, i) => {
-    const details = stopDetail(leg, input);
+    const details = stopDetail(leg, input, dayId);
     for (const stop of details) {
       const node = chargerNodes().find(
         (n) => n.id === `SC_${stop.supercharge_info_id}` || nameOnly(n.name) === nameOnly(stop.name),
@@ -289,7 +336,13 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         break;
       }
     }
-    enroute.push({ legIndex, nodeId: null, kind: "charge", name: `Supercharger${corridor}, picked by the truck`, mile: at, minutes: 0, point: null });
+    const taken = new Set(enroute.map((stop) => stop.nodeId).filter(Boolean) as string[]);
+    const named = fillCharger(legs[legIndex], legIndex, legs, at, taken);
+    enroute.push(
+      named
+        ? { legIndex, nodeId: named.id, kind: "charge", name: named.name, mile: named.mile, minutes: 0, point: named.point }
+        : { legIndex, nodeId: null, kind: "charge", name: `Supercharger${corridor}, picked by the truck`, mile: at, minutes: 0, point: null },
+    );
   }
   // Charge minutes follow the engine's totals (before and after the work stop on Thursday), split stop by
   // stop by what each stop has to add so the stretch after it arrives at 20% or better.
@@ -300,7 +353,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     for (const leg of legs) {
       end0 += leg.miles;
       const live = input.legEfficiency?.[leg.id];
-      socLegs0.push({ endMile: end0, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[input.scenario].eff });
+      socLegs0.push({ endMile: end0, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff });
     }
     const work = raws.find((raw) => raw.kind === "work");
     const ordered = [...enroute, ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
@@ -312,7 +365,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     });
     const weight = new Map<Raw, number>();
     ordered.forEach((stop, i) => {
-      if (stop.kind !== "work") weight.set(stop, chargeMinutes(trace0.stops[i].arrive, trace0.stops[i].depart, SCENARIOS[input.scenario].chargeKw));
+      if (stop.kind !== "work") weight.set(stop, chargeMinutes(trace0.stops[i].arrive, trace0.stops[i].depart, SCENARIOS[dayScenario(input, dayId)].chargeKw));
     });
     const share = (group: Raw[], total: number) => {
       const sum = group.reduce((acc, stop) => acc + (weight.get(stop) ?? 0), 0);
@@ -397,7 +450,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   for (const leg of legs) {
     socEnd += leg.miles;
     const live = input.legEfficiency?.[leg.id];
-    socLegs.push({ endMile: socEnd, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[input.scenario].eff });
+    socLegs.push({ endMile: socEnd, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff });
   }
   const middleStops = stops.filter((stop) => stop.kind === "charge" || stop.kind === "work");
   const trace = traceSoc({
@@ -507,7 +560,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   let lastFeed = day.departAbs;
   // The overnight charge starts from the final arrival time, so it's set after food and field time move the stops.
   const last = stops[stops.length - 1];
-  last.overnight = overnightCharge(last.nodeId, last.arriveAbs, trace.end, input);
+  last.overnight = overnightCharge(last.nodeId, last.arriveAbs, trace.end, input, dayId);
   stops.forEach((stop, i) => {
     const tasks: FamilyTask[] = [];
     if (i > 0) {

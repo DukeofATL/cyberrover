@@ -108,7 +108,7 @@ function useStamp(signature: string): { updatedAt: string | null; refresh: () =>
 
 export function useChargerConfidence(plan: TripPlan | null): ConditionsState<ChargerReport> {
   const signature = plan
-    ? `${plan.input.scenario}|${plan.days.map((day) => `${day.id}:${day.minSoc}:${day.stops.map((stop) => stop.name).join("~")}`).join(";")}`
+    ? `${plan.input.scenario}|${(plan.input.coldDays ?? []).join(",")}|${plan.days.map((day) => `${day.id}:${day.minSoc}:${day.stops.map((stop) => stop.name).join("~")}`).join(";")}`
     : "";
   const planRef = useRef(plan);
   planRef.current = plan;

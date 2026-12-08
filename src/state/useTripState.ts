@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { APP_DEFAULTS, type DayId, type Letter, type PlanInput, type ScenarioId } from "../engine";
+import { APP_DEFAULTS, COLD_DAYS_DEFAULT, DAY_ORDER, type DayId, type Letter, type PlanInput, type ScenarioId } from "../engine";
 
 const STORAGE_KEY = "cyberrover-trip-v2";
 const HOTEL_FULL_KEY = "cyberrover-hotel-full";
@@ -48,6 +48,9 @@ export function parseInput(parsed: Partial<PlanInput>): PlanInput {
     selections,
     departures,
     scenario,
+    coldDays: Array.isArray(parsed.coldDays)
+      ? (parsed.coldDays as unknown[]).filter((day): day is DayId => typeof day === "string" && (DAY_ORDER as string[]).includes(day))
+      : [...COLD_DAYS_DEFAULT],
     startSocWednesday: Number.isFinite(start) ? Math.min(1, Math.max(0.5, start)) : 1,
     morningSoc: Number.isFinite(morning) ? Math.min(1, Math.max(0.5, morning)) : 1,
     florenceMinutes: Number.isFinite(florence) ? Math.min(180, Math.max(30, florence)) : 90,

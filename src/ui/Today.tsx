@@ -13,6 +13,7 @@ import {
   type PlanInput,
   type TripOdds,
   type TripPlan,
+  dayScenario,
 } from "../engine";
 import { useStopWeather } from "../conditions/hooks";
 import type { LivePlanResult } from "../conditions/live";
@@ -187,7 +188,7 @@ export function Today(props: {
 
   const truck = useTruck();
   const truckNow = truck && freshReading(truck.reading, Date.now()) ? truck.reading : null;
-  const ahead = tracked && truckNow?.soc != null ? chargeAhead(schedule, tracked.mile, truckNow.soc, input.scenario) : null;
+  const ahead = tracked && truckNow?.soc != null ? chargeAhead(schedule, tracked.mile, truckNow.soc, dayScenario(input, dayId)) : null;
   // A parked, sleeping truck holds its charge, so its last reading still counts for the leave-by card.
   const truckForLeave =
     truck?.reading && truck.reading.soc != null && (truckNow || (truck.reading.state === "asleep" && truck.reading.at != null && Date.now() - truck.reading.at < 12 * 3600_000))

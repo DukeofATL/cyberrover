@@ -7,6 +7,7 @@ import {
   I95_NOTE,
   DAY_META,
   DAY_ORDER,
+  dayScenario,
   FIELD_MIN,
   FRI_HARD_MIN,
   FRI_SOFT_MIN,
@@ -446,14 +447,14 @@ function buildMath(input: PlanInput): BuiltDays {
         }
       : { minutes1: input.legMinutes?.[leg.id], eff1: input.legEfficiency?.[leg.id], rover };
 
-  const wedReq = scheduledAbs("WED", input.departures, input.scenario);
+  const wedReq = scheduledAbs("WED", input.departures, dayScenario(input, "WED"));
   const wedSun = sunFor("ORIGIN", wedNode);
   const wedLeg = leg("ORIGIN", wedNode);
   const wed = runDay({
     id: "WED",
     leg1: wedLeg,
     startSoc: input.startSocWednesday,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "WED"),
     workMinutes: input.florenceMinutes,
     departAbs: wedReq,
     requestedDepartAbs: wedReq,
@@ -461,7 +462,7 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(wedLeg),
   });
 
-  const thuReq = scheduledAbs("THU", input.departures, input.scenario);
+  const thuReq = scheduledAbs("THU", input.departures, dayScenario(input, "THU"));
   const thuDepart = Math.max(thuReq, wed.arriveAbs + MIN_REST_MIN);
   const thuSun = sunFor(wedNode, thuNode, "FLORENCE");
   const thuLeg1 = leg(wedNode, "FLORENCE");
@@ -472,7 +473,7 @@ function buildMath(input: PlanInput): BuiltDays {
     leg2: thuLeg2,
     viaName: nodeName("FLORENCE"),
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "THU"),
     workMinutes: input.florenceMinutes,
     departAbs: thuDepart,
     requestedDepartAbs: thuReq,
@@ -487,7 +488,7 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(thuLeg1, thuLeg2),
   });
 
-  const friReq = scheduledAbs("FRI", input.departures, input.scenario);
+  const friReq = scheduledAbs("FRI", input.departures, dayScenario(input, "FRI"));
   const friSun = sunFor(thuNode, "DEST");
   const route = input.route ?? "I95";
   const friLeg = leg(thuNode, "DEST", route);
@@ -495,7 +496,7 @@ function buildMath(input: PlanInput): BuiltDays {
     id: "FRI",
     leg1: friLeg,
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "FRI"),
     workMinutes: input.florenceMinutes,
     departAbs: friReq,
     requestedDepartAbs: friReq,
@@ -503,14 +504,14 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(friLeg),
   });
 
-  const monReq = scheduledAbs("MON", input.departures, input.scenario);
+  const monReq = scheduledAbs("MON", input.departures, dayScenario(input, "MON"));
   const monSun = sunFor("DEST", monNode);
   const monLeg = leg("DEST", monNode, route);
   const mon = runDay({
     id: "MON",
     leg1: monLeg,
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "MON"),
     workMinutes: input.florenceMinutes,
     departAbs: monReq,
     requestedDepartAbs: monReq,
@@ -518,14 +519,14 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(monLeg),
   });
 
-  const tueReq = scheduledAbs("TUE", input.departures, input.scenario);
+  const tueReq = scheduledAbs("TUE", input.departures, dayScenario(input, "TUE"));
   const tueSun = sunFor(monNode, tueNode);
   const tueLeg = leg(monNode, tueNode);
   const tue = runDay({
     id: "TUE",
     leg1: tueLeg,
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "TUE"),
     workMinutes: input.florenceMinutes,
     departAbs: tueReq,
     requestedDepartAbs: tueReq,
@@ -533,14 +534,14 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(tueLeg),
   });
 
-  const homeReq = scheduledAbs("WEDR", input.departures, input.scenario);
+  const homeReq = scheduledAbs("WEDR", input.departures, dayScenario(input, "WEDR"));
   const homeSun = sunFor(tueNode, "ORIGIN");
   const homeLeg = leg(tueNode, "ORIGIN");
   const home = runDay({
     id: "WEDR",
     leg1: homeLeg,
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "WEDR"),
     workMinutes: input.florenceMinutes,
     departAbs: homeReq,
     requestedDepartAbs: homeReq,

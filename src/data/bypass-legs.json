@@ -78,11 +78,11 @@
             "charge_to_soc": 0.8
           },
           {
-            "supercharge_info_id": 5795,
-            "name": "Cranbury, NJ - Forsgate Drive",
-            "route_mile": 359.5,
-            "arrive_soc": 0.106,
-            "charge_to_soc": 0.705
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 347.4,
+            "arrive_soc": 0.15,
+            "charge_to_soc": 0.72
           }
         ]
       }

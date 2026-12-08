@@ -95,7 +95,7 @@ describe("mission log", () => {
 });
 
 describe("stop count follows the engine", () => {
-  it("adds an unnamed stop when the bypass drops a named one", () => {
+  it("matches the engine's stop count, naming Hamilton Township on Friday", () => {
     for (const id of DAY_ORDER) {
       const day = plan.days.find((d) => d.id === id)!;
       const schedule = daySchedule(plan, APP_DEFAULTS, id);
@@ -103,7 +103,8 @@ describe("stop count follows the engine", () => {
       expect(charges).toBe(day.chargeStopCount - (id === "THU" ? 1 : 0));
     }
     const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
-    expect(fri.stops.some((stop) => /picked by the truck/.test(stop.name))).toBe(true);
+    expect(fri.stops.some((stop) => /^Hamilton Township/.test(stop.name))).toBe(true);
+    expect(fri.stops.some((stop) => /picked by the truck/.test(stop.name))).toBe(false);
   });
 });
 
