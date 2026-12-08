@@ -10,7 +10,7 @@ import {
   type RouteId,
   type TripPlan,
 } from "../engine";
-import { distanceToPolyline, haversine, polylineMiles, samplePolyline } from "./geo";
+import { haversine, indexLine, polylineMiles, samplePolyline } from "./geo";
 import { placeIndex, legRecord, nodeById, nodePoint, optionChain } from "./graph";
 import { formatOffsetISO, tripInstant } from "./time";
 import type { LatLon } from "./types";
@@ -77,10 +77,10 @@ export function thinLine(line: LatLon[], everyMiles = 0.25): LatLon[] {
 
 export function lastNear(path: LatLon[], other: LatLon[], threshold: number): { point: LatLon; miles: number } {
   const samples = samplePolyline(path, 1);
-  const against = thinLine(other);
+  const against = indexLine(thinLine(other));
   let best = { point: path[0], miles: 0 };
   for (const sample of samples) {
-    const distance = distanceToPolyline(sample, against);
+    const distance = against.within(sample, threshold);
     if (distance <= threshold) {
       best = { point: { lat: sample.lat, lon: sample.lon }, miles: sample.miles };
     } else if (sample.miles > best.miles + 0.25) {

@@ -72,6 +72,65 @@ export function distanceToPolyline(point: LatLon, line: LatLon[]): number {
   return best;
 }
 
+/**
+ * A road line bucketed into small grid cells, so "how far is this point from the road" looks only at
+ * the few segments nearby instead of every point on a route that can run to tens of thousands.
+ * `within` returns the exact distance when the road is within `maxMiles`, and Infinity otherwise.
+ */
+export interface LineIndex {
+  within(point: LatLon, maxMiles: number): number;
+}
+
+const CELL_DEG = 0.01;
+
+export function indexLine(line: LatLon[]): LineIndex {
+  const cells = new Map<number, number[]>();
+  const key = (x: number, y: number) => x * 100_000 + y;
+  const add = (x: number, y: number, seg: number) => {
+    const k = key(x, y);
+    const list = cells.get(k);
+    if (list) list.push(seg);
+    else cells.set(k, [seg]);
+  };
+  for (let i = 1; i < line.length; i += 1) {
+    const a = line[i - 1];
+    const b = line[i];
+    const x0 = Math.floor(Math.min(a.lon, b.lon) / CELL_DEG);
+    const x1 = Math.floor(Math.max(a.lon, b.lon) / CELL_DEG);
+    const y0 = Math.floor(Math.min(a.lat, b.lat) / CELL_DEG);
+    const y1 = Math.floor(Math.max(a.lat, b.lat) / CELL_DEG);
+    for (let x = x0; x <= x1; x += 1) for (let y = y0; y <= y1; y += 1) add(x, y, i);
+  }
+  return {
+    within(point, maxMiles) {
+      if (line.length === 0) return Infinity;
+      if (line.length === 1) {
+        const d = haversine(point, line[0]);
+        return d <= maxMiles ? d : Infinity;
+      }
+      // Pad generously: a degree of longitude shrinks with latitude, and cells are coarse.
+      const latPad = (maxMiles / 69) * 1.1;
+      const lonPad = latPad / Math.max(0.2, Math.cos((point.lat * Math.PI) / 180));
+      const x0 = Math.floor((point.lon - lonPad) / CELL_DEG);
+      const x1 = Math.floor((point.lon + lonPad) / CELL_DEG);
+      const y0 = Math.floor((point.lat - latPad) / CELL_DEG);
+      const y1 = Math.floor((point.lat + latPad) / CELL_DEG);
+      let best = Infinity;
+      for (let x = x0; x <= x1; x += 1) {
+        for (let y = y0; y <= y1; y += 1) {
+          const list = cells.get(key(x, y));
+          if (!list) continue;
+          for (const seg of list) {
+            const d = distanceToSegment(point, line[seg - 1], line[seg]);
+            if (d < best) best = d;
+          }
+        }
+      }
+      return best <= maxMiles ? best : Infinity;
+    },
+  };
+}
+
 export function bboxAreaKm2(box: BBox): number {
   const mid = (((box.minLat + box.maxLat) / 2) * Math.PI) / 180;
   const height = Math.abs(box.maxLat - box.minLat) * KM_PER_DEG;

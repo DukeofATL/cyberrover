@@ -210,11 +210,20 @@ export async function buildLivePlan(
   if (!anyTraffic && !anyWeather && !serverAnswered && Object.keys(manualEta).length === 0) {
     throw new Error("No live data reached the phone");
   }
+  // The full road lines are only needed above; keeping tens of thousands of points in the app's state slows the phone.
+  const lightTraffic: TrafficReport | null = traffic
+    ? {
+        ...traffic,
+        legs: traffic.legs.map((leg) =>
+          leg.polyline.length > 2 ? { ...leg, polyline: [leg.polyline[0], leg.polyline[leg.polyline.length - 1]] } : leg,
+        ),
+      }
+    : null;
   return {
     plan,
     routeCompare,
     baseline,
-    traffic,
+    traffic: lightTraffic,
     corridor,
     chargers: chargerConfidence(plan),
     decisions: decisionDeadlines(input, plan, { polylines, legMinutes }),

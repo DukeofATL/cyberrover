@@ -1430,7 +1430,8 @@ button,
 .trv-rover .pulse {
   transform-box: fill-box;
   transform-origin: center;
-  animation: trv-pulse 2.2s ease-out infinite;
+  /* A few pulses, then still: an endless SVG animation repaints the whole map every frame on Android. */
+  animation: trv-pulse 2.2s ease-out 3;
 }
 @keyframes trv-pulse {
   from {
