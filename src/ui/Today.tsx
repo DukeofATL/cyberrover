@@ -963,7 +963,13 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
     tiles.push({ key: "food", icon: "food", value: "Takeout not checked yet", lines: ["Planned food run"], muted: true });
   }
   const coffee = stop.kind === "arrive" ? null : pickOpen(places.coffee, arriveClock, leaveClock);
-  if (coffee) {
+  // When the food run and the coffee are the same place (a Wawa at the stalls), show it once.
+  const sameSpot = !!(food && coffee && coffee.pick.name === food.pick.name && coffee.state !== "closed");
+  if (sameSpot) {
+    const foodTile = tiles.find((tile) => tile.key === "food");
+    if (foodTile) foodTile.lines = [...foodTile.lines, "Coffee here too"];
+    if (coffee!.backup) backups.push(`coffee: ${coffee!.backup.name}`);
+  } else if (coffee) {
     const closes = closesWords(coffee.state);
     tiles.push({
       key: "coffee",
