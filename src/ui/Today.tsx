@@ -259,7 +259,7 @@ export function Today(props: {
         <div className="hero-top">
           <StatusPill tone={tone} />
           <button
-            className="pill neutral"
+            className={`pill ${gps.on && !gps.error ? "live" : "neutral"}`}
             onClick={gps.on ? gps.stop : gps.start}
             aria-pressed={gps.on}
             aria-label={gps.on ? "Tracking is on. Tap to turn it off." : "Tracking is off. Tap to turn it on."}

@@ -24,6 +24,9 @@
   --logo-cyan: #34e0d4;
   --logo-rose: #f07aa6;
   --logo-eblue: #4aa8ff;
+  /* The ring colors carry meaning in the app: cyan is energy, rose is what-if, blue is live data. */
+  --whatif: var(--logo-rose);
+  --live: var(--logo-eblue);
   --font-ui: "Inter Variable", "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --pad: 16px;
@@ -53,13 +56,15 @@
   --ring: #a86a4a;
   --go: #5f9a74;
   --watch: #d0952e;
-  --nogo: #d4442f;
+  --nogo: #dc4a33;
   --charge: #e8a27c;
   /* The truck goes amber with the cab; the rings keep their own colors, dimmed for the dark. */
   --logo-ice: #b86a45;
   --logo-cyan: #1e9a91;
   --logo-rose: #a8516f;
   --logo-eblue: #2f6fa8;
+  --whatif: #c46a88;
+  --live: #5b8fc4;
 }
 
 * {
@@ -625,6 +630,40 @@ input[type="number"] {
   font-size: var(--fs-xs);
   color: var(--text-2);
   font-weight: 500;
+}
+.batt-legend {
+  display: flex;
+  gap: 16px;
+  margin: -2px 0 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.batt-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bl-buffer {
+  stroke: var(--watch);
+  stroke-opacity: 0.75;
+  stroke-width: 1.4;
+  stroke-dasharray: 4 4;
+}
+.bl-floor {
+  stroke: var(--nogo);
+  stroke-opacity: 0.75;
+  stroke-width: 1.6;
+  stroke-dasharray: 1.5 3;
+  stroke-linecap: round;
+}
+.pill.live {
+  background: var(--bg-2);
+  border: 1px solid color-mix(in srgb, var(--live) 45%, transparent);
+  color: var(--live);
+}
+.footer .live-ok {
+  color: var(--live);
 }
 .batt .caption {
   margin-top: 10px;
@@ -2263,10 +2302,10 @@ input[type="range"] {
   width: 100%;
   text-align: left;
   color: var(--text-1);
-  border: 1px dashed var(--logo-rose);
+  border: 1px dashed var(--whatif);
 }
 .wi-start > svg:first-child {
-  color: var(--logo-rose);
+  color: var(--whatif);
 }
 .wi-start .grow b {
   display: block;
@@ -2280,10 +2319,10 @@ input[type="range"] {
 }
 .wi,
 .wi-days {
-  border-color: var(--logo-rose);
+  border-color: var(--whatif);
 }
 .trv.sandbox {
-  border-color: var(--logo-rose);
+  border-color: var(--whatif);
   border-style: dashed;
 }
 .wi-head {
@@ -2295,8 +2334,8 @@ input[type="range"] {
 }
 .wi-tag {
   flex: none;
-  background: color-mix(in srgb, var(--logo-rose) 14%, transparent);
-  color: var(--logo-rose);
+  background: color-mix(in srgb, var(--whatif) 14%, transparent);
+  color: var(--whatif);
 }
 .wi-nums {
   display: grid;
@@ -2453,12 +2492,6 @@ input[type="range"] {
 }
 
 /* Chart captions cut the lines away behind them so no line runs through the words. */
-.batt-chart text.cap {
-  paint-order: stroke;
-  stroke: var(--panel);
-  stroke-width: 4px;
-  stroke-linejoin: round;
-}
 
 /* The ring light: a bright head with a soft cyan tail, run around the ring's centre line. */
 .orbit-head,

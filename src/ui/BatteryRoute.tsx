@@ -98,11 +98,8 @@ export function BatteryRoute(props: {
   const last = stops[stops.length - 1];
   pts.push({ m: total, s: last.arriveSoc, label: socPct(last.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: 15 });
   const showFloor = soc.lowest < soc.buffer;
-  // The two captions sit just above their own lines at the left, clear of every other mark.
-  const bufferW = `${Math.round(soc.buffer * 100)}% buffer`.length * 6.6 + 8;
-  const floorW = `${Math.round(soc.floor * 100)}% floor`.length * 6.6 + 8;
-  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [{ x0: L, x1: L + bufferW, y0: y(soc.buffer) - 15, y1: y(soc.buffer) - 1 }];
-  if (showFloor) boxes.push({ x0: L, x1: L + floorW, y0: y(soc.floor) - 15, y1: y(soc.floor) - 1 });
+  // The buffer and floor are named in the legend above the chart, so nothing inside it needs to dodge them.
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
   // The charge line itself, so no label sits on it.
   const segs = pts.slice(1).map((p, i) => [x(pts[i].m), y(pts[i].s), x(p.m), y(p.s)] as const);
   const onLine = (b: { x0: number; x1: number; y0: number; y1: number }) =>
@@ -162,21 +159,30 @@ export function BatteryRoute(props: {
 
   const clock = (abs: number) => formatClock(abs).replace(/ (AM|PM)$/, "");
   return (
+    <>
+    <div className="batt-legend" aria-hidden="true">
+      <span>
+        <svg width="18" height="6" viewBox="0 0 18 6">
+          <line x1="0" x2="18" y1="3" y2="3" className="bl-buffer" />
+        </svg>
+        {Math.round(soc.buffer * 100)}% buffer
+      </span>
+      {showFloor && (
+        <span>
+          <svg width="18" height="6" viewBox="0 0 18 6">
+            <line x1="0" x2="18" y1="3" y2="3" className="bl-floor" />
+          </svg>
+          {Math.round(soc.floor * 100)}% floor
+        </span>
+      )}
+    </div>
     <svg className="batt-chart" viewBox={`0 0 ${W} ${TRACK + 76}`} role="img" aria-label={`Battery along the route. ${lowestWords(schedule)}`}>
       <line x1={L} x2={R} y1={y(1)} y2={y(1)} stroke="var(--line)" strokeDasharray="2 4" />
       <line x1={L} x2={R} y1={y(0.5)} y2={y(0.5)} stroke="var(--line)" strokeDasharray="2 4" />
-      <line x1={L} x2={R} y1={y(soc.buffer)} y2={y(soc.buffer)} stroke="var(--text-3)" strokeDasharray="4 4" />
-      {showFloor && <line x1={L} x2={R} y1={y(soc.floor)} y2={y(soc.floor)} stroke="var(--line-hi)" strokeDasharray="1 3" />}
+      <line x1={L} x2={R} y1={y(soc.buffer)} y2={y(soc.buffer)} className="bl-buffer" />
+      {showFloor && <line x1={L} x2={R} y1={y(soc.floor)} y2={y(soc.floor)} className="bl-floor" />}
       <path d={area} fill="var(--charge)" fillOpacity={0.08} />
       <path d={d} fill="none" stroke="var(--charge)" strokeWidth={2} strokeLinejoin="round" />
-      <text x={L + 2} y={y(soc.buffer) - 4} fontSize={12} fill="var(--text-3)">
-        {Math.round(soc.buffer * 100)}% buffer
-      </text>
-      {showFloor && (
-        <text x={L + 2} y={y(soc.floor) - 4} fontSize={12} fill="var(--text-3)">
-          {Math.round(soc.floor * 100)}% floor
-        </text>
-      )}
       {pts.map((p, i) => (
         <g key={i}>
           <circle cx={x(p.m)} cy={y(p.s)} r={3.5} fill="var(--bg-0)" stroke="var(--charge)" strokeWidth={2} />
@@ -188,7 +194,6 @@ export function BatteryRoute(props: {
               fontWeight={600}
               fill="var(--charge)"
               textAnchor={labelAt[i]?.anchor}
-              className="cap"
             >
               {p.label}
             </text>
@@ -268,5 +273,6 @@ export function BatteryRoute(props: {
         );
       })}
     </svg>
+    </>
   );
 }

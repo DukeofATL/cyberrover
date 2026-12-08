@@ -297,7 +297,7 @@ export default function App() {
           <Log gps={gps} reading={reading} schedule={schedules[tracking]} nowAbs={nowAbs} fromPlace={cleanName(trackingDay.fromName)} toPlace={cleanName(trackingDay.toName)} />
         )}
         {tab === "today" && <div className="footer">
-          <Icon name="check" size={14} />
+          <Icon name="check" size={14} className={live.updatedAt && liveData ? "live-ok" : undefined} />
           <div className="grow">
           <p>
             {live.updatedAt && liveData
