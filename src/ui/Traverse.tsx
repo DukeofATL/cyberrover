@@ -245,7 +245,7 @@ function DayMap(props: {
       cards.push({ key: stop.id, mile: 0, point: stop.point, name: townOf(stop.name), sub: `${formatClock(s.day.departAbs)}${roll}`, icon: null, kind: "start" });
     } else if (stop.kind === "arrive") {
       const node = shortStop(stop) === "Hotel" ? stop.name.replace(/\s*\(.*\)$/, "") : shortStop(stop);
-      cards.push({ key: stop.id, mile: stop.mile, point: stop.point, name: node, sub: `${formatClock(stop.arriveAbs)} · mile ${Math.round(stop.mile)}`, icon: "bed", kind: "end" });
+      cards.push({ key: stop.id, mile: stop.mile, point: stop.point, name: node, sub: `${formatClock(stop.arriveAbs)} · mile ${Math.round(stop.mile)}`, icon: stop.nodeId === "ORIGIN" ? "home" : "bed", kind: "end" });
     } else {
       cards.push({
         key: stop.id,

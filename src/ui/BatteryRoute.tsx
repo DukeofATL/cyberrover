@@ -259,7 +259,7 @@ export function BatteryRoute(props: {
               <g>
                 <circle cx={cx} cy={TRACK} r={12} fill="var(--bg-0)" stroke="var(--text-1)" strokeWidth={1.5} />
                 <g transform={`translate(${cx - 7} ${TRACK - 7})`} color="var(--text-1)">
-                  <Icon name="bed" size={14} />
+                  <Icon name={n.name === "Home" ? "home" : "bed"} size={14} />
                 </g>
               </g>
             )}

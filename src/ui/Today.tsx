@@ -1086,7 +1086,7 @@ function StopItem(props: {
   const [petInfo, setPetInfo] = useState(false);
   const middle = stop.kind === "charge" || stop.kind === "work";
   const kind = stop.kind === "depart" ? "start" : stop.kind === "arrive" ? "hotel" : "charge";
-  const nodeIcon: IconName | null = stop.kind === "arrive" ? "bed" : stop.kind === "work" ? "live" : middle ? "bolt" : null;
+  const nodeIcon: IconName | null = stop.kind === "arrive" ? (stop.nodeId === "ORIGIN" ? "home" : "bed") : stop.kind === "work" ? "live" : middle ? "bolt" : null;
   const hotel = stop.kind === "arrive" ? hotelPhone(stop) : null;
   const stalls = useStalls(stop.point, middle);
   const where = stop.nodeId === "DEST" ? "Bethany" : stop.nodeId === "ORIGIN" ? "home" : "overnight";

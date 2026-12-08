@@ -485,7 +485,7 @@ export function DriveMode(props: {
         </div>
         <div className="next-name">
           <span className={`disc ${charge ? "charge" : ""}`}>
-            <Icon name={next.kind === "arrive" ? "bed" : next.kind === "work" ? "live" : "bolt"} size={24} />
+            <Icon name={next.kind === "arrive" ? (next.nodeId === "ORIGIN" ? "home" : "bed") : next.kind === "work" ? "live" : "bolt"} size={24} />
           </span>
           {next.kind === "arrive" ? townOf(next.name) : shortStop(next)}
         </div>
