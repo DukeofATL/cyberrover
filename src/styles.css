@@ -2146,6 +2146,42 @@ input[type="range"] {
 .drive-nums .label {
   margin-top: 8px;
 }
+.panel.leave {
+  border-color: color-mix(in srgb, var(--go) 45%, var(--line));
+}
+.panel.leave.watch {
+  border-color: color-mix(in srgb, var(--watch) 55%, var(--line));
+}
+.leave-time {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.leave-time small {
+  font-size: var(--fs-s);
+  font-weight: 500;
+  margin-left: 4px;
+  color: var(--text-2);
+}
+.leave-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--fs-s);
+  color: var(--text-2);
+  line-height: 1.35;
+}
+.leave-line > svg,
+.leave-line > .batt-ic {
+  flex: none;
+  margin-top: 2px;
+}
+.leave-line.watch {
+  color: var(--watch);
+}
 .drive-stalls {
   display: flex;
   align-items: center;

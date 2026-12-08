@@ -24,6 +24,7 @@ import { formatOffsetISO, tripAbs, tripInstant } from "../conditions/time";
 import { scheduleFlags, scheduleTone, type CareBadge, type DaySchedule, type ScheduleStop } from "../rover/schedule";
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { BREAK_MIN, type BreakSuggestion } from "../rover/breaks";
+import { leaveBy, type LeaveBy } from "../rover/leaveby";
 import { deadlineKind, deadlineText } from "../rover/deadlines";
 import { foodAt, pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
@@ -184,6 +185,18 @@ export function Today(props: {
   const truck = useTruck();
   const truckNow = truck && freshReading(truck.reading, Date.now()) ? truck.reading : null;
   const ahead = tracked && truckNow?.soc != null ? chargeAhead(schedule, tracked.mile, truckNow.soc, input.scenario) : null;
+  // A parked, sleeping truck holds its charge, so its last reading still counts for the leave-by card.
+  const truckForLeave =
+    truck?.reading && truck.reading.soc != null && (truckNow || (truck.reading.state === "asleep" && truck.reading.at != null && Date.now() - truck.reading.at < 12 * 3600_000))
+      ? truck.reading
+      : null;
+  const leave = leaveBy(schedule, day.departAbs, props.nowAbs, truckForLeave, reading?.onRoute ? reading.mile : null);
+  const leaveOpen = leave != null;
+  const refreshTruck = truck?.refresh;
+  useEffect(() => {
+    // One read when the card opens, without waking the truck.
+    if (leaveOpen && refreshTruck) void refreshTruck();
+  }, [leaveOpen, refreshTruck]);
   const [etaNote, setEtaNote] = useState<string | null>(null);
   // Fetched ahead, because the share sheet only opens straight after a tap.
   const [familyUrl, setFamilyUrl] = useState<string | null>(null);
@@ -256,6 +269,7 @@ export function Today(props: {
 
   return (
     <div className="screen">
+      {leave && <LeavePanel leave={leave} />}
       <section className="panel hero" aria-label="Arrival">
         <div className="hero-top">
           <StatusPill tone={tone} />
@@ -547,6 +561,32 @@ export function Today(props: {
         </ol>
       </section>
     </div>
+  );
+}
+
+function LeavePanel({ leave }: { leave: LeaveBy }) {
+  const when = clockParts(leave.leaveAbs);
+  const right = leave.minutesToGo > 0 ? `IN ${leave.minutesToGo} MIN` : leave.minutesToGo === 0 ? "NOW" : `${-leave.minutesToGo} MIN PAST`;
+  return (
+    <section className={`panel leave ${leave.chargeTone === "watch" ? "watch" : ""}`} aria-label="Leave by">
+      <div className="row">
+        <span className="label">Leave by</span>
+        <span className="label">{right}</span>
+      </div>
+      <div className="leave-time">
+        {when.t}
+        <small>{when.ap}</small>
+      </div>
+      <div className={`leave-line ${leave.chargeTone}`}>
+        <Battery frac={(leave.truckPct ?? leave.planPct) / 100} /> {leave.chargeLine}
+      </div>
+      {leave.first && (
+        <div className="leave-line">
+          <Icon name="bolt" size={15} className="charge-text" /> First stop {cleanName(leave.first.name)} at about {formatClock(leave.first.atAbs)}. Mile{" "}
+          {Math.round(leave.first.mile)}, arriving with {leave.first.arrivePct}%.
+        </div>
+      )}
+    </section>
   );
 }
 
