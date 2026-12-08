@@ -672,9 +672,6 @@ input[type="number"] {
   border: 1px solid color-mix(in srgb, var(--live) 45%, transparent);
   color: var(--live);
 }
-.footer .live-ok {
-  color: var(--live);
-}
 .batt .caption {
   margin-top: 10px;
   font-size: var(--fs-xs);
@@ -1113,8 +1110,11 @@ input[type="number"] {
   font-size: var(--fs-xs);
 }
 .footer .ic-check {
-  color: var(--go);
+  color: var(--text-3);
   margin-top: 1px;
+}
+.footer .ic-check.live-ok {
+  color: var(--live);
 }
 .footer .grow {
   flex: 1;
@@ -1528,8 +1528,16 @@ input[type="number"] {
   align-items: center;
 }
 .more-row input[type="number"] {
-  width: 80px;
-  min-height: 36px;
+  flex: 1;
+  min-width: 96px;
+  min-height: 44px;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.more-row input[type="number"]::-webkit-inner-spin-button,
+.more-row input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 .entries {
   margin-top: 10px;

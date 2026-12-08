@@ -25,6 +25,10 @@ export interface FamilyTask {
   alert?: boolean;
   /** The long-stretch note, which a suggested break rewrites. */
   stretch?: boolean;
+  /** A few words for the stop's chip when the task is an alert. */
+  short?: string;
+  /** The late check-in alert, which the hotel's own Desk chip already covers. */
+  lateDesk?: boolean;
 }
 
 export interface ScheduleStop {
@@ -515,6 +519,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
           text: `${Math.round(stretch / 6) / 10} hours since the last stop, past the two-to-three-hour target. Add a short break if he's awake and restless.`,
           alert: stretch > BRODY_ALERT_MIN,
           stretch: true,
+          short: "Long stretch for Brody",
         });
       }
     }
@@ -533,7 +538,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       } else if (stop.field) {
         tasks.push(
           dark
-            ? { who: "Nash", text: "Field time falls after dark. Use a leashed walk in a lit area.", alert: true }
+            ? { who: "Nash", text: "Field time falls after dark. Use a leashed walk in a lit area.", alert: true, short: "Field after dark" }
             : { who: "Nash", text: "Nash's throw: a handful of frisbee throws at the field listed above." },
         );
       } else {
@@ -554,6 +559,8 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
           who: "Everyone",
           text: "Late arrival: call the hotel ahead (CALL under the hotel) to confirm late check-in with a dog and a cat.",
           alert: true,
+          short: "Late check-in",
+          lateDesk: true,
         });
       }
       tasks.push({ who: "Everyone", text: "Coat goes on Brody at the door, never under the harness." });

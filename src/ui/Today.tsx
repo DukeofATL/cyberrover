@@ -964,7 +964,6 @@ function StopItem(props: {
   const kind = stop.kind === "depart" ? "start" : stop.kind === "arrive" ? "hotel" : "charge";
   const nodeIcon: IconName | null = stop.kind === "arrive" ? "bed" : stop.kind === "work" ? "live" : middle ? "bolt" : null;
   const hotel = stop.kind === "arrive" ? hotelPhone(stop) : null;
-  const alert = stop.tasks.some((t) => t.alert);
   const where = stop.nodeId === "DEST" ? "Bethany" : stop.nodeId === "ORIGIN" ? "home" : "overnight";
   const meta =
     stop.kind === "depart"
@@ -1009,10 +1008,12 @@ function StopItem(props: {
         <Icon name="ball" size={13} /> Nash's throw
       </span>,
     );
-  if (alert && !open)
+  // Name the alert itself. The late check-in needs no chip of its own when the hotel's Desk chip is there.
+  const alertTask = stop.tasks.find((t) => t.alert && !(t.lateDesk && hotel));
+  if (alertTask && !open)
     chips.push(
       <span className="chip alert" key="alert">
-        <Icon name="warn" size={13} /> Needs a look
+        <Icon name="warn" size={13} /> {alertTask.short ?? "Needs a look"}
       </span>,
     );
   if (stop.overnight && !open)

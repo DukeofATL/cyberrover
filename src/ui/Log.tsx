@@ -252,7 +252,7 @@ export function Log(props: {
             inputMode="numeric"
             min={0}
             max={100}
-            placeholder={truckSoc != null ? `${Math.round(truckSoc)}%` : "Batt %"}
+            placeholder={truckSoc != null ? `Battery ${Math.round(truckSoc)}%` : "Battery %"}
             value={soc}
             onChange={(e) => setSoc(e.target.value)}
           />
