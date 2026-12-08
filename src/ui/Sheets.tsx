@@ -505,7 +505,7 @@ export function DriveMode(props: {
           </div>
           <span className="pt" style={{ left: "0%" }} />
           {schedule.breaks.map(({ suggestion: b }) => (
-            <span key={b.mile} className="pt opt" style={{ left: at(b.mile) }}>
+            <span key={b.mile} className="pt brk" style={{ left: at(b.mile) }}>
               <Icon name={tracked && b.mile < tracked.mile ? "check" : "baby"} size={11} />
             </span>
           ))}

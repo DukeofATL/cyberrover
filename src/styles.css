@@ -2147,7 +2147,7 @@ input[type="range"] {
   height: 24px;
   border-color: var(--text-1);
 }
-.strip .pt.opt {
+.strip .pt.brk {
   width: 22px;
   height: 22px;
   border-style: dashed;
@@ -2232,7 +2232,7 @@ input[type="range"] {
   left: 12px;
   right: 12px;
   bottom: calc(80px + env(safe-area-inset-bottom));
-  z-index: 40;
+  z-index: 70;
   display: flex;
   align-items: center;
   gap: 12px;
