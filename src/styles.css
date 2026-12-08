@@ -2484,13 +2484,13 @@ input[type="range"] {
 }
 .orbit-head {
   stroke: var(--logo-ice);
-  stroke-width: 3;
+  stroke-width: 4.5;
   stroke-dasharray: 5 95;
 }
 .orbit-tail {
   stroke: var(--logo-cyan);
-  stroke-opacity: 0.5;
-  stroke-width: 3;
+  stroke-opacity: 0.75;
+  stroke-width: 4;
   stroke-dasharray: 16 84;
   stroke-dashoffset: 11;
   animation-name: orbit-tail;
