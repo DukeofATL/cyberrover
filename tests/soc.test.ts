@@ -1,0 +1,128 @@
+import { describe, expect, it } from "vitest";
+import { APP_DEFAULTS, DAY_ORDER, formatHours, formatHoursUnit, planTrip, socBand, traceSoc } from "../src/engine";
+import { PACK_KWH, SOC_FLOOR, SOC_MAX, SOC_TARGET } from "../src/engine/model";
+import { daySchedule } from "../src/rover/schedule";
+
+const eff = 2.3;
+
+describe("charge along the day", () => {
+  it("drives one stop to the buffer: Wednesday's Palm Coast shape", () => {
+    const trace = traceSoc({
+      startSoc: 1,
+      legs: [{ endMile: 317.8, eff }],
+      totalMiles: 317.8,
+      stops: [{ mile: 240, kind: "charge", minutes: 47 }],
+    });
+    expect(trace.stops[0].arrive).toBeCloseTo(1 - 240 / eff / PACK_KWH, 6);
+    expect(trace.stops[0].depart).toBeCloseTo(SOC_TARGET + 77.8 / eff / PACK_KWH, 6);
+    expect(trace.end).toBeCloseTo(SOC_TARGET, 6);
+    expect(trace.lowestIndex).toBe(0);
+    expect(Math.round(trace.lowest * 100)).toBe(15);
+  });
+
+  it("fills to the cap at a stop followed by another, and to the buffer at the last", () => {
+    const trace = traceSoc({
+      startSoc: 0.9,
+      legs: [{ endMile: 494.5, eff }],
+      totalMiles: 494.5,
+      stops: [
+        { mile: 223.7, kind: "charge", minutes: 78 },
+        { mile: 359.1, kind: "charge", minutes: 33 },
+      ],
+    });
+    expect(trace.stops[0].depart).toBe(SOC_MAX);
+    expect(trace.stops[1].arrive).toBeCloseTo(SOC_MAX - 135.4 / eff / PACK_KWH, 6);
+    expect(trace.end).toBeCloseTo(SOC_TARGET, 6);
+  });
+
+  it("adds nothing at a stop the plan gives no charge time", () => {
+    const trace = traceSoc({
+      startSoc: 0.9,
+      legs: [{ endMile: 200, eff }],
+      totalMiles: 200,
+      stops: [{ mile: 100, kind: "charge", minutes: 0 }],
+    });
+    expect(trace.stops[0].depart).toBe(trace.stops[0].arrive);
+    expect(trace.end).toBeCloseTo(0.9 - 200 / eff / PACK_KWH, 6);
+  });
+
+  it("charges to the cap through the work block, and to the buffer before it", () => {
+    const trace = traceSoc({
+      startSoc: 0.9,
+      legs: [
+        { endMile: 292.7, eff },
+        { endMile: 524.7, eff: 2.0 },
+      ],
+      totalMiles: 524.7,
+      stops: [
+        { mile: 208.7, kind: "charge", minutes: 23 },
+        { mile: 292.7, kind: "work", minutes: 136 },
+        { mile: 453, kind: "charge", minutes: 17 },
+      ],
+    });
+    // The first stop charges to reach Florence at the buffer, Florence fills to the cap.
+    expect(trace.stops[1].arrive).toBeCloseTo(SOC_TARGET, 6);
+    expect(trace.stops[1].depart).toBe(SOC_MAX);
+    // The second leg uses its own efficiency.
+    expect(trace.stops[2].arrive).toBeCloseTo(SOC_MAX - (453 - 292.7) / 2.0 / PACK_KWH, 6);
+    expect(trace.end).toBeCloseTo(SOC_TARGET, 6);
+  });
+
+  it("names the band against the buffer and the floor", () => {
+    expect(socBand(0.25)).toBe("ok");
+    expect(socBand(0.15)).toBe("under-buffer");
+    expect(socBand(0.099)).toBe("under-floor");
+    expect(SOC_FLOOR).toBe(0.1);
+  });
+});
+
+describe("schedule charge per stop", () => {
+  const plan = planTrip(APP_DEFAULTS);
+  const days = Object.fromEntries(DAY_ORDER.map((id) => [id, daySchedule(plan, APP_DEFAULTS, id)]));
+
+  it("ends every default day where the engine does", () => {
+    for (const id of DAY_ORDER) {
+      expect(days[id].soc.end, id).toBeCloseTo(days[id].day.arrivalSoc, 6);
+      const last = days[id].stops[days[id].stops.length - 1];
+      expect(last.arriveSoc).toBeCloseTo(days[id].day.arrivalSoc, 6);
+    }
+  });
+
+  it("puts Wednesday's low point at Palm Coast, under the buffer and over the floor", () => {
+    const wed = days.WED;
+    const palm = wed.stops.find((stop) => stop.kind === "charge")!;
+    expect(palm.name).toMatch(/Palm Coast/);
+    expect(Math.round(palm.arriveSoc * 100)).toBe(15);
+    expect(Math.round(palm.departSoc * 100)).toBe(48);
+    expect(wed.soc.lowestStopId).toBe(palm.id);
+    expect(socBand(wed.soc.lowest)).toBe("under-buffer");
+    expect(wed.soc.start).toBe(1);
+    expect(wed.soc.buffer).toBe(SOC_TARGET);
+    expect(wed.soc.floor).toBe(SOC_FLOOR);
+  });
+
+  it("starts each day at the charge the plan leaves with", () => {
+    expect(days.WED.stops[0].departSoc).toBe(APP_DEFAULTS.startSocWednesday);
+    expect(days.THU.stops[0].departSoc).toBe(APP_DEFAULTS.morningSoc);
+  });
+
+  it("never charges past the cap or loses charge while parked", () => {
+    for (const id of DAY_ORDER) {
+      for (const stop of days[id].stops.filter((s) => s.kind === "charge" || s.kind === "work")) {
+        expect(stop.departSoc).toBeLessThanOrEqual(SOC_MAX + 1e-9);
+        expect(stop.departSoc).toBeGreaterThanOrEqual(stop.arriveSoc - 1e-9);
+      }
+    }
+  });
+});
+
+describe("hour format", () => {
+  it("uses one decimal everywhere", () => {
+    expect(formatHours(8.5266)).toBe("8.5");
+    expect(formatHours(8.56)).toBe("8.6");
+    expect(formatHours(8.44)).toBe("8.4");
+    expect(formatHours(4.6)).toBe("4.6");
+    expect(formatHours(7)).toBe("7.0");
+    expect(formatHoursUnit(8.6)).toBe("8.6 h");
+  });
+});

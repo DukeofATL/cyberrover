@@ -197,7 +197,7 @@ describe("live inputs", () => {
     const colonial = planTrip(withChoice(sheetInput("BASE", "A", "B"), "THU", "C"));
     const text = describeDelta(current, colonial, "THU");
     expect(text).toMatch(/\+42 mi/);
-    expect(text).toMatch(/Thursday becomes 8\.53 hrs/);
+    expect(text).toMatch(/Thursday becomes 8\.5 hrs/);
     expect(text).toMatch(/Friday becomes 7\.5 hrs/);
   });
 });

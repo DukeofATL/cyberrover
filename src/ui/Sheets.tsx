@@ -109,9 +109,9 @@ export function Checklist(props: { schedule: DaySchedule; onClose: () => void })
   return (
     <Sheet title={`${SOL[schedule.dayId]} pre-flight`} onClose={props.onClose}>
       {schedule.checklist.map((item, i) => (
-        <button key={item} className={`check ${done[i] ? "done" : ""}`} aria-pressed={done[i]} onClick={() => toggle(i)}>
+        <button key={item.text} className={`check ${done[i] ? "done" : ""}`} aria-pressed={done[i]} onClick={() => toggle(i)}>
           <span className="box">{done[i] ? "✓" : ""}</span>
-          <span>{item}</span>
+          <span>{item.text}</span>
         </button>
       ))}
       <p className={all ? "sub st-ok" : "note"} style={{ marginTop: 12 }}>

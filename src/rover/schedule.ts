@@ -1,4 +1,5 @@
-import { BYPASS_VIA, SPEED_FACTOR, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
+import { BYPASS_VIA, SCENARIOS, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
+import { traceSoc } from "../engine/soc";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
 import type { DayId, DayPlan, PlanInput, TripPlan } from "../engine";
@@ -41,6 +42,33 @@ export interface ScheduleStop {
   food: boolean;
   field: boolean;
   tasks: FamilyTask[];
+  /** State of charge (0 to 1) when the truck pulls in, and when it leaves. Same value at home and the hotel. */
+  arriveSoc: number;
+  departSoc: number;
+  /** One-word care for each of the family at this stop, for the badges. Empty at home. */
+  care: CareBadge[];
+}
+
+export interface CareBadge {
+  who: "Brody" | "Nash" | "Minnie";
+  /** One word: Feed, Stretch, Throw, Walk, Water. */
+  word: string;
+  /** A short second line: Diaper, Leash, Litter pan. */
+  sub: string;
+  /** Hours since the last stop, when that stretch ran past Brody's target. */
+  tag?: string;
+  alert?: boolean;
+}
+
+export interface DaySoc {
+  start: number;
+  end: number;
+  /** Lowest arrival in the day and where it happens. */
+  lowest: number;
+  lowestStopId: string;
+  /** The plan's buffer (SOC_TARGET) and hard floor (SOC_FLOOR). */
+  buffer: number;
+  floor: number;
 }
 
 export interface DaySchedule {
@@ -56,7 +84,17 @@ export interface DaySchedule {
   longestStretch: number;
   /** Optional Brody breaks inside long stretches, keyed by the index of the stop they come before. */
   breaks: { beforeStop: number; suggestion: BreakSuggestion }[];
-  checklist: string[];
+  checklist: ChecklistItem[];
+  soc: DaySoc;
+}
+
+export interface ChecklistItem {
+  who: "Brody" | "Nash" | "Minnie" | "Truck" | "Supplies";
+  text: string;
+  /** Second line, such as the pinch test. */
+  sub?: string;
+  /** Longer note behind an info tap. */
+  info?: string;
 }
 
 /** Stops more than three hours apart are flagged for Brody. Two to three hours is the target. */
@@ -228,9 +266,45 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       food: false,
       field: false,
       tasks: [],
+      arriveSoc: 0,
+      departSoc: 0,
+      care: [],
     });
     clock += raw.minutes;
   });
+
+  // State of charge stop by stop, from the engine's charge minutes (before food and field time is added).
+  const startSoc = dayId === "WED" ? input.startSocWednesday : input.morningSoc;
+  const socLegs: { endMile: number; eff: number }[] = [];
+  let socEnd = 0;
+  for (const leg of legs) {
+    socEnd += leg.miles;
+    const live = input.legEfficiency?.[leg.id];
+    socLegs.push({ endMile: socEnd, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[input.scenario].eff });
+  }
+  const middleStops = stops.filter((stop) => stop.kind === "charge" || stop.kind === "work");
+  const trace = traceSoc({
+    startSoc,
+    legs: socLegs,
+    totalMiles: day.miles,
+    stops: middleStops.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.minutes })),
+  });
+  stops[0].arriveSoc = startSoc;
+  stops[0].departSoc = startSoc;
+  middleStops.forEach((stop, i) => {
+    stop.arriveSoc = trace.stops[i].arrive;
+    stop.departSoc = trace.stops[i].depart;
+  });
+  stops[stops.length - 1].arriveSoc = trace.end;
+  stops[stops.length - 1].departSoc = trace.end;
+  const soc: DaySoc = {
+    start: startSoc,
+    end: trace.end,
+    lowest: trace.lowest,
+    lowestStopId: trace.lowestIndex >= 0 ? middleStops[trace.lowestIndex].id : stops[stops.length - 1].id,
+    buffer: SOC_TARGET,
+    floor: SOC_FLOOR,
+  };
 
   // Food goes to the stop nearest a mealtime, the dog field to the stop nearest the engine's field time.
   const middle = stops.filter((stop) => stop.kind === "charge" || stop.kind === "work");
@@ -272,6 +346,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   // during it. She has Brody too, so there's no field throw that day.
   const workStop = stops.find((stop) => stop.kind === "work");
   const windowed = day.workArrive?.windowEnd != null && workStop != null;
+  const windowedWork = (stop: ScheduleStop) => windowed && stop === workStop;
   if (windowed) {
     workStop.food = true;
   } else if (foodStop) {
@@ -350,14 +425,20 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       tasks.push({ who: "Minnie", text: "Carrier comes in first, with her litter and water." });
     }
     stop.tasks = tasks;
+    stop.care = careFor(stop, i > 0 ? stop.arriveAbs - stops[i - 1].departAbs : 0, tasks, day, windowedWork(stop));
   });
 
-  const checklist = [
-    "Brody's coat is off and the straps pass the pinch test.",
-    "Minnie's carrier is latched and belted in.",
-    "Nash is clipped into his harness.",
-    `The truck is at ${Math.round((dayId === "WED" ? input.startSocWednesday : input.morningSoc) * 100)}% or better.`,
-    "Water, food and the litter pan are within reach.",
+  const checklist: ChecklistItem[] = [
+    {
+      who: "Brody",
+      text: "Brody's coat off",
+      sub: "Straps pass the pinch test",
+      info: "Pinch test: at his collarbone, you shouldn't be able to pinch any slack in the strap.",
+    },
+    { who: "Minnie", text: "Minnie's carrier latched and belted" },
+    { who: "Nash", text: "Nash clipped into his harness" },
+    { who: "Truck", text: `Truck charged to ${Math.round(startSoc * 100)}%` },
+    { who: "Supplies", text: "Water, food and litter pan in reach" },
   ];
 
   // Trace the outline through every stop with a known point (chargers, Florence, the bridge) so
@@ -405,6 +486,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     dayId,
     day,
     stops,
+    soc,
     line: tracedLine,
     lineMiles: tracedMiles,
     breaks,
@@ -412,6 +494,32 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     longestStretch: longest,
     checklist,
   };
+}
+
+/** Badges for the stop card: one word each for Brody, Nash and Minnie, read from the same rules as the task list. */
+function careFor(stop: ScheduleStop, stretch: number, tasks: FamilyTask[], day: DayPlan, windowed: boolean): CareBadge[] {
+  if (stop.kind === "depart") return [];
+  const dark = clockOf(stop.arriveAbs) > day.sunset || clockOf(stop.arriveAbs) < day.sunrise;
+  const long = stretch > BRODY_STRETCH_MIN;
+  const tag = long ? `${Math.round(stretch / 6) / 10} h` : undefined;
+  if (stop.kind === "arrive") {
+    return [
+      { who: "Brody", word: "Coat", sub: "At the door", tag, alert: stretch > BRODY_ALERT_MIN },
+      { who: "Nash", word: "Walk", sub: dark ? "Leash, lit" : "Leash" },
+      { who: "Minnie", word: "Carrier", sub: "In first" },
+    ];
+  }
+  const fed = tasks.some((task) => task.who === "Brody" && /^Feed him/.test(task.text));
+  const nash: CareBadge = windowed
+    ? { who: "Nash", word: "Walk", sub: "Leash, with Kat" }
+    : stop.field && !dark
+      ? { who: "Nash", word: "Throw", sub: "Field" }
+      : { who: "Nash", word: "Walk", sub: dark ? "Leash, lit" : "Leash", alert: stop.field && dark };
+  return [
+    { who: "Brody", word: fed ? "Feed" : "Stretch", sub: "Diaper", tag, alert: stretch > BRODY_ALERT_MIN },
+    nash,
+    { who: "Minnie", word: "Water", sub: stop.minutes >= 20 ? "Litter pan" : "Short stop" },
+  ];
 }
 
 /** Planned clock at a mile along the day: driving between stops, standing still while parked. */
