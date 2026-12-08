@@ -25,6 +25,7 @@ import { scheduleFlags, scheduleTone, type CareBadge, type DaySchedule, type Sch
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { BREAK_MIN, type BreakSuggestion } from "../rover/breaks";
 import { leaveBy, type LeaveBy } from "../rover/leaveby";
+import { pushOnCall, type PushOn } from "../rover/pushon";
 import { countWords, dayRecap, gapPhrase, hoursWords, recapText, type DayRecap } from "../rover/recap";
 import { readLog } from "../rover/log";
 import { deadlineKind, deadlineText } from "../rover/deadlines";
@@ -196,6 +197,11 @@ export function Today(props: {
   // Re-read the log every half minute with the clock, so an arrival logged on the Log tab shows here.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const recap = useMemo(() => dayRecap(schedule, readLog()), [schedule, Math.floor(props.nowAbs)]);
+  const pushOn = useMemo(
+    () => (dayId === "THU" ? pushOnCall({ input, livePlan: plan, baseline, nowAbs: props.nowAbs, arriveAbs: arrive }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [dayId, input, plan, baseline, Math.floor(props.nowAbs), Math.round(arrive)],
+  );
   const leaveOpen = leave != null;
   const refreshTruck = truck?.refresh;
   useEffect(() => {
@@ -368,6 +374,8 @@ export function Today(props: {
           </div>
         </section>
       )}
+
+      {pushOn && <PushOnPanel call={pushOn} onOptions={props.onOptions} />}
 
       <section className="panel batt" aria-label="Battery along the route">
         <div className="head">
@@ -605,6 +613,29 @@ function RecapPanel({ recap, place }: { recap: DayRecap; place: string }) {
       <button className="pill neutral recap-share" onClick={() => void shareText("Rover day recap", recapText(recap, place, formatClock))}>
         <Icon name="share" size={13} /> Share with family
       </button>
+    </section>
+  );
+}
+
+function PushOnPanel({ call, onOptions }: { call: PushOn; onOptions?: () => void }) {
+  return (
+    <section className="panel leave watch" aria-label="Tonight's call">
+      <div className="row">
+        <span className="label">Tonight's call</span>
+        <span className="label">Push on?</span>
+      </div>
+      <div className="leave-line watch">
+        <Icon name="warn" size={15} /> Friday's forecast is {formatHoursUnit(call.friHere)} of driving from Emporia, over the {LIMIT_HOURS} h line.
+      </div>
+      <div className="leave-line">
+        <Icon name="bed" size={15} /> Colonial Heights is {call.extraMin} min more tonight, in about {formatClock(call.arriveThereAbs)}. Friday drops to{" "}
+        {formatHoursUnit(call.friThere)}.
+      </div>
+      {onOptions && (
+        <button className="pill neutral recap-share" onClick={onOptions}>
+          <Icon name="sliders" size={13} /> Compare in Options
+        </button>
+      )}
     </section>
   );
 }
