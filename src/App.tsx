@@ -348,7 +348,7 @@ export default function App() {
 
       {sheet === "settings" && <Settings input={input} setInput={setInput} onClose={() => setSheet(null)} />}
       {sheet === "checklist" && <Checklist schedule={schedules[dayId]} onClose={() => setSheet(null)} />}
-      {drive && <DriveMode schedule={schedules[tracking]} reading={reading} gps={gps} onClose={() => setDrive(false)} />}
+      {drive && <DriveMode schedule={schedules[tracking]} reading={reading} gps={gps} nowAbs={nowAbs} onClose={() => setDrive(false)} />}
     </div>
     </TruckProvider>
   );

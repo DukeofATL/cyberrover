@@ -26,6 +26,7 @@ import { scheduleFlags, scheduleTone, type CareBadge, type DaySchedule, type Sch
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { BREAK_MIN, type BreakSuggestion } from "../rover/breaks";
 import { leaveBy, type LeaveBy } from "../rover/leaveby";
+import { orderAhead, orderLinkFor, type OrderAhead, type OrderLink } from "../rover/orderahead";
 import { pushOnCall, type PushOn } from "../rover/pushon";
 import { countWords, dayRecap, gapPhrase, hoursWords, recapText, type DayRecap } from "../rover/recap";
 import { readLog } from "../rover/log";
@@ -33,7 +34,7 @@ import { deadlineKind, deadlineText } from "../rover/deadlines";
 import { foodAt, pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
 import { Battery, Glyph, Icon, SOL, StatusPill, type IconName, type Tone } from "./parts";
-import { BatteryRoute, lowestWords, socPct, townOf } from "./BatteryRoute";
+import { BatteryRoute, lowestWords, shortStop, socPct, townOf } from "./BatteryRoute";
 import type { GpsState } from "./useDevice";
 
 const JACKET_WORDS = { none: "No jacket", light: "Light layer", jacket: "Jacket", heavy: "Heavy coat" } as const;
@@ -195,6 +196,8 @@ export function Today(props: {
       ? truck.reading
       : null;
   const leave = leaveBy(schedule, day.departAbs, props.nowAbs, truckForLeave, reading?.onRoute ? reading.mile : null);
+  // About 15 minutes out from a planned food run, a card to order ahead in the chain's own app.
+  const orderCard = orderAhead(schedule, props.nowAbs, timeOf, tracked ? tracked.mile : null);
   // Re-read the log every half minute with the clock, so an arrival logged on the Log tab shows here.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const recap = useMemo(() => dayRecap(schedule, readLog()), [schedule, Math.floor(props.nowAbs)]);
@@ -282,6 +285,7 @@ export function Today(props: {
   return (
     <div className="screen">
       {leave && <LeavePanel leave={leave} />}
+      {orderCard && <OrderPanel card={orderCard} />}
       {recap && <RecapPanel recap={recap} place={townOf(day.toName)} />}
       <section className="panel hero" aria-label="Arrival">
         <div className="hero-top">
@@ -667,6 +671,32 @@ export function LeavePanel({ leave }: { leave: LeaveBy }) {
   );
 }
 
+/** Order ahead: the chain's app or site for each spot at the next food stop, with the store and the saved order. Rover never pays. */
+export function OrderPanel({ card }: { card: OrderAhead }) {
+  const right = card.minutesToGo > 0 ? `IN ${card.minutesToGo} MIN` : "NOW";
+  return (
+    <section className="panel order" aria-label="Order ahead">
+      <div className="row">
+        <span className="label">Order ahead · {card.stop.kind === "arrive" ? townOf(card.stop.name) : shortStop(card.stop)}</span>
+        <span className="label">{right}</span>
+      </div>
+      {card.orders.map((line) => (
+        <div className="order-line" key={line.place.name}>
+          <div className="order-head">
+            <Icon name={line.kind === "coffee" ? "cup" : "food"} size={18} /> Order {line.brand} now
+          </div>
+          {line.place.address && <div className="leave-line">Pick this store: {line.place.address}</div>}
+          <div className="leave-line">{line.dish ?? "Your order here is still to come."}</div>
+          <a className="btn solid wide order-go" href={line.url} target="_blank" rel="noreferrer">
+            Open {line.brand}
+          </a>
+        </div>
+      ))}
+      <p className="note">You pick the store, check the order and pay in the app. Rover never orders or pays.</p>
+    </section>
+  );
+}
+
 /** Tracking, the truck reading and the no-signal fallback, in one slim panel. */
 function TrackPanel(props: {
   dayId: DayId;
@@ -865,6 +895,8 @@ interface TileSpec {
   valueClass?: string;
   lines: ReactNode[];
   spot?: Spot;
+  /** The chain's own ordering page, for a food or coffee spot that has one. */
+  order?: OrderLink | null;
   muted?: boolean;
   bar?: { from: number; to: number; buffer: number };
 }
@@ -888,6 +920,11 @@ function Tile({ tile }: { tile: TileSpec }) {
           {line}
         </div>
       ))}
+      {tile.order && !tile.muted && (
+        <a className="tile-order" href={tile.order.url} target="_blank" rel="noreferrer" aria-label={`Order ahead at ${tile.order.brand}`}>
+          Order ahead
+        </a>
+      )}
     </div>
   );
 }
@@ -955,6 +992,7 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
         closes ? <span className="alert-text">{closes}</span> : placeSub(food.pick),
       ].filter(Boolean),
       spot: food.pick,
+      order: orderLinkFor(food.pick.name),
       muted: food.state === "closed",
     });
     // With more than one spot here, the full list below replaces the one-name backup.
@@ -977,6 +1015,7 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
       value: coffee.pick.name,
       lines: [coffee.skipped ? `${coffee.skipped.name} is closed by then` : null, closes ? <span className="alert-text">{closes}</span> : placeSub(coffee.pick)].filter(Boolean),
       spot: coffee.pick,
+      order: orderLinkFor(coffee.pick.name),
       muted: coffee.state === "closed",
     });
     if (coffee.backup) backups.push(`coffee: ${coffee.backup.name}`);

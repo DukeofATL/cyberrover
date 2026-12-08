@@ -2653,3 +2653,34 @@ input[type="range"] {
   text-transform: uppercase;
   color: var(--text-3);
 }
+/* Order ahead: a chain's own app or site, opened from a food or coffee tile or the card before a food stop. */
+.tile-order {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--r-tile);
+  border: 1px solid var(--line-hi);
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-decoration: none;
+}
+.panel.order {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.order-line + .order-line {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.order-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--fs-l);
+  font-weight: 600;
+}
+.order-go {
+  margin-top: 12px;
+}

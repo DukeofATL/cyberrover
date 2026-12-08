@@ -8,7 +8,8 @@ import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { useTruck } from "../truck/useTruck";
 import { freshReading } from "../truck/charge";
 import { useStalls } from "../truck/stalls";
-import { cleanName, clockParts } from "./Today";
+import { cleanName, clockParts, OrderPanel } from "./Today";
+import { orderAhead } from "../rover/orderahead";
 import { Icon, SOL, StatusPill, type IconName, type Tone } from "./parts";
 import { shortStop, townOf } from "./BatteryRoute";
 import { useWakeLock, type GpsState } from "./useDevice";
@@ -391,6 +392,7 @@ export function DriveMode(props: {
   schedule: DaySchedule;
   reading: TrackReading | null;
   gps: GpsState & { start: () => void; stop?: () => void };
+  nowAbs: number;
   onClose: () => void;
 }) {
   const held = useWakeLock(true);
@@ -402,6 +404,13 @@ export function DriveMode(props: {
   // An optional Brody break that comes before the next planned stop.
   const breakAhead =
     schedule.breaks.map((b) => b.suggestion).find((b) => b.mile < next.mile && (tracked ? b.mile > tracked.mile + 0.5 : true)) ?? null;
+  // The same order-ahead card as Today, timed by tracking: work-window stops move by the raw gap, the rest by the arrival shift.
+  const orderCard = orderAhead(
+    schedule,
+    props.nowAbs,
+    (stop) => stop.arriveAbs + (tracked ? (stop.kind === "arrive" ? shift : tracked.rawGapMinutes) : 0),
+    tracked ? tracked.mile : null,
+  );
   const [logged, setLogged] = useState<string | null>(null);
   const stalls = useStalls(next.point, next.kind === "charge" || next.kind === "work");
   const truck = useTruck();
@@ -546,6 +555,8 @@ export function DriveMode(props: {
           </div>
         )}
       </section>
+
+      {orderCard && <OrderPanel card={orderCard} />}
 
       <section className="panel" aria-label="Arrival">
         <div className="row">
