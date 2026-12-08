@@ -1,21 +1,19 @@
-import { PACK_KWH, SOC_FLOOR, SOC_MAX, SOC_TARGET } from "./model";
+import { OVERHEAD_MIN, PACK_KWH, SOC_FLOOR, SOC_FULL, SOC_MAX, SOC_TARGET, TAPER_SHARE } from "./model";
 
 /**
  * State of charge along one day, stop by stop.
  *
- * The engine only reports the hotel arrival (`arrivalSoc`) and a day minimum built from leg ends.
- * This walks the same day through each stop the schedule shows, with the same pack, efficiency
- * and charge rules the engine and the route sketch use:
+ * Every stop is planned so the next stretch arrives at SOC_TARGET (20%) or better:
  *
  * - Driving uses `miles / efficiency` kWh out of a PACK_KWH pack, leg by leg.
- * - A charge stop followed by another charge stop charges to SOC_MAX (the sketch's 80%).
+ * - A charge stop followed by another charge stop fills to SOC_MAX (80%), or higher when the gap to
+ *   the next stop needs more to arrive at 20%. Above 80% the charger tapers, which `chargeMinutes` prices.
  * - The last charge stop before a leg end (the hotel or the Florence work stop) charges just enough
- *   to arrive at SOC_TARGET, capped at SOC_MAX. That is the engine's own charge total, so the hotel
- *   arrival here matches `DayPlan.arrivalSoc` whenever the stops can carry it.
- * - A stop the engine gives no charge minutes adds nothing.
- * - The work stop charges to SOC_MAX, as the engine's Florence block does.
- *
- * Nothing here changes the plan: it only reads it.
+ *   to arrive at SOC_TARGET.
+ * - The work stop fills to SOC_MAX, or higher when the stretch after it needs it.
+ * - Nothing charges past SOC_FULL. When even a full pack can't reach the next point at 20%, the
+ *   arrival stays under and the day's low-charge flag says so.
+ * - A stop given no charge minutes adds nothing.
  */
 
 export interface SocLeg {
@@ -35,6 +33,14 @@ export interface SocStopIn {
 export interface SocStopOut {
   arrive: number;
   depart: number;
+}
+
+/** Minutes at a charger from one level to another: full speed to SOC_MAX, tapered above it, plus pull-in time. */
+export function chargeMinutes(arrive: number, depart: number, kw: number): number {
+  if (!(depart > arrive + 1e-9)) return 0;
+  const fast = Math.max(0, Math.min(depart, SOC_MAX) - arrive) * PACK_KWH;
+  const slow = Math.max(0, depart - Math.max(arrive, SOC_MAX)) * PACK_KWH;
+  return (fast / kw) * 60 + (slow / (kw * TAPER_SHARE)) * 60 + OVERHEAD_MIN;
 }
 
 export interface SocTrace {
@@ -88,12 +94,11 @@ export function traceSoc(args: { startSoc: number; legs: SocLeg[]; totalMiles: n
       lowestIndex = i;
     }
     let depart = arrive;
-    if (stop.kind === "work") {
-      depart = Math.max(arrive, SOC_MAX);
-    } else if (stop.minutes > 0) {
+    if (stop.kind === "work" || stop.minutes > 0) {
       const target = nextTarget(i);
-      const want = target.isStop ? SOC_MAX : SOC_TARGET + kwhBetween(legs, stop.mile, target.mile) / PACK_KWH;
-      depart = Math.max(arrive, Math.min(SOC_MAX, want));
+      const need = SOC_TARGET + kwhBetween(legs, stop.mile, target.mile) / PACK_KWH;
+      const want = stop.kind === "work" || target.isStop ? Math.max(SOC_MAX, need) : need;
+      depart = Math.max(arrive, Math.min(SOC_FULL, want));
     }
     soc = depart;
     out.push({ arrive, depart });
@@ -113,4 +118,26 @@ export function socBand(soc: number): "ok" | "under-buffer" | "under-floor" {
   return "ok";
 }
 
-export { SOC_FLOOR, SOC_MAX, SOC_TARGET };
+export { SOC_FLOOR, SOC_FULL, SOC_MAX, SOC_TARGET };
+
+/**
+ * Charge stop miles for a day: the route sketch's stops, plus one more in the middle of the widest gap
+ * for each stop the engine's count calls for and the sketch doesn't name. The schedule places its
+ * "Tesla picks" stops the same way, so the two agree mile for mile.
+ */
+export function fillStopMiles(sketch: number[], totalMiles: number, count: number): number[] {
+  const miles = [...sketch];
+  while (miles.length < count) {
+    const marks = [0, ...[...miles].sort((a, b) => a - b), totalMiles];
+    let at = 0;
+    let widest = -1;
+    for (let i = 1; i < marks.length; i += 1) {
+      if (marks[i] - marks[i - 1] > widest) {
+        widest = marks[i] - marks[i - 1];
+        at = (marks[i] + marks[i - 1]) / 2;
+      }
+    }
+    miles.push(at);
+  }
+  return miles;
+}

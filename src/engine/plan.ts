@@ -1,4 +1,5 @@
 import { addRanges, legRange } from "./ranges";
+import { chargeMinutes, fillStopMiles, traceSoc } from "./soc";
 import { formatClock, formatHours, formatPercent, formatSignedMiles, formatSignedMinutes, weekdayName } from "./format";
 import {
   BYPASS_NOTE,
@@ -64,6 +65,8 @@ interface DayMath {
   arriveAbs: number;
   arrivalSoc: number;
   minSoc: number;
+  /** Where the day's lowest charge happens, when it's a stop and not the day's end. */
+  minSocAt: string | null;
   fieldAbs: number;
   sunrise: number;
   sunset: number;
@@ -112,6 +115,11 @@ function legChargeKw(leg: GraphLeg, scenarioId: ScenarioId, rover: boolean): num
   return rates.reduce((sum, kw) => sum + kw, 0) / rates.length;
 }
 
+function sketchMiles(leg: GraphLeg, scenario: ScenarioId): number[] {
+  const detail = scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base;
+  return (detail ?? []).map((stop) => stop.route_mile);
+}
+
 function sketchStops(leg: GraphLeg, scenario: ScenarioId): ChargeStop[] {
   const detail = scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base;
   return (detail ?? []).map((stop) => ({ name: stop.name, kind: "enroute" as const, legId: leg.id }));
@@ -158,7 +166,7 @@ function runDay(args: {
 }): DayMath {
   const scenario = SCENARIOS[args.scenario];
   const rover = args.rover ?? false;
-  const first = chargeLeg(args.leg1.miles, args.startSoc, usable(args.eff1) ?? scenario.eff, legChargeKw(args.leg1, args.scenario, rover));
+  let first = chargeLeg(args.leg1.miles, args.startSoc, usable(args.eff1) ?? scenario.eff, legChargeKw(args.leg1, args.scenario, rover));
   let second: LegMath = { stops: 0, chargeMin: 0, arriveSoc: first.arriveSoc, energyKwh: 0 };
   let florenceBlock = 0;
   let florenceCharge = 0;
@@ -177,6 +185,59 @@ function runDay(args: {
     stops.push({ name: `${args.viaName} (live work)`, kind: "work", legId: args.leg2.id });
     stops.push(...sketchStops(args.leg2, args.scenario));
   }
+  // ROVER: price every stop from the stop-by-stop charge trace, so each stretch arrives at 20% or better
+  // and charging above 80% pays its taper.
+  let roverLowest: number | null = null;
+  let roverLowAt: string | null = null;
+  if (rover) {
+    const eff1 = usable(args.eff1) ?? scenario.eff;
+    const eff2 = usable(args.eff2) ?? scenario.eff;
+    const kw1 = legChargeKw(args.leg1, args.scenario, rover);
+    const kw2 = args.leg2 ? legChargeKw(args.leg2, args.scenario, rover) : kw1;
+    const leg1Miles = args.leg1.miles;
+    const total = leg1Miles + (args.leg2?.miles ?? 0);
+    const sketch = [
+      ...sketchMiles(args.leg1, args.scenario),
+      ...(args.leg2 ? sketchMiles(args.leg2, args.scenario).map((m) => leg1Miles + m) : []),
+    ];
+    const sketchNames = [...sketchStops(args.leg1, args.scenario), ...(args.leg2 ? sketchStops(args.leg2, args.scenario) : [])].map((stop) => stop.name);
+    const charge = fillStopMiles(sketch, total, first.stops + second.stops).map((mile, i) => ({
+      mile,
+      kind: "charge" as const,
+      minutes: 1,
+      name: sketchNames[i] ?? "a charge stop Tesla picks",
+    }));
+    const all = [...charge, ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const, minutes: 0, name: args.viaName ?? "the work stop" }] : [])].sort(
+      (a, b) => a.mile - b.mile,
+    );
+    const legs = [{ endMile: leg1Miles, eff: eff1 }, ...(args.leg2 ? [{ endMile: total, eff: eff2 }] : [])];
+    const trace = traceSoc({ startSoc: args.startSoc, legs, totalMiles: total, stops: all });
+    let before = 0;
+    let after = 0;
+    all.forEach((stop, i) => {
+      const { arrive, depart } = trace.stops[i];
+      if (stop.kind === "work") {
+        florenceCharge = chargeMinutes(arrive, depart, scenario.florenceKw);
+        return;
+      }
+      const onFirst = !args.leg2 || stop.mile < leg1Miles;
+      const minutes = chargeMinutes(arrive, depart, onFirst ? kw1 : kw2);
+      if (onFirst) before += minutes;
+      else after += minutes;
+    });
+    first = { ...first, chargeMin: before, arriveSoc: args.leg2 ? trace.stops[all.findIndex((s) => s.kind === "work")].arrive : trace.end };
+    second = { ...second, chargeMin: after, arriveSoc: trace.end };
+    roverLowest = trace.lowest;
+    roverLowAt = trace.lowestIndex >= 0 ? all[trace.lowestIndex].name : null;
+    if (args.leg2) {
+      if (args.workWindow) {
+        workArrive = args.departAbs + rangeFor(args.leg1, args.minutes1).likely + first.chargeMin;
+        florenceBlock = Math.max(florenceCharge, args.workWindow.end - workArrive);
+      } else {
+        florenceBlock = Math.max(args.workMinutes, florenceCharge);
+      }
+    }
+  }
   const driveMinutes = args.leg2
     ? addRanges(rangeFor(args.leg1, args.minutes1), rangeFor(args.leg2, args.minutes2))
     : rangeFor(args.leg1, args.minutes1);
@@ -188,7 +249,7 @@ function runDay(args: {
   const elapsedMinutes = driveMinutes.likely + enrouteChargeMinutes + florenceBlock + familyMinutes;
   const arriveAbs = args.departAbs + elapsedMinutes;
   const arrivalSoc = args.leg2 ? second.arriveSoc : first.arriveSoc;
-  const minSoc = args.leg2 ? Math.min(first.arriveSoc, second.arriveSoc) : first.arriveSoc;
+  const minSoc = roverLowest ?? (args.leg2 ? Math.min(first.arriveSoc, second.arriveSoc) : first.arriveSoc);
   const fieldAbs = args.departAbs + (elapsedMinutes - FIELD_MIN) / 2;
   const fieldClock = clockOf(fieldAbs);
   const dark = fieldClock + FIELD_MIN > args.sunset || fieldClock < args.sunrise;
@@ -209,6 +270,7 @@ function runDay(args: {
     arriveAbs,
     arrivalSoc,
     minSoc,
+    minSocAt: roverLowAt,
     fieldAbs,
     sunrise: args.sunrise,
     sunset: args.sunset,
@@ -473,8 +535,10 @@ function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
         dayId: id,
         severity: day.minSoc < SOC_FLOOR ? "fail" : "warn",
         sheet: true,
-        title: "Arrival under 20%",
-        consequence: `Arrives at ${formatPercent(day.minSoc)}: no buffer for a full or slow charger; add a ~${Math.round(day.topUpMin)}-min top-up stop or accept the risk.`,
+        title: day.minSocAt ? "Dips under 20%" : "Arrival under 20%",
+        consequence: day.minSocAt
+          ? `Reaches ${day.minSocAt.replace(/^Supercharger\s+/, "")} at ${formatPercent(day.minSoc)}: no buffer if that charger is full or slow. Leave with more charge, or stop earlier.`
+          : `Arrives at ${formatPercent(day.minSoc)}: no buffer for a full or slow charger; add a ~${Math.round(day.topUpMin)}-min top-up stop or accept the risk.`,
       });
     }
   }
@@ -671,6 +735,7 @@ function toPlan(input: PlanInput, built: BuiltDays, flags: DayFlag[]): TripPlan 
       },
       arrivalSoc: math.arrivalSoc,
       minSoc: math.minSoc,
+      minSocAt: math.minSocAt,
       fieldAbs: math.fieldAbs,
       sunrise: math.sunrise,
       sunset: math.sunset,

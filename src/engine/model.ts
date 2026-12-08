@@ -99,6 +99,8 @@ export interface DayPlan {
   arriveAbs: TimeRange;
   arrivalSoc: number;
   minSoc: number;
+  /** Where the lowest charge happens, when it is a stop and not the day's end. */
+  minSocAt: string | null;
   fieldAbs: number;
   sunrise: number;
   sunset: number;
@@ -159,6 +161,13 @@ const graph = graphJson as TripGraph;
 export const PACK_KWH = 123;
 export const SOC_FLOOR = 0.1;
 export const SOC_MAX = 0.8;
+/** Nothing charges past a full pack. */
+export const SOC_FULL = 1;
+/**
+ * Above 80% a Supercharger tapers. Planning estimate: the top of the pack charges at about 35% of the
+ * day's average rate (about 50 kW on a 140 kW average), so 80% to 90% takes roughly 15 minutes.
+ */
+export const TAPER_SHARE = 0.35;
 export const SOC_TARGET = 0.2;
 export const SOC_FLAG = 0.2;
 export const OVERHEAD_MIN = 5;

@@ -112,6 +112,6 @@ describe("screen words", () => {
   it("says where the lowest charge sits against the buffer and floor", () => {
     const plan = planTrip(APP_DEFAULTS);
     expect(lowestWords(daySchedule(plan, APP_DEFAULTS, "WED"))).toBe("Lowest 15% at Palm Coast, under the 20% buffer and above the 10% floor.");
-    expect(lowestWords(daySchedule(plan, APP_DEFAULTS, "WEDR"))).toMatch(/^Lowest 9\.9% at Lantana, under the 10% floor\.$/);
+    expect(lowestWords(daySchedule(plan, APP_DEFAULTS, "WEDR"))).toBe("Lowest 12% at Daytona Beach, under the 20% buffer and above the 10% floor.");
   });
 });

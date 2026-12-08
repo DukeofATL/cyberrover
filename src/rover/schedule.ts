@@ -1,5 +1,5 @@
 import { BYPASS_VIA, SCENARIOS, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
-import { traceSoc } from "../engine/soc";
+import { chargeMinutes, traceSoc } from "../engine/soc";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
 import type { DayId, DayPlan, PlanInput, TripPlan } from "../engine";
@@ -210,16 +210,41 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     }
     enroute.push({ legIndex, nodeId: null, kind: "charge", name: `Charge stop${corridor} (Tesla picks)`, mile: at, minutes: 0, point: null });
   }
-  // Charge minutes follow the engine leg by leg when it reports them (Thursday), else split evenly.
-  if (day.workArrive && enroute.every((stop) => stop.legIndex != null)) {
-    const before = enroute.filter((stop) => stop.legIndex === 0);
-    const after = enroute.filter((stop) => stop.legIndex !== 0);
-    for (const stop of before) stop.minutes = day.workArrive.chargeMinutes / before.length;
-    const rest = day.enrouteChargeMinutes - (before.length > 0 ? day.workArrive.chargeMinutes : 0);
-    for (const stop of after) stop.minutes = after.length > 0 ? rest / after.length : 0;
-  } else {
-    const perStop = enroute.length > 0 ? day.enrouteChargeMinutes / enroute.length : 0;
-    for (const stop of enroute) stop.minutes = perStop;
+  // Charge minutes follow the engine's totals (before and after the work stop on Thursday), split stop by
+  // stop by what each stop has to add so the stretch after it arrives at 20% or better.
+  {
+    const startSoc0 = dayId === "WED" ? input.startSocWednesday : input.morningSoc;
+    const socLegs0: { endMile: number; eff: number }[] = [];
+    let end0 = 0;
+    for (const leg of legs) {
+      end0 += leg.miles;
+      const live = input.legEfficiency?.[leg.id];
+      socLegs0.push({ endMile: end0, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[input.scenario].eff });
+    }
+    const work = raws.find((raw) => raw.kind === "work");
+    const ordered = [...enroute, ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
+    const trace0 = traceSoc({
+      startSoc: startSoc0,
+      legs: socLegs0,
+      totalMiles: day.miles,
+      stops: ordered.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.kind === "work" ? 0 : 1 })),
+    });
+    const weight = new Map<Raw, number>();
+    ordered.forEach((stop, i) => {
+      if (stop.kind !== "work") weight.set(stop, chargeMinutes(trace0.stops[i].arrive, trace0.stops[i].depart, SCENARIOS[input.scenario].chargeKw));
+    });
+    const share = (group: Raw[], total: number) => {
+      const sum = group.reduce((acc, stop) => acc + (weight.get(stop) ?? 0), 0);
+      for (const stop of group) stop.minutes = sum > 0 ? (total * (weight.get(stop) ?? 0)) / sum : group.length > 0 ? total / group.length : 0;
+    };
+    if (day.workArrive && work) {
+      const before = enroute.filter((stop) => stop.mile < work.mile);
+      const after = enroute.filter((stop) => stop.mile >= work.mile);
+      share(before, day.workArrive.chargeMinutes);
+      share(after, day.enrouteChargeMinutes - (before.length > 0 ? day.workArrive.chargeMinutes : 0));
+    } else {
+      share(enroute, day.enrouteChargeMinutes);
+    }
   }
   raws.push(...enroute);
   raws.push({ nodeId: chain[chain.length - 1], kind: "arrive", name: day.toName, mile: day.miles, minutes: 0, point: nodePoint(chain[chain.length - 1]) });
