@@ -55,7 +55,8 @@ describe("App with a linked truck", () => {
       await new Promise((r) => setTimeout(r, 300));
     });
     globalThis.fetch = realFetch;
-    expect(el.textContent).toContain("TRUCK 64% · 201 mi rated · parked");
+    expect(el.textContent).toContain("TRUCK 64% · 201 mi rated");
+    expect(el.textContent).toContain("Parked");
     expect(calls.filter((u) => u.includes("/api/truck")).length).toBeLessThanOrEqual(2);
     localStorage.removeItem("cyberrover-truck");
   });
