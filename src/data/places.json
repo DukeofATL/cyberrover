@@ -1,5 +1,5 @@
 {
-  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come.",
+  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come. Jersey Mike's, Panda Express, Bojangles and First Watch added from Google Places Dec 8 2026; all are closed Dec 25 and close early Dec 24 and 31.",
   "orders": {
     "Chick-fil-A": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce",
     "Waffle House": "For both of you: All-Star Special with a waffle, hashbrowns covered, eggs scrambled, bacon, and a Coke Zero",
@@ -85,6 +85,16 @@
           "miles": 0.3,
           "minutes": 1,
           "hours": "24 hours",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "12921 Duval Rd, Jacksonville, FL",
+          "lat": 30.4628,
+          "lon": -81.6744,
+          "miles": 2.6,
+          "minutes": 7,
+          "hours": "6 AM to 10 PM",
           "verified": true
         }
       ],
@@ -211,6 +221,36 @@
           "minutes": 1,
           "hours": "Opens 10:45 AM",
           "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "2661 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1895,
+          "lon": -79.8315,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "10 AM to 9:30 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "110 Woody Jones Blvd, Florence, SC",
+          "lat": 34.1865,
+          "lon": -79.823,
+          "miles": 1.0,
+          "minutes": 3,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "1224 Celebration Blvd, Florence, SC",
+          "lat": 34.1741,
+          "lon": -79.8337,
+          "miles": 1.4,
+          "minutes": 4,
+          "hours": "5:30 AM to 10 PM",
+          "verified": true
         }
       ],
       "coffee": [
@@ -312,6 +352,18 @@
           "hours": "Opens 6 AM",
           "verified": true
         }
+      ],
+      "food": [
+        {
+          "name": "Bojangles",
+          "address": "931 W Atlantic St, Emporia, VA",
+          "lat": 36.7039,
+          "lon": -77.5543,
+          "miles": 0.8,
+          "minutes": 3,
+          "hours": "5:30 AM to 10 PM",
+          "verified": true
+        }
       ]
     },
     "THU_C": {
@@ -358,6 +410,16 @@
           "miles": 0.3,
           "minutes": 1,
           "hours": "Until 1 AM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "2011 Boulevard, Colonial Heights, VA",
+          "lat": 37.2587,
+          "lon": -77.4108,
+          "miles": 1.9,
+          "minutes": 5,
+          "hours": "10 AM to 9 PM",
           "verified": true
         }
       ],
@@ -417,6 +479,46 @@
           "miles": 2.5,
           "minutes": 7,
           "hours": "Tue 4 PM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "First Watch",
+          "address": "400 Pooler Pkwy, Pooler, GA",
+          "lat": 32.1379,
+          "lon": -81.2541,
+          "miles": 0.7,
+          "minutes": 3,
+          "hours": "7 AM to 2:30 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "246 Pooler Pkwy, Pooler, GA",
+          "lat": 32.1423,
+          "lon": -81.249,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "100 Tanger Outlets Blvd, Pooler, GA",
+          "lat": 32.1372,
+          "lon": -81.2463,
+          "miles": 0.4,
+          "minutes": 2,
+          "hours": "10 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "1021 US-80, Pooler, GA",
+          "lat": 32.1096,
+          "lon": -81.233,
+          "miles": 2.9,
+          "minutes": 7,
+          "hours": "5 AM to 10 PM",
           "verified": true
         }
       ],
@@ -540,6 +642,26 @@
           "minutes": 1,
           "hours": "24 hours",
           "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "5033 Raleigh Rd Pkwy W, Wilson, NC",
+          "lat": 35.7633,
+          "lon": -78.0088,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "5:30 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "5021 Raleigh Rd Pkwy W, Wilson, NC",
+          "lat": 35.7632,
+          "lon": -78.0083,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "10 AM to 9 PM",
+          "verified": true
         }
       ]
     },
@@ -564,6 +686,16 @@
           "minutes": 5,
           "hours": "Opens 6 AM",
           "dish": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce (from 10:30 AM). Breakfast order to come.",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "6419 Petrie Way Rd, Rosedale, MD",
+          "lat": 39.3361,
+          "lon": -76.4902,
+          "miles": 0.6,
+          "minutes": 2,
+          "hours": "9:30 AM to 11 PM",
           "verified": true
         }
       ],
@@ -645,6 +777,16 @@
           "minutes": 0,
           "hours": "24 hours",
           "verified": true
+        },
+        {
+          "name": "First Watch",
+          "address": "145 Grove Ln, Newark, DE",
+          "lat": 39.6792,
+          "lon": -75.7353,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "7 AM to 2:30 PM",
+          "verified": true
         }
       ],
       "coffee": [
@@ -707,6 +849,28 @@
           "hours": "Until 10 PM",
           "verified": true
         }
+      ],
+      "food": [
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "708 England St, Ashland, VA",
+          "lat": 37.7588,
+          "lon": -77.4684,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "809 England St, Ashland, VA",
+          "lat": 37.7579,
+          "lon": -77.4652,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "10 AM to 10 PM",
+          "verified": true
+        }
       ]
     },
     "SC_7670": {
@@ -719,6 +883,26 @@
           "miles": 0.1,
           "minutes": 1,
           "hours": "Opens 10:30 AM (after you arrive)",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "2453 N Roberts Ave, Lumberton, NC",
+          "lat": 34.6398,
+          "lon": -79.0058,
+          "miles": 3.3,
+          "minutes": 8,
+          "hours": "5 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "3000 N Elm St, Lumberton, NC",
+          "lat": 34.6396,
+          "lon": -79.0076,
+          "miles": 3.2,
+          "minutes": 8,
+          "hours": "10 AM to 9 PM",
           "verified": true
         }
       ],
@@ -813,6 +997,36 @@
           "miles": 0.3,
           "minutes": 1,
           "hours": "Opens 10:30 AM",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "2310 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1845,
+          "lon": -81.0786,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "9:30 AM to 11 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "1808 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1939,
+          "lon": -81.0691,
+          "miles": 1.3,
+          "minutes": 4,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "First Watch",
+          "address": "1808 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1929,
+          "lon": -81.0686,
+          "miles": 1.3,
+          "minutes": 4,
+          "hours": "7 AM to 2:30 PM",
           "verified": true
         }
       ],
