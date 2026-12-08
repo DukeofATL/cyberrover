@@ -6,6 +6,7 @@ import { appendLog } from "../rover/log";
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { useTruck } from "../truck/useTruck";
 import { freshReading } from "../truck/charge";
+import { useStalls } from "../truck/stalls";
 import { cleanName, clockParts } from "./Today";
 import { Icon, SOL, StatusPill, type IconName, type Tone } from "./parts";
 import { shortStop, townOf } from "./BatteryRoute";
@@ -402,6 +403,7 @@ export function DriveMode(props: {
   const breakAhead =
     schedule.breaks.map((b) => b.suggestion).find((b) => b.mile < next.mile && (tracked ? b.mile > tracked.mile + 0.5 : true)) ?? null;
   const [logged, setLogged] = useState<string | null>(null);
+  const stalls = useStalls(next.point, next.kind === "charge" || next.kind === "work");
 
   useEffect(() => {
     if (!gps.on) gps.start();
@@ -483,6 +485,11 @@ export function DriveMode(props: {
           </span>
           {next.kind === "arrive" ? townOf(next.name) : shortStop(next)}
         </div>
+        {stalls && (
+          <div className={`drive-stalls ${stalls.tone}`}>
+            <Icon name="bolt" size={15} /> {stalls.text}
+          </div>
+        )}
         <div className="drive-nums">
           <div>
             <div className="v huge">

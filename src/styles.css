@@ -405,6 +405,10 @@ button.chip {
 .chip.alert {
   color: var(--watch);
 }
+.chip.live {
+  color: var(--live);
+  border-color: color-mix(in srgb, var(--live) 45%, transparent);
+}
 .mini {
   min-width: 40px;
   min-height: 40px;
@@ -2141,6 +2145,18 @@ input[type="range"] {
 }
 .drive-nums .label {
   margin-top: 8px;
+}
+.drive-stalls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--fs-s);
+  font-weight: 600;
+  color: var(--live);
+}
+.drive-stalls.watch {
+  color: var(--watch);
 }
 .drive-break {
   display: flex;

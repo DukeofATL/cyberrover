@@ -260,6 +260,70 @@ export async function readTruck(env: Env, opts: { wake?: boolean; now?: Date } =
   return reading;
 }
 
+/** One Supercharger near the truck, as Tesla reports it. Distances in miles. */
+export interface StallSite {
+  name: string;
+  lat: number;
+  lon: number;
+  distanceMi: number | null;
+  open: number | null;
+  total: number | null;
+  closed: boolean;
+}
+
+export interface StallsReading {
+  state: "online" | "asleep" | "offline" | "unlinked" | "capped";
+  at: number | null;
+  sites: StallSite[];
+}
+
+/** Shapes Tesla's nearby_charging_sites into Rover's list of Superchargers. */
+export function toStalls(data: Record<string, any>): StallSite[] {
+  const list: any[] = Array.isArray(data.superchargers) ? data.superchargers : [];
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const out: StallSite[] = [];
+  for (const s of list) {
+    const lat = num(s?.location?.lat);
+    const lon = num(s?.location?.long ?? s?.location?.lon);
+    if (lat == null || lon == null) continue;
+    out.push({
+      name: String(s?.name ?? "Supercharger").slice(0, 120),
+      lat,
+      lon,
+      distanceMi: num(s?.distance_miles),
+      open: num(s?.available_stalls),
+      total: num(s?.total_stalls),
+      closed: s?.site_closed === true,
+    });
+  }
+  return out.slice(0, 12);
+}
+
+/**
+ * Open stalls at the Superchargers near the truck. Only asks Tesla when the truck's last reading says
+ * it's awake, so it never wakes a parked truck. Kept for three minutes so two phones pay once.
+ */
+export async function readStalls(env: Env, opts: { now?: Date } = {}): Promise<StallsReading> {
+  const now = opts.now ?? new Date();
+  if (!(await env.ROVER_KV.get(K.tokens))) return { state: "unlinked", at: null, sites: [] };
+  const cached = await env.ROVER_KV.get<{ reading: StallsReading; savedAt: number }>(K.stalls, "json");
+  if (cached && now.getTime() - cached.savedAt < 180_000) return cached.reading;
+  const truck = await env.ROVER_KV.get<{ reading: TruckReading; savedAt: number }>(K.truckCache, "json");
+  if (!truck || truck.reading.state !== "online" || now.getTime() - truck.savedAt > 10 * 60_000) {
+    return { state: truck?.reading.state === "online" ? "offline" : "asleep", at: null, sites: cached?.reading.sites ?? [] };
+  }
+  const v = await vehicle(env);
+  if (!(await spend(env, now))) return { state: "capped", at: cached?.reading.at ?? null, sites: cached?.reading.sites ?? [] };
+  const res = await fleet(env, `/api/1/vehicles/${v.vin}/nearby_charging_sites`);
+  if (res.status === 408) return { state: "asleep", at: null, sites: [] };
+  if (res.status === 401) throw new RoverError("Tesla sign-in expired. Reconnect the truck from Settings.", 401);
+  if (!res.ok) throw new RoverError(`The truck didn't answer (HTTP ${res.status}).`);
+  const data = (await res.json()) as { response?: Record<string, unknown> };
+  const reading: StallsReading = { state: "online", at: now.getTime(), sites: toStalls(data.response ?? {}) };
+  await env.ROVER_KV.put(K.stalls, JSON.stringify({ reading, savedAt: now.getTime() }));
+  return reading;
+}
+
 /**
  * Sends a destination to the truck's navigation, the same as sharing it from the Tesla app.
  * Tesla handles this command through its REST API, so it needs no paired key.

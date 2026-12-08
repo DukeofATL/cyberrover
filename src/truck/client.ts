@@ -140,6 +140,27 @@ export function fetchTruck(link: TruckLink, wake = false): Promise<TruckReading>
   return request<TruckReading>(link.base, `/api/truck${wake ? "?wake=1" : ""}`, { token: link.token, timeoutMs: wake ? 45_000 : 20_000 });
 }
 
+/** One Supercharger near the truck, as the backend reports it. */
+export interface StallSite {
+  name: string;
+  lat: number;
+  lon: number;
+  distanceMi: number | null;
+  open: number | null;
+  total: number | null;
+  closed: boolean;
+}
+
+export interface StallsReading {
+  state: "online" | "asleep" | "offline" | "unlinked" | "capped";
+  at: number | null;
+  sites: StallSite[];
+}
+
+export function fetchStalls(link: TruckLink): Promise<StallsReading> {
+  return request<StallsReading>(link.base, "/api/stalls", { token: link.token, timeoutMs: 20_000 });
+}
+
 export function sendNav(link: TruckLink, text: string): Promise<{ ok: boolean; note: string }> {
   return request(link.base, "/api/nav", { method: "POST", token: link.token, body: JSON.stringify({ text }), timeoutMs: 50_000 });
 }

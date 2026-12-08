@@ -3,6 +3,7 @@ import { APP_DEFAULTS, planTrip } from "../src/engine";
 import { daySchedule } from "../src/rover/schedule";
 import { captureFromHash, validBase, type TruckReading } from "../src/truck/client";
 import { chargeAhead, freshReading, truckLine } from "../src/truck/charge";
+import { siteAt, stallWords, stallsWorthAsking } from "../src/truck/stalls";
 
 const reading = (over: Partial<TruckReading> = {}): TruckReading => ({
   state: "online",
@@ -68,5 +69,31 @@ describe("truck reading", () => {
     expect(ahead.arrivePct).toBe(19);
     expect(ahead.planPct).toBe(20);
     expect(chargeAhead(schedule, schedule.stops[schedule.stops.length - 1].mile, 60, "BASE")).toBeNull();
+  });
+});
+
+describe("stall check", () => {
+  const site = (over = {}) => ({ name: "Jacksonville, FL", lat: 30.4, lon: -81.62, distanceMi: 6, open: 8, total: 12, closed: false, ...over });
+  const stop = { lat: 30.405, lon: -81.625 };
+
+  it("matches the planned stop to the Supercharger beside it, and nothing farther than a mile and a half", () => {
+    const far = site({ name: "Downtown", lat: 30.33, lon: -81.66 });
+    expect(siteAt([far, site()], stop)?.name).toBe("Jacksonville, FL");
+    expect(siteAt([far], stop)).toBeNull();
+  });
+
+  it("words the count, and warns when the site is nearly full or closed", () => {
+    expect(stallWords(site())).toEqual({ text: "8 of 12 stalls open", tone: "live" });
+    expect(stallWords(site({ open: 1 }))).toEqual({ text: "1 of 12 stalls open", tone: "watch" });
+    expect(stallWords(site({ open: 0 }))).toEqual({ text: "All 12 stalls busy", tone: "watch" });
+    expect(stallWords(site({ closed: true }))?.text).toBe("Site closed");
+    expect(stallWords(site({ open: null }))).toBeNull();
+  });
+
+  it("asks only while the truck is awake and within 30 miles", () => {
+    expect(stallsWorthAsking(reading({ lat: 30.2, lon: -81.6 }), stop)).toBe(true);
+    expect(stallsWorthAsking(reading({ lat: 29.21, lon: -81.1 }), stop)).toBe(false);
+    expect(stallsWorthAsking(reading({ state: "asleep", lat: 30.2, lon: -81.6 }), stop)).toBe(false);
+    expect(stallsWorthAsking(reading({ lat: 30.2, lon: -81.6 }), null)).toBe(false);
   });
 });

@@ -71,6 +71,18 @@ export function fakeTesla(opts: { asleepReads?: number; asleepCommands?: number;
         },
       });
     }
+    if (url.endsWith("/nearby_charging_sites")) {
+      return ok({
+        response: {
+          superchargers: [
+            { location: { lat: 30.4, long: -81.62 }, name: "Jacksonville, FL - Busch Drive", distance_miles: 6.2, available_stalls: 8, total_stalls: 12, site_closed: false },
+            { location: { lat: 30.33, long: -81.66 }, name: "Jacksonville, FL - Downtown", distance_miles: 11.4, available_stalls: 0, total_stalls: 8, site_closed: false },
+            { name: "No location" },
+          ],
+          destination_charging: [],
+        },
+      });
+    }
     if (url.endsWith("/wake_up")) return ok({ response: { state: "online" } });
     if (url.endsWith("/command/navigation_request")) {
       if (asleepCommands > 0) {

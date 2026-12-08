@@ -190,6 +190,26 @@ describe("Rover's API", () => {
     expect(JSON.parse(cmd.body)).toMatchObject({ type: "share_ext_content_raw", value: { "android.intent.extra.TEXT": "Buc-ee's, Daytona Beach, FL" } });
   });
 
+  it("reads open stalls only while the truck is awake, and keeps them three minutes", async () => {
+    const tesla = fakeTesla({ asleepReads: 1 });
+    const { env } = makeEnv(tesla.fetcher);
+    const { token } = await linkTruck(env);
+    const stalls = () => tesla.calls.filter((c) => c.url.endsWith("/nearby_charging_sites")).length;
+    await call(env, "/api/truck", { headers: auth(token) });
+    const asleep = (await (await call(env, "/api/stalls", { headers: auth(token) })).json()) as { state: string };
+    expect(asleep.state).toBe("asleep");
+    expect(stalls()).toBe(0);
+    await env.ROVER_KV.delete("truck:cache");
+    await call(env, "/api/truck", { headers: auth(token) });
+    const r = (await (await call(env, "/api/stalls", { headers: auth(token) })).json()) as { state: string; sites: { name: string; open: number; total: number; lon: number }[] };
+    expect(r.state).toBe("online");
+    expect(r.sites).toHaveLength(2);
+    expect(r.sites[0]).toMatchObject({ name: "Jacksonville, FL - Busch Drive", open: 8, total: 12, lon: -81.62 });
+    await call(env, "/api/stalls", { headers: auth(token) });
+    expect(stalls()).toBe(1);
+    expect(tesla.calls.some((c) => c.url.endsWith("/wake_up"))).toBe(false);
+  });
+
   it("stops at the daily safety cap", async () => {
     const tesla = fakeTesla();
     const { env, kv } = makeEnv(tesla.fetcher);

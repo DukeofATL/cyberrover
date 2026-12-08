@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTruck } from "../truck/useTruck";
 import { familyLink, postEta } from "../truck/client";
+import { useStalls } from "../truck/stalls";
 import { agoWords, chargeAhead, freshReading, truckParts } from "../truck/charge";
 import {
   LIMIT_HOURS,
@@ -964,6 +965,7 @@ function StopItem(props: {
   const kind = stop.kind === "depart" ? "start" : stop.kind === "arrive" ? "hotel" : "charge";
   const nodeIcon: IconName | null = stop.kind === "arrive" ? "bed" : stop.kind === "work" ? "live" : middle ? "bolt" : null;
   const hotel = stop.kind === "arrive" ? hotelPhone(stop) : null;
+  const stalls = useStalls(stop.point, middle);
   const where = stop.nodeId === "DEST" ? "Bethany" : stop.nodeId === "ORIGIN" ? "home" : "overnight";
   const meta =
     stop.kind === "depart"
@@ -976,6 +978,12 @@ function StopItem(props: {
           ? `Mile ${Math.round(stop.mile)} · LIVE work stop · ${Math.round(stop.minutes)} min`
           : `Mile ${Math.round(stop.mile)} · ${Math.round(stop.minutes)} min stop`;
   const chips: ReactNode[] = [];
+  if (stalls)
+    chips.push(
+      <span className={`chip ${stalls.tone === "watch" ? "alert" : "live"}`} key="stalls">
+        <Icon name="bolt" size={13} /> {stalls.text}
+      </span>,
+    );
   if (!middle) {
     chips.push(
       <span className="chip" key="soc">

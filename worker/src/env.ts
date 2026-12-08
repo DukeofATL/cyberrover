@@ -31,6 +31,7 @@ export const K = {
   family: "family:token",
   eta: "family:eta",
   truckCache: "truck:cache",
+  stalls: "truck:stalls",
   usage: (day: string) => `usage:${day}`,
 } as const;
 

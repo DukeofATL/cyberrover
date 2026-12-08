@@ -13,7 +13,7 @@ import {
 import { AUTH_URL, K, SCOPES, type Env } from "./env";
 import { publicKeyPem } from "./keys";
 import { familyPage, messagePage, phoneLinkPage, setupPage } from "./pages";
-import { RoverError, chooseVehicle, exchangeCode, getCreds, readTruck, registerPartner, sendDestination, type Vehicle } from "./tesla";
+import { RoverError, chooseVehicle, exchangeCode, getCreds, readStalls, readTruck, registerPartner, sendDestination, type Vehicle } from "./tesla";
 import { html, json, randomToken } from "./util";
 
 /** What Rover posts for the family page. No position, ever. */
@@ -227,6 +227,10 @@ async function api(request: Request, env: Env, url: URL, path: string, method: s
   if (path === "/api/truck" && method === "GET") {
     const reading = await readTruck(env, { wake: url.searchParams.get("wake") === "1" });
     return json(reading);
+  }
+
+  if (path === "/api/stalls" && method === "GET") {
+    return json(await readStalls(env));
   }
 
   if (path === "/api/nav" && method === "POST") {
