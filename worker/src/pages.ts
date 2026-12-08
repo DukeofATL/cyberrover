@@ -69,9 +69,9 @@ export function setupPage(v: SetupView): string {
     2,
     v.hasCreds,
     "Paste its client ID and secret",
-    v.hasCreds
-      ? `<p class="muted">${v.credsFromEnv ? "Read from the Worker's secrets." : "Saved."}</p>`
-      : `<form method="post" action="/setup/keys"><label for="id">Client ID</label><input id="id" name="client_id" autocomplete="off" required>
+    v.credsFromEnv
+      ? `<p class="muted">Read from the Worker's secrets.</p>`
+      : `${v.hasCreds ? `<p class="muted">Saved. If Tesla refuses them, paste both again here.</p>` : ""}<form method="post" action="/setup/keys"><label for="id">Client ID</label><input id="id" name="client_id" autocomplete="off" required>
          <label for="secret">Client secret</label><input id="secret" name="client_secret" type="password" autocomplete="off" required>
          <button type="submit">SAVE</button></form>
          <p class="muted">They stay in this Worker's storage and are never shown again.</p>`,

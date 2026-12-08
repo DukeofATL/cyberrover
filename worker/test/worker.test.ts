@@ -78,6 +78,11 @@ describe("setup", () => {
     form.set("client_secret", "mine");
     expect((await call(env, "/setup/keys", { method: "POST", body: form, headers: { cookie: cookie2 } })).status).toBe(303);
 
+    // The owner can paste them again if Tesla refuses them.
+    const page2 = await (await call(env, "/setup", { headers: { cookie: cookie2 } })).text();
+    expect(page2).toContain("paste both again");
+    expect(page2).toContain('action="/setup/keys"');
+
     // Once the Tesla app is saved, nobody else can take setup.
     const stranger = await call(env, "/setup");
     expect(await stranger.text()).toContain("belongs to the browser that opened it first");
