@@ -103,7 +103,7 @@ describe("stop count follows the engine", () => {
       expect(charges).toBe(day.chargeStopCount - (id === "THU" ? 1 : 0));
     }
     const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
-    expect(fri.stops.some((stop) => /Tesla picks/.test(stop.name))).toBe(true);
+    expect(fri.stops.some((stop) => /picked by the truck/.test(stop.name))).toBe(true);
   });
 });
 

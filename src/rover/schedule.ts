@@ -285,7 +285,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         break;
       }
     }
-    enroute.push({ legIndex, nodeId: null, kind: "charge", name: `Charge stop${corridor} (Tesla picks)`, mile: at, minutes: 0, point: null });
+    enroute.push({ legIndex, nodeId: null, kind: "charge", name: `Supercharger${corridor}, picked by the truck`, mile: at, minutes: 0, point: null });
   }
   // Charge minutes follow the engine's totals (before and after the work stop on Thursday), split stop by
   // stop by what each stop has to add so the stretch after it arrives at 20% or better.

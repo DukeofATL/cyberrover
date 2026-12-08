@@ -34,6 +34,12 @@ export function chargeAhead(schedule: DaySchedule, atMile: number, socPct: numbe
 
 /** One line for the truck, like "64% · 201 mi rated · charging 150 kW, 22 min to 80%". */
 export function truckLine(r: TruckReading): string {
+  const { head, state } = truckParts(r);
+  return [head, state].filter(Boolean).join(" · ");
+}
+
+/** The reading in two pieces: charge and range ("64% · 201 mi rated"), then what the truck is doing. */
+export function truckParts(r: TruckReading): { head: string; state: string } {
   const parts: string[] = [];
   if (r.soc != null) parts.push(`${Math.round(r.soc)}%`);
   if (r.rangeMi != null) parts.push(`${Math.round(r.rangeMi)} mi rated`);
@@ -48,7 +54,8 @@ export function truckLine(r: TruckReading): string {
   } else {
     parts.push("parked");
   }
-  return parts.join(" · ");
+  const state = parts.pop() ?? "";
+  return { head: parts.join(" · "), state };
 }
 
 /** "22 min", "about 3 hr", "about 21 hr". */

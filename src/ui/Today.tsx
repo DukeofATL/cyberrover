@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTruck } from "../truck/useTruck";
 import { familyLink, postEta } from "../truck/client";
-import { agoWords, chargeAhead, freshReading, truckLine } from "../truck/charge";
+import { agoWords, chargeAhead, freshReading, truckParts } from "../truck/charge";
 import {
   LIMIT_HOURS,
   SHORT_PLACE,
@@ -628,6 +628,8 @@ function TrackPanel(props: {
   );
 }
 
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 function TruckRow({ truck, ahead }: { truck: NonNullable<ReturnType<typeof useTruck>>; ahead: ReturnType<typeof chargeAhead> }) {
   const r = truck.reading;
   const stale = r?.at != null && Date.now() - r.at > 10 * 60_000;
@@ -635,7 +637,14 @@ function TruckRow({ truck, ahead }: { truck: NonNullable<ReturnType<typeof useTr
     <>
       <div className="truck-row">
         {r?.soc != null && <Battery frac={r.soc / 100} />}
-        <span className="grow mono">TRUCK {r && r.state !== "unlinked" ? truckLine(r) : truck.busy ? "reading" : "no reading yet"}</span>
+        {r && r.state !== "unlinked" ? (
+          <span className="grow">
+            <span className="tr-head mono">TRUCK {truckParts(r).head}</span>
+            <span className="tr-state">{cap(truckParts(r).state)}</span>
+          </span>
+        ) : (
+          <span className="grow mono">TRUCK {truck.busy ? "reading" : "no reading yet"}</span>
+        )}
         <button className="mini" disabled={truck.busy} onClick={() => void truck.refresh(r?.state === "asleep")}>
           {r?.state === "asleep" ? "WAKE" : "READ"}
         </button>

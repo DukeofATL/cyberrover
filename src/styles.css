@@ -584,6 +584,16 @@ button.chip {
   flex: 1;
   min-width: 0;
 }
+.truck-row .tr-head {
+  display: block;
+  color: var(--text-1);
+}
+.truck-row .tr-state {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-3);
+  margin-top: 2px;
+}
 .manual summary {
   font-size: var(--fs-xs);
   color: var(--text-3);
@@ -2513,6 +2523,22 @@ input[type="range"] {
   stroke-dashoffset: 11;
   animation-name: orbit-tail;
 }
+/* In the top bar the light runs one lap when the ETA moves, then fades so the mark rests clean. */
+.brand .orbit-head {
+  animation: orbit 2.4s linear 1, orbit-out 2.4s linear 1 forwards;
+}
+.brand .orbit-tail {
+  animation: orbit-tail 2.4s linear 1, orbit-out 2.4s linear 1 forwards;
+}
+@keyframes orbit-out {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 @keyframes orbit {
   from {
     stroke-dashoffset: 0;
@@ -2531,7 +2557,9 @@ input[type="range"] {
 }
 @media (prefers-reduced-motion: reduce) {
   .orbit-head,
-  .orbit-tail {
+  .orbit-tail,
+  .brand .orbit-head,
+  .brand .orbit-tail {
     animation: none;
     stroke-opacity: 0;
   }

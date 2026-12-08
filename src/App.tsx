@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DAY_ORDER, planTrip, tripOdds, withChoice, type DayId } from "./engine";
 import { useLivePlan } from "./conditions/hooks";
 import { tripAbs } from "./conditions/time";
@@ -152,13 +152,24 @@ export default function App() {
   const dayReading = reading && reading.dayId === dayId ? reading : null;
   const trackingDay = plan.days.find((d) => d.id === tracking)!;
   const limitations = userNotes(liveData?.limitations ?? []);
+  // The rings are the data orbiting the drive: when the ETA on screen moves or fresh traffic lands, the mark runs one lap.
+  const shownDay = plan.days.find((d) => d.id === dayId)!;
+  const etaKey = `${live.updatedAt ?? ""}|${Math.round(shownDay.arriveAbs.likely + (dayReading ? dayReading.gapMinutes : 0))}`;
+  const lastEta = useRef({ dayId, etaKey });
+  const [spin, setSpin] = useState(0);
+  useEffect(() => {
+    const was = lastEta.current;
+    lastEta.current = { dayId, etaKey };
+    // Switching days changes the clock too, but that isn't news.
+    if (was.dayId === dayId && was.etaKey !== etaKey) setSpin((n) => n + 1);
+  }, [dayId, etaKey]);
 
   return (
     <TruckProvider value={truck}>
     <div className="app">
       <header className="topbar">
         <h1 className="brand">
-          <Patch master="large" />
+          <Patch key={spin} master="large" orbit={spin ? 1 : undefined} />
           <Wordmark />
           <span className="sr-only">Rover</span>
         </h1>
