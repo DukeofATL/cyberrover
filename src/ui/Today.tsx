@@ -579,7 +579,9 @@ function TruckRow({ truck, ahead }: { truck: NonNullable<ReturnType<typeof useTr
       {truck.error && <p className="note warn-text">{truck.error}</p>}
       {ahead && (
         <p className={`sub ${ahead.arrivePct < 12 ? "warn-text" : ""}`}>
-          About {Math.max(0, ahead.arrivePct)}% at {cleanName(ahead.stop.name)} in {Math.round(ahead.milesToGo)} mi. The plan arrives with {ahead.planPct}%.
+          {ahead.arrivePct <= 0
+            ? `At today's ${Math.round(r?.soc ?? 0)}%, you'd need a charge before ${cleanName(ahead.stop.name)}, ${Math.round(ahead.milesToGo)} mi away. The plan arrives with ${ahead.planPct}%.`
+            : `About ${ahead.arrivePct}% at ${cleanName(ahead.stop.name)} in ${Math.round(ahead.milesToGo)} mi. The plan arrives with ${ahead.planPct}%.`}
         </p>
       )}
     </div>

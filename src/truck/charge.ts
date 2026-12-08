@@ -39,7 +39,7 @@ export function truckLine(r: TruckReading): string {
   if (r.rangeMi != null) parts.push(`${Math.round(r.rangeMi)} mi rated`);
   if (r.charging === "Charging") {
     const kw = r.chargerKw ? `charging ${Math.round(r.chargerKw)} kW` : "charging";
-    const left = r.minutesToLimit && r.chargeLimit ? `, ${r.minutesToLimit} min to ${r.chargeLimit}%` : "";
+    const left = r.minutesToLimit && r.chargeLimit ? `, ${durationWords(r.minutesToLimit)} to ${r.chargeLimit}%` : "";
     parts.push(kw + left);
   } else if (r.shift && r.shift !== "P" && r.speedMph != null) {
     parts.push(`${Math.round(r.speedMph)} mph`);
@@ -49,6 +49,12 @@ export function truckLine(r: TruckReading): string {
     parts.push("parked");
   }
   return parts.join(" · ");
+}
+
+/** "22 min", "about 3 hr", "about 21 hr". */
+export function durationWords(minutes: number): string {
+  if (minutes < 90) return `${Math.round(minutes)} min`;
+  return `about ${Math.round(minutes / 60)} hr`;
 }
 
 export function agoWords(at: number | null, now = Date.now()): string {

@@ -45,6 +45,9 @@ describe("truck reading", () => {
     expect(truckLine(reading({ charging: "Charging", chargerKw: 152.4, minutesToLimit: 22, shift: "P" }))).toBe(
       "64% · 201 mi rated · charging 152 kW, 22 min to 80%",
     );
+    expect(truckLine(reading({ charging: "Charging", chargerKw: 1.2, minutesToLimit: 1255, shift: "P" }))).toBe(
+      "64% · 201 mi rated · charging 1 kW, about 21 hr to 80%",
+    );
     expect(truckLine(reading({ state: "asleep", shift: null }))).toBe("64% · 201 mi rated · asleep");
   });
 
