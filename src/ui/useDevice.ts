@@ -51,7 +51,12 @@ export function useGps(): GpsState & { start: () => void; stop: () => void } {
           at: pos.timestamp,
           error: null,
         }),
-      (err) => setState((s) => ({ ...s, error: err.code === 1 ? "Location permission was denied. Allow it for Rover in Chrome's site settings." : err.message })),
+      (err) => setState((s) => ({ ...s, error: err.code === 1
+              ? "Location permission was denied. Allow it for Rover in Chrome's site settings."
+              : err.code === 3
+                ? "No location fix yet. Rover keeps trying."
+                : "Location isn't available right now. Rover keeps trying."
+ })),
       { enableHighAccuracy: true, maximumAge: 30_000, timeout: 60_000 },
     );
   }, []);

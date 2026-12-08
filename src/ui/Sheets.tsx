@@ -506,7 +506,7 @@ export function DriveMode(props: {
           <span className="pt" style={{ left: "0%" }} />
           {schedule.breaks.map(({ suggestion: b }) => (
             <span key={b.mile} className="pt opt" style={{ left: at(b.mile) }}>
-              {tracked && b.mile < tracked.mile && <Icon name="check" size={10} />}
+              <Icon name={tracked && b.mile < tracked.mile ? "check" : "baby"} size={11} />
             </span>
           ))}
           {schedule.stops
@@ -522,15 +522,16 @@ export function DriveMode(props: {
           {tracked && <span className="pt me" style={{ left: at(tracked.mile) }} />}
         </div>
         <div className="strip-legend">
-          <span>{tracked ? `Mile ${Math.round(tracked.mile)} of ${Math.round(total)}` : `${Math.round(total)} mi today`}</span>
+          <span>{`Mile ${Math.round(tracked?.mile ?? 0)} of ${Math.round(total)}`}</span>
           <span>
             {whereEnd === "hotel" ? "Hotel" : whereEnd === "home" ? "Home" : "Bethany"} {Math.round(tracked ? Math.max(0, total - tracked.mile) : total)} mi
           </span>
         </div>
         {breakAhead && (
           <div className="drive-break">
-            <Icon name="baby" size={16} /> Optional break at {breakAhead.spot.name},{" "}
-            {Math.round(tracked ? Math.max(0, breakAhead.mile - tracked.mile) : breakAhead.mile)} mi, {formatClock(breakAhead.atAbs + (tracked ? tracked.rawGapMinutes : 0))}
+            <Icon name="baby" size={16} /> Optional Brody break ·{" "}
+            {Math.round(tracked ? Math.max(0, breakAhead.mile - tracked.mile) : breakAhead.mile)} mi{tracked ? " to go" : ""} ·{" "}
+            {formatClock(breakAhead.atAbs + (tracked ? tracked.rawGapMinutes : 0))}
           </div>
         )}
       </section>

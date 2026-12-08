@@ -120,7 +120,7 @@ export function BatteryRoute(props: {
 
   const clock = (abs: number) => formatClock(abs).replace(/ (AM|PM)$/, "");
   return (
-    <svg viewBox={`0 0 ${W} ${TRACK + 76}`} role="img" aria-label={`Battery along the route. ${lowestWords(schedule)}`}>
+    <svg className="batt-chart" viewBox={`0 0 ${W} ${TRACK + 76}`} role="img" aria-label={`Battery along the route. ${lowestWords(schedule)}`}>
       <line x1={L} x2={R} y1={y(1)} y2={y(1)} stroke="var(--line)" strokeDasharray="2 4" />
       <line x1={L} x2={R} y1={y(0.5)} y2={y(0.5)} stroke="var(--line)" strokeDasharray="2 4" />
       <line x1={L} x2={R} y1={y(soc.buffer)} y2={y(soc.buffer)} stroke="var(--text-3)" strokeDasharray="4 4" />
