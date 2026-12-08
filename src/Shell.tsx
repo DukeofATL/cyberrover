@@ -77,7 +77,14 @@ export function UpdateBanner() {
       <button className="btn ghost" onClick={() => setNeedRefresh(false)}>
         LATER
       </button>
-      <button className="btn solid" onClick={() => void updateServiceWorker(true)}>
+      <button
+        className="btn solid"
+        onClick={() => {
+          void updateServiceWorker(true);
+          // If the new version takes over without the page noticing, reload anyway.
+          window.setTimeout(() => location.reload(), 4000);
+        }}
+      >
         RELOAD
       </button>
     </div>
