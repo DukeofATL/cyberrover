@@ -1,9 +1,11 @@
-import { BYPASS_VIA, SCENARIOS, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
+import { BYPASS_VIA, SCENARIOS, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
 import { chargeMinutes, traceSoc } from "../engine/soc";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
+import { formatClock } from "../engine/format";
+import { parseClock } from "../engine/model";
 import type { DayId, DayPlan, PlanInput, TripPlan } from "../engine";
-import { chainsForPlan, chargerNodes, nodePoint } from "../conditions/graph";
+import { chainsForPlan, chargerNodes, maybeNode, nodePoint } from "../conditions/graph";
 import type { LatLon } from "../conditions/types";
 import { hasField } from "./places";
 import { BREAK_MIN, suggestBreak, type BreakSuggestion } from "./breaks";
@@ -47,6 +49,30 @@ export interface ScheduleStop {
   departSoc: number;
   /** One-word care for each of the family at this stop, for the badges. Empty at home. */
   care: CareBadge[];
+  /** At a hotel: the trip to the nearby Supercharger that gets the truck to the morning charge level. */
+  overnight?: OvernightCharge;
+}
+
+export interface OvernightCharge {
+  chargerId: string;
+  /** Charger name without the "Supercharger" prefix. */
+  name: string;
+  address: string | null;
+  point: LatLon;
+  /** Hotel to charger, one way. */
+  miles: number;
+  kw: number;
+  fromSoc: number;
+  toSoc: number;
+  /** Minutes plugged in. */
+  chargeMin: number;
+  /** Minutes from leaving the hotel to parking back there: drive, charge, drive. */
+  totalMin: number;
+  /** Engine absolute minutes: leaves the hotel after check-in, and parks back there. */
+  startAbs: number;
+  doneAbs: number;
+  /** The hotel has its own EV charger, so plugging in there overnight is a slower free option. */
+  hotelEv: boolean;
 }
 
 export interface CareBadge {
@@ -118,6 +144,55 @@ function stopDetail(leg: GraphLeg, input: PlanInput) {
 
 function nameOnly(name: string): string {
   return name.replace(/^Supercharger\s+/, "");
+}
+
+
+/** Check-in and unloading before one adult takes the truck to charge. */
+export const CHECKIN_MIN = 15;
+
+function milesBetween(a: LatLon, b: LatLon): number {
+  const r = (d: number) => (d * Math.PI) / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
+  return 2 * 3958.8 * Math.asin(Math.sqrt(h));
+}
+
+/** The Supercharger trip after a hotel arrival that brings the truck back up for the next morning. */
+export function overnightCharge(hotelId: string | null, arriveAbs: number, fromSoc: number, input: PlanInput): OvernightCharge | undefined {
+  if (!hotelId) return undefined;
+  const hotel = maybeNode(hotelId);
+  if (!hotel || hotel.type !== "hotel") return undefined;
+  const toSoc = input.morningSoc;
+  if (toSoc <= fromSoc + 0.005) return undefined;
+  const here = { lat: hotel.lat, lon: hotel.lon };
+  let best: { node: ReturnType<typeof chargerNodes>[number]; miles: number } | undefined;
+  for (const node of chargerNodes()) {
+    const miles = milesBetween(here, { lat: node.lat, lon: node.lon });
+    if (!best || miles < best.miles) best = { node, miles };
+  }
+  if (!best || best.miles > 5) return undefined;
+  const scenario = SCENARIOS[input.scenario];
+  const kw = (best.node as { kw?: number }).kw ?? V2_PEAK_KW;
+  const rate = kw <= V2_PEAK_KW ? scenario.florenceKw : scenario.chargeKw;
+  const chargeMin = chargeMinutes(fromSoc, toSoc, rate);
+  // Road miles run about a third longer than straight-line; town driving at about 25 mph, three minutes at the least.
+  const driveMin = Math.max(3, Math.round(((best.miles * 1.3) / 25) * 60));
+  const totalMin = chargeMin + driveMin * 2;
+  const startAbs = arriveAbs + CHECKIN_MIN;
+  return {
+    chargerId: best.node.id,
+    name: nameOnly(best.node.name),
+    address: (best.node as { address?: string }).address ?? null,
+    point: { lat: best.node.lat, lon: best.node.lon },
+    miles: Math.round(best.miles * 1.3 * 10) / 10,
+    kw,
+    fromSoc,
+    toSoc,
+    chargeMin,
+    totalMin,
+    startAbs,
+    doneAbs: startAbs + totalMin,
+    hotelEv: /on-site EV/i.test((hotel as { notes?: string }).notes ?? ""),
+  };
 }
 
 interface Raw {
@@ -395,6 +470,9 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   // Family needs at each stop.
   let longest = 0;
   let lastFeed = day.departAbs;
+  // The overnight charge starts from the final arrival time, so it's set after food and field time move the stops.
+  const last = stops[stops.length - 1];
+  last.overnight = overnightCharge(last.nodeId, last.arriveAbs, trace.end, input);
   stops.forEach((stop, i) => {
     const tasks: FamilyTask[] = [];
     if (i > 0) {
@@ -448,6 +526,16 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       }
       tasks.push({ who: "Everyone", text: "Coat goes on Brody at the door, never under the harness." });
       tasks.push({ who: "Minnie", text: "Carrier comes in first, with her litter and water." });
+      const night = stop.overnight;
+      if (night) {
+        tasks.push({
+          who: "Everyone",
+          text:
+            `Charge tonight: once everyone's checked in, one adult takes the truck to ${night.name}, ${night.miles} mi away, ` +
+            `${Math.round(night.fromSoc * 100)}% to ${Math.round(night.toSoc * 100)}%. About ${Math.round(night.totalMin)} min round trip, back about ${formatClock(night.doneAbs)}.` +
+            (night.hotelEv ? " Or plug in at the hotel's own EV charger overnight." : ""),
+        });
+      }
     }
     stop.tasks = tasks;
     stop.care = careFor(stop, i > 0 ? stop.arriveAbs - stops[i - 1].departAbs : 0, tasks, day, windowedWork(stop));
@@ -462,9 +550,21 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     },
     { who: "Minnie", text: "Minnie's carrier latched and belted" },
     { who: "Nash", text: "Nash clipped into his harness" },
-    { who: "Truck", text: `Truck charged to ${Math.round(startSoc * 100)}%` },
+    {
+      who: "Truck",
+      text: `Truck charged to ${Math.round(startSoc * 100)}%`,
+      sub: dayId === "WED" ? "Charged at home" : dayId === "MON" ? "Charge in Connecticut over the weekend" : "Charged last night near the hotel",
+    },
     { who: "Supplies", text: "Water, food and litter pan in reach" },
   ];
+  if (windowed && workStop) {
+    const range = input.workWindow ?? { start: "13:00", end: "15:00" };
+    checklist.push({
+      who: "Supplies",
+      text: "Laptop and phone charged for LIVE",
+      sub: `${formatClock(parseClock(range.start))} to ${formatClock(parseClock(range.end))} from ${nameOnly(workStop.name).replace(/\s*[–-].*$/, "")}`,
+    });
+  }
 
   // Trace the outline through every stop with a known point (chargers, Florence, the bridge) so
   // tracking follows the real corridor, not a straight line between overnights.

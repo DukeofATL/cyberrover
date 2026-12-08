@@ -97,6 +97,27 @@ export function BatteryRoute(props: {
   }
   const last = stops[stops.length - 1];
   pts.push({ m: total, s: last.arriveSoc, label: socPct(last.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: -9 });
+  // Point labels dodge one another: each tries its own side, then the other side, then drops out.
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [
+    // The buffer caption at the left of its line.
+    { x0: L, x1: L + 82, y0: y(soc.buffer) - 18, y1: y(soc.buffer) - 2 },
+  ];
+  const labelAt: (number | null)[] = pts.map((p) => {
+    if (!p.label) return null;
+    const w = p.label.length * 7.5;
+    const px = x(p.m) + (p.anchor === "start" ? 9 : -8);
+    const x0 = p.anchor === "start" ? px : px - w;
+    const tries = [p.dy, p.dy > 0 ? -5 : 13, p.dy > 0 ? 26 : -18];
+    for (const dy of tries) {
+      const base = y(p.s) + dy;
+      const box = { x0, x1: x0 + w, y0: base - 12, y1: base + 2 };
+      if (box.y0 < 0 || box.y1 > BOT + 14) continue;
+      if (boxes.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
+      boxes.push(box);
+      return dy;
+    }
+    return null;
+  });
   const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.m).toFixed(1)} ${y(p.s).toFixed(1)}`).join(" ");
   const area = `${d} L${x(total).toFixed(1)} ${BOT} L${x(0).toFixed(1)} ${BOT} Z`;
   const showFloor = soc.lowest < soc.buffer;
@@ -140,10 +161,10 @@ export function BatteryRoute(props: {
       {pts.map((p, i) => (
         <g key={i}>
           <circle cx={x(p.m)} cy={y(p.s)} r={3.5} fill="var(--bg-0)" stroke="var(--charge)" strokeWidth={2} />
-          {p.label && (
+          {p.label && labelAt[i] != null && (
             <text
               x={x(p.m) + (p.anchor === "start" ? 9 : -8)}
-              y={y(p.s) + p.dy}
+              y={y(p.s) + (labelAt[i] ?? p.dy)}
               fontSize={12}
               fontWeight={600}
               fill="var(--charge)"

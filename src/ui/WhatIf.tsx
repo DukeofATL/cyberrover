@@ -197,7 +197,11 @@ export function WhatIfPanel(props: {
         </div>
         <p className="note">
           North holds means every day north stays under {LIMIT_HOURS} hours of driving and you reach Bethany by 7:00 PM Friday. The return stays under {LIMIT_HOURS}{" "}
-          hours {Math.round(returnOdds * 100)}% of the time. Driving totals {formatHours(driveTotal / 60)} h, {shiftWords(driveTotal - planDriveTotal).replace("later", "more").replace("earlier", "less")}.
+          hours {Math.round(returnOdds * 100)}% of the time. Driving totals {formatHours(driveTotal / 60)} h,{" "}
+          {formatHours(driveTotal / 60) === formatHours(planDriveTotal / 60)
+            ? "same as plan"
+            : shiftWords(Math.sign(driveTotal - planDriveTotal) * Math.max(3, Math.abs(driveTotal - planDriveTotal))).replace("later", "more").replace("earlier", "less")}
+          .
         </p>
 
         <div className="wi-levers">

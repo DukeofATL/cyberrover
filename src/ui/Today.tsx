@@ -798,6 +798,19 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
       spot: { name: node.name, address: node.address, lat: node.lat, lon: node.lon, phone: node.phone },
     });
   }
+  const night = stop.kind === "arrive" ? stop.overnight : undefined;
+  if (night) {
+    tiles.push({
+      key: "overnight",
+      icon: "bolt",
+      iconClass: "charge-text",
+      value: `${socPct(night.fromSoc)} → ${socPct(night.toSoc)} tonight`,
+      valueClass: "charge-text",
+      lines: [`${cleanName(night.name)} · ${night.miles} mi`, `About ${Math.round(night.totalMin)} min, back ${formatClock(night.doneAbs)}`],
+      bar: { from: night.fromSoc, to: night.toSoc, buffer: socLines[0] },
+      spot: { name: `Tesla Supercharger ${cleanName(night.name)}`, lat: night.point.lat, lon: night.point.lon, address: night.address ?? undefined },
+    });
+  }
   // Check hours against when the truck is actually there, so a place that shuts before arrival hands over to its backup.
   const arriveClock = stop.arriveAbs;
   const leaveClock = Math.max(stop.departAbs, stop.arriveAbs);
@@ -957,6 +970,12 @@ function StopItem(props: {
     chips.push(
       <span className="chip alert" key="alert">
         <Icon name="warn" size={13} /> Needs a look
+      </span>,
+    );
+  if (stop.overnight && !open)
+    chips.push(
+      <span className="chip" key="night">
+        <Icon name="bolt" size={13} className="charge-text" /> Charge tonight
       </span>,
     );
   if (hotel)

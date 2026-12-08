@@ -255,6 +255,18 @@ function DayMap(props: {
     for (let i = ys.length - 2; i >= 0; i -= 1) ys[i] = Math.min(ys[i], ys[i + 1] - GAP);
   }
 
+  // The ocean label sits in the widest gap between cards, and drops out when no gap is wide enough.
+  let oceanY: number | null = null;
+  let oceanRoom = 0;
+  for (let y = H * 0.12; y <= H * 0.9; y += 4) {
+    const room = ys.reduce((m, cy) => Math.min(m, Math.abs(cy - y)), Infinity);
+    if (room > oceanRoom) {
+      oceanRoom = room;
+      oceanY = y;
+    }
+  }
+  if (oceanRoom < 44) oceanY = null;
+
   const tracking = props.activeDay === props.dayId && props.reading?.onRoute ? props.reading : null;
   const others = DAY_ORDER.filter((id) => id !== props.dayId);
   const nodes: ReactNode[] = placed.map((c, i) => {
@@ -287,9 +299,11 @@ function DayMap(props: {
     <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${SOL[props.dayId]} route with its stops`}>
         <Land xy={xy} />
-        <text x={W * 0.75} y={H * 0.55} fontSize={11} fill="var(--text-3)" fillOpacity={0.6} fontFamily="var(--font-mono)" letterSpacing="0.3em" textAnchor="middle">
-          ATLANTIC
-        </text>
+        {oceanY != null && (
+          <text x={W * 0.75} y={oceanY + 4} fontSize={11} fill="var(--text-3)" fillOpacity={0.6} fontFamily="var(--font-mono)" letterSpacing="0.3em" textAnchor="middle">
+            ATLANTIC
+          </text>
+        )}
         {others.map((id) => (
           <path
             key={id}
