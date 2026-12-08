@@ -36,4 +36,33 @@ describe("leave-by card on Today", () => {
     expect(card).toMatch(/Plan leaves at \d+%/);
     expect(await render(60)).toBeNull();
   });
+
+  it("shows the day recap once the arrival is logged", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.clear();
+    const wed = planTrip(APP_DEFAULTS).days.find((d) => d.id === "WED")!;
+    const arrive = wed.arriveAbs.likely + 15;
+    localStorage.setItem(
+      "cyberrover-log-v1",
+      JSON.stringify([
+        { id: "a", at: tripInstant(wed.departAbs + 5).toISOString(), kind: "depart", text: "departed home", odoMi: 4100 },
+        { id: "b", at: tripInstant(arrive).toISOString(), kind: "arrive", text: "arrived North Jacksonville", soc: 0.3, odoMi: 4100 + Math.round(wed.miles) },
+      ]),
+    );
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(tripInstant(arrive + 20));
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const root = createRoot(el);
+    await act(async () => {
+      root.render(<App />);
+    });
+    const text = el.querySelector('[aria-label="Day recap"]')?.textContent ?? "";
+    expect(text).toContain("Arrived 15 min behind plan");
+    expect(text).toContain("Pulled in at 30%");
+    expect(text).toContain("Share with family");
+    act(() => root.unmount());
+    el.remove();
+    localStorage.clear();
+  });
 });

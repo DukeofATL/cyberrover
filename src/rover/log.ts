@@ -16,6 +16,8 @@ export interface LogEntry {
   lon?: number;
   /** Plan gap in minutes at the time, positive means behind. */
   gapMinutes?: number;
+  /** The truck's odometer when a linked truck gave a fresh reading. */
+  odoMi?: number;
 }
 
 const KEY = "cyberrover-log-v1";

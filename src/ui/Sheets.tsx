@@ -404,6 +404,8 @@ export function DriveMode(props: {
     schedule.breaks.map((b) => b.suggestion).find((b) => b.mile < next.mile && (tracked ? b.mile > tracked.mile + 0.5 : true)) ?? null;
   const [logged, setLogged] = useState<string | null>(null);
   const stalls = useStalls(next.point, next.kind === "charge" || next.kind === "work");
+  const truck = useTruck();
+  const truckNow = truck && freshReading(truck.reading, Date.now()) ? truck.reading : null;
 
   useEffect(() => {
     if (!gps.on) gps.start();
@@ -442,6 +444,8 @@ export function DriveMode(props: {
       lat: gps.point?.lat,
       lon: gps.point?.lon,
       gapMinutes: tracked ? Math.round(tracked.gapMinutes) : undefined,
+      soc: truckNow?.soc != null ? truckNow.soc / 100 : undefined,
+      odoMi: truckNow?.odometerMi ?? undefined,
     });
     setLogged(`${label} logged.`);
     setTimeout(() => setLogged(null), 2500);

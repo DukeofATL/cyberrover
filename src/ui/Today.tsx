@@ -25,11 +25,13 @@ import { scheduleFlags, scheduleTone, type CareBadge, type DaySchedule, type Sch
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { BREAK_MIN, type BreakSuggestion } from "../rover/breaks";
 import { leaveBy, type LeaveBy } from "../rover/leaveby";
+import { countWords, dayRecap, gapPhrase, hoursWords, recapText, type DayRecap } from "../rover/recap";
+import { readLog } from "../rover/log";
 import { deadlineKind, deadlineText } from "../rover/deadlines";
 import { foodAt, pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
 import { Battery, Glyph, Icon, SOL, StatusPill, type IconName, type Tone } from "./parts";
-import { BatteryRoute, lowestWords, socPct } from "./BatteryRoute";
+import { BatteryRoute, lowestWords, socPct, townOf } from "./BatteryRoute";
 import type { GpsState } from "./useDevice";
 
 const JACKET_WORDS = { none: "No jacket", light: "Light layer", jacket: "Jacket", heavy: "Heavy coat" } as const;
@@ -191,6 +193,9 @@ export function Today(props: {
       ? truck.reading
       : null;
   const leave = leaveBy(schedule, day.departAbs, props.nowAbs, truckForLeave, reading?.onRoute ? reading.mile : null);
+  // Re-read the log every half minute with the clock, so an arrival logged on the Log tab shows here.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const recap = useMemo(() => dayRecap(schedule, readLog()), [schedule, Math.floor(props.nowAbs)]);
   const leaveOpen = leave != null;
   const refreshTruck = truck?.refresh;
   useEffect(() => {
@@ -270,6 +275,7 @@ export function Today(props: {
   return (
     <div className="screen">
       {leave && <LeavePanel leave={leave} />}
+      {recap && <RecapPanel recap={recap} place={townOf(day.toName)} />}
       <section className="panel hero" aria-label="Arrival">
         <div className="hero-top">
           <StatusPill tone={tone} />
@@ -561,6 +567,45 @@ export function Today(props: {
         </ol>
       </section>
     </div>
+  );
+}
+
+function RecapPanel({ recap, place }: { recap: DayRecap; place: string }) {
+  const at = clockParts(recap.arriveAbs);
+  const tone = recap.arriveGap > 45 ? "watch" : "ok";
+  const pctLine =
+    recap.arrivePct != null ? `Pulled in at ${recap.arrivePct}%, plan ${recap.planArrivePct}%.` : `Plan pulls in at ${recap.planArrivePct}%. No charge was logged at arrival.`;
+  return (
+    <section className="panel recap" aria-label="Day recap">
+      <div className="row">
+        <span className="label">Day recap</span>
+        <span className="label">{place}</span>
+      </div>
+      <div className="leave-time">
+        {at.t}
+        <small>{at.ap}</small>
+      </div>
+      <div className={`leave-line ${tone}`}>
+        <Icon name="bed" size={15} /> Arrived {gapPhrase(recap.arriveGap)}. Plan was {formatClock(recap.planArriveAbs)}.
+      </div>
+      <div className="leave-line">
+        <Icon name="wheel" size={15} />{" "}
+        {[
+          recap.miles != null ? `${recap.miles} mi, plan ${recap.planMiles}` : `Plan ${recap.planMiles} mi`,
+          recap.roadMinutes != null ? `${hoursWords(recap.roadMinutes)} on the road, plan ${hoursWords(recap.planRoadMinutes)}` : null,
+        ]
+          .filter(Boolean)
+          .join(". ")}
+        .
+      </div>
+      <div className="leave-line">
+        <Battery frac={(recap.arrivePct ?? recap.planArrivePct) / 100} /> {pctLine} {countWords(recap.charges, "charge stop", "charge stops").replace(/^./, (c) => c.toUpperCase())}, plan{" "}
+        {recap.planCharges}.
+      </div>
+      <button className="pill neutral recap-share" onClick={() => void shareText("Rover day recap", recapText(recap, place, formatClock))}>
+        <Icon name="share" size={13} /> Share with family
+      </button>
+    </section>
   );
 }
 

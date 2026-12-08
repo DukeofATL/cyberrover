@@ -76,6 +76,7 @@ export function Log(props: {
   const { schedule } = props;
   const truck = useTruck();
   const truckSoc = truck && freshReading(truck.reading, Date.now()) ? truck.reading.soc : null;
+  const truckOdo = truck && freshReading(truck.reading, Date.now()) ? truck.reading.odometerMi : null;
   const [entries, setEntries] = useState<LogEntry[]>(() => readLog());
   const [soc, setSoc] = useState("");
   const [note, setNoteState] = useState(() => {
@@ -112,6 +113,7 @@ export function Log(props: {
       lat: props.gps.point?.lat,
       lon: props.gps.point?.lon,
       gapMinutes: props.reading?.onRoute ? Math.round(props.reading.gapMinutes) : undefined,
+      odoMi: truckOdo ?? undefined,
     });
     setEntries(next);
     setSoc("");

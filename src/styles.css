@@ -2152,6 +2152,12 @@ input[type="range"] {
 .panel.leave.watch {
   border-color: color-mix(in srgb, var(--watch) 55%, var(--line));
 }
+.panel.recap {
+  border-color: color-mix(in srgb, var(--live) 40%, var(--line));
+}
+.recap-share {
+  margin-top: 12px;
+}
 .leave-time {
   font-size: 40px;
   font-weight: 600;
