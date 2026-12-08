@@ -299,6 +299,7 @@ export default function App() {
           <Options
             input={input}
             livePlan={plan}
+            isLive={Boolean(live.updatedAt && liveData)}
             schedules={schedules}
             dayId={dayId}
             onPick={(day, letter) => setInput(withChoice(input, day, letter))}

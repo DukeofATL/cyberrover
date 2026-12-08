@@ -13,10 +13,12 @@ export function shortStop(stop: Pick<ScheduleStop, "kind" | "name" | "nodeId">):
     if (stop.nodeId === "DEST") return "Bethany";
   }
   return stop.name
+    .replace(/^Supercharger on the (\S+) side.*$/, "$1 charger")
     .replace(/^Florence SC.*$/, "Florence")
     .replace(/\s*\(.*\)$/, "")
     .replace(/,\s*[A-Z]{2}\b.*$/, "")
-    .replace(/\s+-\s+.*$/, "");
+    .replace(/\s+-\s+.*$/, "")
+    .replace(/\s+Township$/, "");
 }
 
 /** The town for an overnight or an end: "Emporia" from "Hampton Inn Emporia VA". */
@@ -26,7 +28,7 @@ export function townOf(name: string): string {
   const base = inParens ? inParens[1] : name;
   return base
     .replace(/^(Tru by Hilton|Hampton Inn( & Suites)?|Hilton Garden Inn|Home2 Suites( by Hilton)?)\s+/i, "")
-    .replace(/\s+(Airport|I-\d+).*$/, "")
+    .replace(/\s+(Airport|I-\d+|Speedway).*$/, "")
     .replace(/[,\s]+[A-Z]{2}$/, "")
     .replace(/[–-].*$/, "")
     .trim();

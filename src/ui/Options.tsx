@@ -41,6 +41,8 @@ export function Options(props: {
   input: PlanInput;
   /** The live plan Today shows; the current pick reads from it so both screens agree. */
   livePlan: TripPlan;
+  /** True once live traffic has loaded for the current picks, so the pick's time can be called live. */
+  isLive: boolean;
   schedules: Record<DayId, DaySchedule>;
   /** The day picked in the strip above, shown first when it has a choice. */
   dayId: DayId;
@@ -68,7 +70,7 @@ export function Options(props: {
     <div className="screen">
       <button className="keyline" onClick={() => setShowKey((v) => !v)} aria-expanded={showKey}>
         <Icon name="info" size={18} />
-        <span className="grow">% = odds every day stays under 8.5 h</span>
+        <span className="grow">Trip odds: every day stays under 8.5 h</span>
         <Icon name="chev" size={16} />
       </button>
       {showKey && (
@@ -129,7 +131,7 @@ export function Options(props: {
                     {r.day.placeholder ? ", hotel not booked" : ""}
                   </span>
                   <span className="facts">
-                    {r.isPicked ? "Live ETA " : "Arrive "}
+                    {r.isPicked && props.isLive ? "Live ETA " : "Arrive "}
                     <b>{formatClock(r.arriveAbs)}</b> · {formatHoursUnit(r.day.driveHours.likely)}
                   </span>
                   {r.liveTag && (
@@ -138,9 +140,9 @@ export function Options(props: {
                     </span>
                   )}
                 </span>
-                <span className={`odds st-${oddsTone(r.pct)}`} aria-label={`${r.pct}% odds`}>
+                <span className={`odds st-${oddsTone(r.pct)}`} aria-label={`${r.pct}% trip odds`}>
                   <Glyph tone={oddsTone(r.pct)} size={12} />
-                  {r.pct}%
+                  {r.pct}%<small>trip</small>
                 </span>
                 <span className="daybars">
                   {d.scored.map((id) => {

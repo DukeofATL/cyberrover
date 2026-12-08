@@ -399,7 +399,7 @@ export function Today(props: {
           </span>
           <span className="stat">
             <Icon name="check" size={15} className={`st-${oddsTone}`} />
-            <b>{oddsPct}%</b> odds
+            <b>{oddsPct}%</b> day odds
           </span>
         </div>
       </section>

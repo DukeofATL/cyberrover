@@ -2643,3 +2643,13 @@ input[type="range"] {
   }
 }
 
+.opt .odds small {
+  align-self: flex-end;
+  margin: 0 0 5px -2px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}

@@ -43,7 +43,7 @@ describe("every screen renders on every day", () => {
       expect(el.textContent).toContain("CHARGE STOPS");
       click(byText(el, ".toggle button", "Day"));
       click(byText(el, ".tabs .tab", "OPTIONS"));
-      expect(el.textContent).toContain("% = odds every day stays under 8.5 h");
+      expect(el.textContent).toContain("Trip odds: every day stays under 8.5 h");
       click(byText(el, ".tabs .tab", "LOG"));
       expect(el.textContent).toContain("LIKELY NEXT");
     }
@@ -57,7 +57,8 @@ describe("every screen renders on every day", () => {
     expect(el.querySelector(".confirm-bar")).not.toBeNull();
     click(byText(el, ".confirm-bar button", "Keep"));
     expect(el.querySelector(".confirm-bar")).toBeNull();
-    expect(el.textContent).toContain("Live ETA");
+    // With no live traffic loaded, nothing claims to be live.
+    expect(el.textContent).not.toContain("Live ETA");
     // Wednesday's B and C end too far south for Thursday's 1 PM LIVE, and say so; A doesn't.
     const wedRows = Array.from(el.querySelector('[aria-label="Where Wednesday ends"]')!.querySelectorAll(".opt"));
     expect(wedRows.map((row) => row.querySelector(".opt-tag")?.textContent?.trim() ?? null)).toEqual([null, "Misses LIVE", "Misses LIVE"]);
