@@ -7,7 +7,7 @@ import { useTripState } from "./state/useTripState";
 import { daySchedule, scheduleTone, type DaySchedule } from "./rover/schedule";
 import { activeDay, readTrack } from "./rover/tracking";
 import { requestPersist } from "./rover/log";
-import { Glyph, Patch, SOL, TabIcon, Wordmark } from "./ui/parts";
+import { Glyph, Icon, Patch, SOL, TabIcon, Wordmark } from "./ui/parts";
 import { Today, cleanName } from "./ui/Today";
 import { Options } from "./ui/Options";
 import { Traverse } from "./ui/Traverse";
@@ -101,11 +101,17 @@ export default function App() {
           <span className="sr-only">Rover</span>
         </h1>
         <span className="spacer" />
-        <button className={`icon-btn ${night ? "on" : ""}`} onClick={() => setNight((n) => !n)} aria-pressed={night}>
-          NIGHT
+        <button
+          className={`icon-btn ${night ? "on" : ""}`}
+          onClick={() => setNight((n) => !n)}
+          aria-pressed={night}
+          aria-label="Night mode"
+          title="Night mode"
+        >
+          <Icon name="moon" size={20} />
         </button>
-        <button className="icon-btn" onClick={() => setSheet("settings")} aria-label="SET, settings">
-          SET
+        <button className="icon-btn" onClick={() => setSheet("settings")} aria-label="Settings" title="Settings">
+          <Icon name="sliders" size={20} />
         </button>
       </header>
 
@@ -119,9 +125,7 @@ export default function App() {
                 <span className="dw">{day.weekday.slice(0, 3)} </span>
                 {Number(day.date.slice(8))}
               </div>
-              <div className="g">
-                <Glyph tone={scheduleTone(schedules[id])} size={14} />
-              </div>
+              <Glyph tone={scheduleTone(schedules[id])} size={12} />
             </button>
           );
         })}
@@ -147,11 +151,13 @@ export default function App() {
             nowAbs={nowAbs}
             onChecklist={() => setSheet("checklist")}
             onDrive={() => setDrive(true)}
+            onOptions={() => setTab("options")}
           />
         )}
         {tab === "traverse" && (
           <Traverse
             schedules={schedules}
+            dayId={dayId}
             activeDay={tracking}
             reading={reading}
             gpsPoint={fix?.point ?? null}
@@ -162,12 +168,22 @@ export default function App() {
             }}
           />
         )}
-        {tab === "options" && <Options input={input} plan={baseline} onPick={(day, letter) => setInput(withChoice(input, day, letter))} />}
+        {tab === "options" && (
+          <Options
+            input={input}
+            livePlan={plan}
+            schedules={schedules}
+            dayId={dayId}
+            onPick={(day, letter) => setInput(withChoice(input, day, letter))}
+          />
+        )}
         {tab === "log" && (
-          <Log gps={gps} reading={reading} fromPlace={cleanName(trackingDay.fromName)} toPlace={cleanName(trackingDay.toName)} />
+          <Log gps={gps} reading={reading} schedule={schedules[tracking]} nowAbs={nowAbs} fromPlace={cleanName(trackingDay.fromName)} toPlace={cleanName(trackingDay.toName)} />
         )}
         {tab === "today" && <div className="footer">
-          <p className="note">
+          <Icon name="check" size={14} />
+          <div className="grow">
+          <p>
             {live.updatedAt && liveData
               ? `Live traffic and weather from ${new Date(live.updatedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`
               : live.error
@@ -180,7 +196,7 @@ export default function App() {
               <summary>
                 {limitations.length} live data note{limitations.length === 1 ? "" : "s"}
               </summary>
-              <ul className="tasks">
+              <ul className="why-list">
                 {limitations.map((text, i) => (
                   <li key={i}>
                     <span>{text}</span>
@@ -189,6 +205,7 @@ export default function App() {
               </ul>
             </details>
           )}
+          </div>
         </div>}
       </main>
 

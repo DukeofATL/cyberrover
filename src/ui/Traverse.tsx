@@ -1,15 +1,16 @@
-import type { ReactElement } from "react";
-import { BYPASS_VIA, DAY_ORDER, formatClock, type DayId } from "../engine";
+import { useState, type ReactNode } from "react";
+import { BYPASS_VIA, DAY_ORDER, formatClock, formatHours, formatHoursUnit, type DayId } from "../engine";
 import type { LatLon } from "../conditions/types";
-import type { DaySchedule } from "../rover/schedule";
+import { scheduleTone, type DaySchedule } from "../rover/schedule";
 import type { TrackReading } from "../rover/tracking";
-import { SOL } from "./parts";
+import { Icon, SOL, StatusPill, type IconName } from "./parts";
+import { shortStop, townOf } from "./BatteryRoute";
+import { clockParts } from "./Today";
 
-const W = 360;
-const H = 720;
-const BOUNDS = { minLat: 25.9, maxLat: 41.9, minLon: -81.6, maxLon: -72.4 };
+const W = 340;
 const NORTH: DayId[] = ["WED", "THU", "FRI"];
 const RETURN_SHIFT = 7;
+const WHOLE = { minLat: 25.9, maxLat: 41.9, minLon: -81.6, maxLon: -72.4 };
 
 /**
  * Simplified Atlantic coastline, Miami to Connecticut, as lat/lon pairs. Land is everything
@@ -43,22 +44,25 @@ const STATES: { t: string; lat: number; lon: number }[] = [
   { t: "CT", lat: 41.62, lon: -72.75 },
 ];
 
-function xy(p: LatLon): [number, number] {
-  const midLat = ((BOUNDS.minLat + BOUNDS.maxLat) / 2) * (Math.PI / 180);
-  const lonSpan = (BOUNDS.maxLon - BOUNDS.minLon) * Math.cos(midLat);
-  const latSpan = BOUNDS.maxLat - BOUNDS.minLat;
-  const scale = Math.min((W - 40) / lonSpan, (H - 40) / latSpan);
-  const x = 20 + (p.lon - BOUNDS.minLon) * Math.cos(midLat) * scale + ((W - 40) - lonSpan * scale) / 2;
-  const y = 20 + (BOUNDS.maxLat - p.lat) * scale;
-  return [x, y];
+type Proj = (p: LatLon) => [number, number];
+
+/** An equirectangular projection that fits the bounds into a box, centered. */
+function projector(b: typeof WHOLE, box: { x: number; y: number; w: number; h: number }): Proj {
+  const k = Math.cos((((b.minLat + b.maxLat) / 2) * Math.PI) / 180);
+  const lonSpan = (b.maxLon - b.minLon) * k;
+  const latSpan = b.maxLat - b.minLat;
+  const scale = Math.min(box.w / lonSpan, box.h / latSpan);
+  const ox = box.x + (box.w - lonSpan * scale) / 2;
+  const oy = box.y + (box.h - latSpan * scale) / 2;
+  return (p) => [ox + (p.lon - b.minLon) * k * scale, oy + (b.maxLat - p.lat) * scale];
 }
 
-function path(points: LatLon[]): string {
+function pathOf(points: LatLon[], xy: Proj): string {
   return points.map((p, i) => `${i === 0 ? "M" : "L"}${xy(p)[0].toFixed(1)},${xy(p)[1].toFixed(1)}`).join(" ");
 }
 
-function shape(pairs: [number, number][]): string {
-  return `${path(pairs.map(([lat, lon]) => ({ lat, lon })))} Z`;
+function shape(pairs: [number, number][], xy: Proj): string {
+  return `${pathOf(pairs.map(([lat, lon]) => ({ lat, lon })), xy)} Z`;
 }
 
 /** Point along a schedule's outline at a mile mark. */
@@ -74,190 +78,403 @@ function pointAtMile(schedule: DaySchedule, mile: number): LatLon {
   return line[line.length - 1];
 }
 
-/** A small ringed planet: the map's mark for home, overnights and Bethany. */
-function Planet({ x, y, r, big }: { x: number; y: number; r: number; big?: boolean }) {
+function Land({ xy }: { xy: Proj }) {
   return (
-    <g>
-      {big && <circle cx={x} cy={y} r={r + 4} fill="none" stroke="var(--line-hi)" strokeWidth={1} />}
-      <circle cx={x} cy={y} r={r} fill="var(--text-1)" stroke="var(--bg-0)" strokeWidth={1.5} />
-      <ellipse cx={x} cy={y} rx={r * 2} ry={r * 0.5} fill="none" stroke="var(--logo-cyan)" strokeWidth={1.2} transform={`rotate(-8 ${x} ${y})`} />
+    <>
+      <path d={shape(COAST, xy)} fill="var(--panel)" stroke="var(--line-hi)" strokeWidth={1} strokeLinejoin="round" />
+      <path d={shape(LONG_ISLAND, xy)} fill="var(--panel)" stroke="var(--line-hi)" strokeWidth={1} strokeLinejoin="round" />
+      {STATES.map((s) => {
+        const [x, y] = xy({ lat: s.lat, lon: s.lon });
+        return (
+          <text key={s.t} x={x} y={y} fontSize={11} fill="var(--text-3)" fillOpacity={0.5} fontFamily="var(--font-mono)" letterSpacing="0.2em" textAnchor="middle">
+            {s.t}
+          </text>
+        );
+      })}
+    </>
+  );
+}
+
+function Rover({ xy, point }: { xy: Proj; point: LatLon }) {
+  const [x, y] = xy(point);
+  return (
+    <g className="trv-rover">
+      <circle cx={x} cy={y} r={14} fill="none" stroke="var(--accent)" strokeWidth={1.5} className="pulse" />
+      <circle cx={x} cy={y} r={5} fill="var(--accent)" stroke="var(--text-1)" strokeWidth={1.6} />
     </g>
   );
 }
 
-function hours(minutes: number): string {
-  return `${Math.round(minutes / 6) / 10}`;
+function Bridge({ xy, route }: { xy: Proj; route: "I95" | "BYPASS" }) {
+  if (route !== "BYPASS") return null;
+  const [x, y] = xy({ lat: BYPASS_VIA.lat, lon: BYPASS_VIA.lon });
+  return (
+    <g>
+      <rect x={x - 4} y={y - 4} width={8} height={8} rx={1.5} fill="var(--bg-0)" stroke="var(--charge)" strokeWidth={1.5} transform={`rotate(45 ${x} ${y})`} />
+      <text x={x - 9} y={y + 16} fontSize={10} fill="var(--charge)" fontFamily="var(--font-mono)" textAnchor="end" letterSpacing="0.08em" paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
+        TAPPAN ZEE
+      </text>
+    </g>
+  );
+}
+
+function Driven({ xy, schedule, reading }: { xy: Proj; schedule: DaySchedule; reading: TrackReading }) {
+  return (
+    <path
+      d={pathOf([...schedule.line.filter((_, i) => schedule.lineMiles[i] <= reading.mile), pointAtMile(schedule, reading.mile)], xy)}
+      fill="none"
+      stroke="var(--text-1)"
+      strokeWidth={4}
+      strokeLinecap="round"
+    />
+  );
 }
 
 export function Traverse(props: {
   schedules: Record<DayId, DaySchedule>;
+  /** The day the strip above has picked. */
+  dayId: DayId;
+  /** The day tracking is reading. */
   activeDay: DayId;
   reading: TrackReading | null;
   gpsPoint: LatLon | null;
   route: "I95" | "BYPASS";
   onPickDay: (day: DayId) => void;
 }) {
-  const { schedules, activeDay, reading } = props;
-  const activeIndex = DAY_ORDER.indexOf(activeDay);
-  const sum = (ids: DayId[], f: (s: DaySchedule) => number) => ids.reduce((acc, id) => acc + f(schedules[id]), 0);
-  const back = DAY_ORDER.filter((id) => !NORTH.includes(id));
-  const charges = (s: DaySchedule) => s.stops.filter((stop) => stop.kind === "charge" || stop.kind === "work").length;
-
-  const ticks: ReactElement[] = [];
-  for (let lat = 27; lat <= 41; lat += 2) {
-    const [, y] = xy({ lat, lon: BOUNDS.minLon });
-    ticks.push(
-      <g key={`lt${lat}`}>
-        <line x1={W - 14} x2={W} y1={y} y2={y} stroke="var(--line-hi)" strokeWidth={1} />
-        <text x={W - 17} y={y + 3} fontSize={9} fill="var(--text-3)" fontFamily="var(--font-mono)" textAnchor="end">
-          {lat}°
-        </text>
-      </g>,
-    );
-  }
-
+  const [mode, setMode] = useState<"day" | "trip">("day");
+  const s = props.schedules[props.dayId];
   return (
     <div className="screen">
-      <section className="panel hero mission-strip" aria-label="Mission totals">
-        <div className="stat">
-          <span className="k">NORTH</span>
-          <span className="v">{Math.round(sum(NORTH, (s) => s.totalMiles)).toLocaleString()}</span>
-          <span className="s">mi · {hours(sum(NORTH, (s) => s.day.driveMinutes.likely))} h driving</span>
-        </div>
-        <div className="stat">
-          <span className="k">RETURN</span>
-          <span className="v">{Math.round(sum(back, (s) => s.totalMiles)).toLocaleString()}</span>
-          <span className="s">mi · {hours(sum(back, (s) => s.day.driveMinutes.likely))} h driving</span>
-        </div>
-        <div className="stat">
-          <span className="k">CHARGES</span>
-          <span className="v">{sum(DAY_ORDER, charges)}</span>
-          <span className="s">stops, both ways</span>
-        </div>
-      </section>
-
-      <section className="panel traverse" aria-label="Traverse map">
-        <div className="row">
-          <span className="label">Traverse</span>
-          <span className="legend">
-            <i className="sw north" /> North <i className="sw south" /> Return <i className="sw done" /> Driven
+      <section className="panel trv" aria-label="Traverse map">
+        <div className="trv-head">
+          <span className="label">
+            {s.day.weekday.slice(0, 3)} {Number(s.day.date.slice(8))} · {SOL[props.dayId]}
           </span>
+          <div className="toggle" role="group" aria-label="Map view">
+            <button className={mode === "day" ? "on" : ""} aria-pressed={mode === "day"} onClick={() => setMode("day")}>
+              Day
+            </button>
+            <button className={mode === "trip" ? "on" : ""} aria-pressed={mode === "trip"} onClick={() => setMode("trip")}>
+              Whole trip
+            </button>
+          </div>
         </div>
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route from Deerfield Beach to Bethany with overnight stops">
+        {mode === "day" ? <DayMap {...props} /> : <TripMap {...props} />}
+      </section>
+      {mode === "day" ? <DaySummary schedule={s} /> : <TripSummary schedules={props.schedules} />}
+      <p className="note" style={{ padding: "0 4px" }}>
+        Routes trace the planned stops, not road geometry. {mode === "day" ? "Tap a stop to open it on Today." : "Tap a route to open its day."}
+      </p>
+    </div>
+  );
+}
 
-                    <path d={shape(COAST)} fill="var(--panel)" stroke="var(--line-hi)" strokeWidth={1} strokeLinejoin="round" />
-          <path d={shape(LONG_ISLAND)} fill="var(--panel)" stroke="var(--line-hi)" strokeWidth={1} strokeLinejoin="round" />
-          {STATES.map((s) => {
-            const [x, y] = xy({ lat: s.lat, lon: s.lon });
+interface CardSpec {
+  key: string;
+  mile: number;
+  point: LatLon;
+  name: string;
+  sub: string;
+  icon: IconName | null;
+  kind: "start" | "charge" | "opt" | "end";
+}
+
+function DayMap(props: {
+  schedules: Record<DayId, DaySchedule>;
+  dayId: DayId;
+  activeDay: DayId;
+  reading: TrackReading | null;
+  gpsPoint: LatLon | null;
+  route: "I95" | "BYPASS";
+  onPickDay: (day: DayId) => void;
+}) {
+  const s = props.schedules[props.dayId];
+  const H = 520;
+  const lats = s.line.map((p) => p.lat);
+  const lons = s.line.map((p) => p.lon);
+  const pad = 0.12;
+  const bounds = {
+    minLat: Math.min(...lats) - pad,
+    maxLat: Math.max(...lats) + pad,
+    minLon: Math.min(...lons) - pad,
+    maxLon: Math.max(...lons) + pad,
+  };
+  // The day's line sits in the left half; the stop cards take the right.
+  const xy = projector(bounds, { x: 26, y: 36, w: W * 0.46 - 30, h: H - 72 });
+  const cardX = W * 0.51;
+
+  const cards: CardSpec[] = [];
+  s.stops.forEach((stop, index) => {
+    const brk = s.breaks.find((b) => b.beforeStop === index)?.suggestion;
+    if (brk && brk.spot.lat != null && brk.spot.lon != null) {
+      cards.push({
+        key: `${stop.id}-break`,
+        mile: brk.mile,
+        point: { lat: brk.spot.lat, lon: brk.spot.lon },
+        name: brk.spot.name.replace(/\s+(County\s+)?(rest area|welcome center|service plaza|travel plaza).*$/i, " rest area"),
+        sub: `${formatClock(brk.atAbs)} · optional`,
+        icon: "baby",
+        kind: "opt",
+      });
+    }
+    if (!stop.point) return;
+    const first = s.stops[0];
+    if (stop.kind === "depart") {
+      const roll = first.minutes > 0 ? ` · roll ${clockParts(first.departAbs).t}` : "";
+      cards.push({ key: stop.id, mile: 0, point: stop.point, name: townOf(stop.name), sub: `${formatClock(s.day.departAbs)}${roll}`, icon: null, kind: "start" });
+    } else if (stop.kind === "arrive") {
+      const node = shortStop(stop) === "Hotel" ? stop.name.replace(/\s*\(.*\)$/, "") : shortStop(stop);
+      cards.push({ key: stop.id, mile: stop.mile, point: stop.point, name: node, sub: `${formatClock(stop.arriveAbs)} · mile ${Math.round(stop.mile)}`, icon: "bed", kind: "end" });
+    } else {
+      cards.push({
+        key: stop.id,
+        mile: stop.mile,
+        point: stop.point,
+        name: shortStop(stop),
+        sub: `${formatClock(stop.arriveAbs)} · ${Math.round(stop.minutes)} min${stop.kind === "work" ? " · LIVE" : ""}`,
+        icon: stop.kind === "work" ? "live" : "bolt",
+        kind: "charge",
+      });
+    }
+  });
+
+  // Each card sits level with its stop, nudged apart so none overlap.
+  const GAP = 62;
+  const placed = cards.map((c) => ({ ...c, y: xy(c.point)[1] })).sort((a, b) => a.y - b.y);
+  const ys = placed.map((c) => Math.max(34, Math.min(H - 34, c.y)));
+  for (let i = 1; i < ys.length; i += 1) ys[i] = Math.max(ys[i], ys[i - 1] + GAP);
+  const over = ys.length > 0 ? ys[ys.length - 1] - (H - 34) : 0;
+  if (over > 0) {
+    ys[ys.length - 1] -= over;
+    for (let i = ys.length - 2; i >= 0; i -= 1) ys[i] = Math.min(ys[i], ys[i + 1] - GAP);
+  }
+
+  const tracking = props.activeDay === props.dayId && props.reading?.onRoute ? props.reading : null;
+  const others = DAY_ORDER.filter((id) => id !== props.dayId);
+  const nodes: ReactNode[] = placed.map((c, i) => {
+    const [x, y] = xy(c.point);
+    const color = c.kind === "charge" ? "var(--charge)" : c.kind === "opt" ? "var(--text-2)" : "var(--text-1)";
+    const r = c.kind === "charge" ? 14 : c.kind === "start" ? 9 : 13;
+    return (
+      <g key={c.key}>
+        <line
+          x1={x + r}
+          y1={y}
+          x2={cardX}
+          y2={ys[i]}
+          stroke={c.kind === "charge" ? "var(--charge)" : "var(--line-hi)"}
+          strokeWidth={1.2}
+          strokeDasharray={c.kind === "opt" ? "3 3" : undefined}
+        />
+        <circle cx={x} cy={y} r={r} fill="var(--bg-0)" stroke={color} strokeWidth={2} strokeDasharray={c.kind === "opt" ? "3 2.5" : undefined} />
+        {c.kind === "start" && <circle cx={x} cy={y} r={4} fill="var(--text-1)" />}
+        {c.icon && (
+          <g transform={`translate(${x - 8} ${y - 8})`} style={{ color }}>
+            <Icon name={c.icon} size={16} />
+          </g>
+        )}
+      </g>
+    );
+  });
+
+  return (
+    <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${SOL[props.dayId]} route with its stops`}>
+        <Land xy={xy} />
+        <text x={W * 0.75} y={H * 0.55} fontSize={11} fill="var(--text-3)" fillOpacity={0.6} fontFamily="var(--font-mono)" letterSpacing="0.3em" textAnchor="middle">
+          ATLANTIC
+        </text>
+        {others.map((id) => (
+          <path
+            key={id}
+            d={pathOf(props.schedules[id].line, xy)}
+            fill="none"
+            stroke="var(--text-3)"
+            strokeOpacity={0.45}
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
+            transform={NORTH.includes(id) ? undefined : `translate(${RETURN_SHIFT},0)`}
+          />
+        ))}
+        <path d={pathOf(s.line, xy)} fill="none" stroke="var(--text-1)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+        {tracking && <Driven xy={xy} schedule={s} reading={tracking} />}
+        <Bridge xy={xy} route={props.route} />
+        {nodes}
+        {props.gpsPoint && <Rover xy={xy} point={props.gpsPoint} />}
+      </svg>
+      {placed.map((c, i) => (
+        <button
+          key={c.key}
+          className={`map-card ${c.kind === "charge" ? "charge" : c.kind === "opt" ? "opt" : ""}`}
+          style={{ top: `${(ys[i] / H) * 100}%` }}
+          onClick={() => props.onPickDay(props.dayId)}
+          aria-label={`${c.name}, ${c.sub}. Open on Today.`}
+        >
+          <span className="n">{c.name}</span>
+          <span className="s">{c.sub}</span>
+          <Icon name="chev" size={16} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TripMap(props: {
+  schedules: Record<DayId, DaySchedule>;
+  dayId: DayId;
+  activeDay: DayId;
+  reading: TrackReading | null;
+  gpsPoint: LatLon | null;
+  route: "I95" | "BYPASS";
+  onPickDay: (day: DayId) => void;
+}) {
+  const { schedules } = props;
+  const H = 720;
+  const xy = projector(WHOLE, { x: 20, y: 20, w: W - 40, h: H - 40 });
+  const activeIndex = DAY_ORDER.indexOf(props.activeDay);
+  const tracking = props.reading?.onRoute ? props.reading : null;
+  return (
+    <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route from home to Bethany and back, with overnight stops">
+        <Land xy={xy} />
+        {DAY_ORDER.map((id) => {
+          const s = schedules[id];
+          const north = NORTH.includes(id);
+          const done = DAY_ORDER.indexOf(id) < activeIndex;
+          const picked = id === props.dayId;
+          const shift = north ? 0 : RETURN_SHIFT;
+          return (
+            <g key={id} onClick={() => props.onPickDay(id)} className="trv-day">
+              {/* Wide invisible stroke so the route is easy to tap. */}
+              <path d={pathOf(s.line, xy)} fill="none" stroke="transparent" strokeWidth={18} transform={`translate(${shift},0)`} />
+              <path
+                d={pathOf(s.line, xy)}
+                fill="none"
+                stroke={picked || done ? "var(--text-1)" : north ? "var(--text-2)" : "var(--text-3)"}
+                strokeOpacity={picked || done ? 1 : north ? 0.9 : 0.7}
+                strokeWidth={picked ? 3.4 : done ? 3 : north ? 2.2 : 1.8}
+                strokeDasharray={picked || done || north ? undefined : "5 5"}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                transform={`translate(${shift},0)`}
+              />
+              {s.stops
+                .filter((stop) => (stop.kind === "charge" || stop.kind === "work") && stop.point)
+                .map((stop) => {
+                  const [x, y] = xy(stop.point!);
+                  return <circle key={stop.id} cx={x + shift} cy={y} r={3} fill="var(--charge)" stroke="var(--bg-0)" strokeWidth={1.2} />;
+                })}
+            </g>
+          );
+        })}
+        {tracking && <Driven xy={xy} schedule={schedules[props.activeDay]} reading={tracking} />}
+        <Bridge xy={xy} route={props.route} />
+        {NORTH.map((id) => {
+          const s = schedules[id];
+          const first = s.stops[0];
+          const last = s.stops[s.stops.length - 1];
+          const ends = id === "WED" ? [first, last] : [last];
+          return ends.map((stop) => {
+            const [x, y] = xy(stop.point!);
+            const left = x > W - 130;
+            const tx = left ? x - 14 : x + 14;
+            const ty = id === "FRI" ? y - 18 : y;
+            const anchor = left ? "end" : "start";
+            const startOfTrip = id === "WED" && stop === first;
             return (
-              <text key={s.t} x={x} y={y} fontSize={11} fill="var(--text-3)" fillOpacity={0.55} fontFamily="var(--font-ui)" fontWeight={600} letterSpacing="0.2em" textAnchor="middle">
-                {s.t}
-              </text>
-            );
-          })}
-          {ticks}
-
-          {DAY_ORDER.map((id) => {
-            const s = schedules[id];
-            const north = NORTH.includes(id);
-            const done = DAY_ORDER.indexOf(id) < activeIndex;
-            const shift = north ? 0 : RETURN_SHIFT;
-            return (
-              <g key={id} onClick={() => props.onPickDay(id)} className="trv-day">
-                {/* Wide invisible stroke so the route is easy to tap. */}
-                <path d={path(s.line)} fill="none" stroke="transparent" strokeWidth={18} transform={`translate(${shift},0)`} />
-                <path
-                  d={path(s.line)}
-                  fill="none"
-                  stroke={done ? "var(--text-1)" : north ? "var(--text-2)" : "var(--text-3)"}
-                  strokeOpacity={done ? 1 : north ? 0.95 : 0.75}
-                  strokeWidth={done ? 3.4 : north ? 2.4 : 1.8}
-                  strokeDasharray={done || north ? undefined : "5 5"}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  transform={`translate(${shift},0)`}
-                />
-                {s.stops
-                  .filter((stop) => (stop.kind === "charge" || stop.kind === "work") && stop.point)
-                  .map((stop) => {
-                    const [x, y] = xy(stop.point!);
-                    return (
-                      <g key={stop.id}>
-                        <circle cx={x + shift} cy={y} r={3} fill="var(--charge)" stroke="var(--bg-0)" strokeWidth={1.2} />
-                      </g>
-                    );
-                  })}
-              </g>
-            );
-          })}
-
-          {reading?.onRoute && (
-            <path
-              d={path([
-                ...schedules[activeDay].line.filter((_, i) => schedules[activeDay].lineMiles[i] <= reading.mile),
-                pointAtMile(schedules[activeDay], reading.mile),
-              ])}
-              fill="none"
-              stroke="var(--text-1)"
-              strokeWidth={3.6}
-              strokeLinecap="round"
-            />
-          )}
-
-          {(() => {
-            if (props.route !== "BYPASS") return null;
-            const [x, y] = xy({ lat: BYPASS_VIA.lat, lon: BYPASS_VIA.lon });
-            return (
-              <g>
-                <rect x={x - 4} y={y - 4} width={8} height={8} rx={1.5} fill="var(--bg-0)" stroke="var(--charge)" strokeWidth={1.5} transform={`rotate(45 ${x} ${y})`} />
-                <text x={x - 9} y={y + 16} fontSize={9.5} fill="var(--charge)" fontFamily="var(--font-mono)" textAnchor="end" letterSpacing="0.08em" paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
-                  TAPPAN ZEE
+              <g key={`${id}-${stop.id}`}>
+                <circle cx={x} cy={y} r={startOfTrip || id === "FRI" ? 7 : 5} fill="var(--bg-0)" stroke="var(--text-1)" strokeWidth={2} />
+                <text x={tx} y={ty + 1} fontSize={12} fontWeight={600} fill="var(--text-1)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
+                  {townOf(stop.name)}
+                </text>
+                <text x={tx} y={ty + 15} fontSize={11} fill="var(--text-2)" fontFamily="var(--font-mono)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
+                  {startOfTrip ? `${SOL.WED} · ${formatClock(s.day.departAbs)}` : `${SOL[id]} · ${formatClock(stop.arriveAbs)}`}
                 </text>
               </g>
             );
-          })()}
-
-          {NORTH.map((id) => {
-            const s = schedules[id];
-            const first = s.stops[0];
-            const last = s.stops[s.stops.length - 1];
-            const ends = id === "WED" ? [first, last] : [last];
-            return ends.map((stop) => {
-              const [x, y] = xy(stop.point!);
-              const label = stop.name.replace(/^Home \(|\)$/g, "");
-              const endpoint = (id === "WED" && stop === first) || id === "FRI";
-              const left = x > W - 130;
-              const tx = left ? x - 16 : x + 16;
-              // Bethany sits in the top corner beside the bridge, so its label rides above the pin.
-              const ty = id === "FRI" ? y - 18 : y;
-              const anchor = left ? "end" : "start";
-              return (
-                <g key={`${id}-${stop.id}`}>
-                  <Planet x={x} y={y} r={endpoint ? 6 : 4.5} big={endpoint} />
-                  <text x={tx} y={ty + 1} fontSize={11} fontWeight={600} fill="var(--text-1)" fontFamily="var(--font-ui)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
-                    {label.length > 26 ? `${label.slice(0, 25)}…` : label}
-                  </text>
-                  <text x={tx} y={ty + 14} fontSize={9.5} fill="var(--text-2)" fontFamily="var(--font-mono)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
-                    {id === "WED" && stop === first ? `${SOL.WED} · ${formatClock(s.day.departAbs)}` : `${SOL[id]} · ${formatClock(stop.arriveAbs)}`}
-                  </text>
-                </g>
-              );
-            });
-          })}
-
-          {props.gpsPoint &&
-            (() => {
-              const [x, y] = xy(props.gpsPoint);
-              return (
-                <g className="trv-rover">
-                  <circle cx={x} cy={y} r={14} fill="none" stroke="var(--accent)" strokeWidth={1.5} className="pulse" />
-                  <circle cx={x} cy={y} r={5} fill="var(--accent)" stroke="var(--text-1)" strokeWidth={1.6} />
-                </g>
-              );
-            })()}
-        </svg>
-        <p className="note">Routes trace the planned stops, not road geometry. Tap a route to open its day. Cyan dots are charge stops.</p>
-      </section>
+          });
+        })}
+        {props.gpsPoint && <Rover xy={xy} point={props.gpsPoint} />}
+      </svg>
     </div>
+  );
+}
+
+function BigClock({ abs, label }: { abs: number; label: string }) {
+  const c = clockParts(abs);
+  return (
+    <div className="big-num">
+      <span className="v">
+        {c.t}
+        <small>{c.ap}</small>
+      </span>
+      <span className="label">{label}</span>
+    </div>
+  );
+}
+
+function DaySummary({ schedule }: { schedule: DaySchedule }) {
+  const last = schedule.stops[schedule.stops.length - 1];
+  return (
+    <section className="panel summary" aria-label="Day summary">
+      <div className="title">
+        <span>
+          {townOf(schedule.day.fromName)} to {townOf(schedule.day.toName)}
+        </span>
+        <StatusPill tone={scheduleTone(schedule)} />
+      </div>
+      <div className="nums">
+        <BigClock abs={schedule.day.departAbs} label="LEAVE" />
+        <BigClock abs={last.arriveAbs} label="ARRIVE" />
+        <div className="big-num">
+          <span className="v">
+            {formatHours(schedule.day.driveHours.likely)}
+            <small>h</small>
+          </span>
+          <span className="label">DRIVE</span>
+        </div>
+        <div className="big-num">
+          <span className="v">
+            {Math.round(schedule.totalMiles)}
+            <small>mi</small>
+          </span>
+          <span className="label">MILES</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function TripSummary({ schedules }: { schedules: Record<DayId, DaySchedule> }) {
+  const back = DAY_ORDER.filter((id) => !NORTH.includes(id));
+  const sum = (ids: DayId[], f: (s: DaySchedule) => number) => ids.reduce((acc, id) => acc + f(schedules[id]), 0);
+  const charges = (s: DaySchedule) => s.stops.filter((stop) => stop.kind === "charge" || stop.kind === "work").length;
+  const hours = (ids: DayId[]) => formatHoursUnit(sum(ids, (s) => s.day.driveMinutes.likely) / 60);
+  return (
+    <section className="panel summary" aria-label="Trip totals">
+      <div className="title">
+        <span>Home to Bethany and back</span>
+      </div>
+      <div className="nums three">
+        <div className="big-num">
+          <span className="v">
+            {Math.round(sum(NORTH, (s) => s.totalMiles)).toLocaleString()}
+            <small>mi</small>
+          </span>
+          <span className="label">NORTH · {hours(NORTH)}</span>
+        </div>
+        <div className="big-num">
+          <span className="v">
+            {Math.round(sum(back, (s) => s.totalMiles)).toLocaleString()}
+            <small>mi</small>
+          </span>
+          <span className="label">RETURN · {hours(back)}</span>
+        </div>
+        <div className="big-num">
+          <span className="v">{sum(DAY_ORDER, charges)}</span>
+          <span className="label">CHARGE STOPS</span>
+        </div>
+      </div>
+    </section>
   );
 }

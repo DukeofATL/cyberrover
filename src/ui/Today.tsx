@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTruck } from "../truck/useTruck";
 import { familyLink, postEta } from "../truck/client";
 import { agoWords, chargeAhead, freshReading, truckLine } from "../truck/charge";
 import {
   LIMIT_HOURS,
+  SHORT_PLACE,
   formatClock,
-  formatHours,
-  formatPercent,
+  formatHoursUnit,
+  type ChoiceDayId,
   type DayId,
   type PlanInput,
   type TripOdds,
@@ -14,17 +15,19 @@ import {
 } from "../engine";
 import { useStopWeather } from "../conditions/hooks";
 import type { LivePlanResult } from "../conditions/live";
-import { decisionDeadlines } from "../conditions/decisions";
+import type { StopForecast } from "../conditions/weather";
+import { decisionDeadlines, type DecisionDeadline } from "../conditions/decisions";
 import { mergeBands } from "../conditions/corridor";
 import { chainsForPlan, legId, maybeNode } from "../conditions/graph";
 import { formatOffsetISO, tripAbs, tripInstant } from "../conditions/time";
-import { scheduleFlags, scheduleTone, type DaySchedule, type ScheduleStop } from "../rover/schedule";
+import { scheduleFlags, scheduleTone, type CareBadge, type DaySchedule, type ScheduleStop } from "../rover/schedule";
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
-import { BREAK_MIN } from "../rover/breaks";
-import { deadlineText } from "../rover/deadlines";
+import { BREAK_MIN, type BreakSuggestion } from "../rover/breaks";
+import { deadlineKind, deadlineText } from "../rover/deadlines";
 import { pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
-import { Glyph, RangeBar, SOL, Status, StopIcon, type Tone } from "./parts";
+import { Battery, Glyph, Icon, SOL, StatusPill, type IconName, type Tone } from "./parts";
+import { BatteryRoute, lowestWords, socPct } from "./BatteryRoute";
 import type { GpsState } from "./useDevice";
 
 const JACKET_WORDS = { none: "No jacket", light: "Light layer", jacket: "Jacket", heavy: "Heavy coat" } as const;
@@ -33,6 +36,39 @@ const SEVERITY_TONE: Record<string, Tone> = { none: "ok", minor: "ok", moderate:
 export function cleanName(name: string): string {
   const home = /^Home \((.*)\)$/.exec(name);
   return (home ? home[1] : name).replace(/\s*\(live work stop\)/, "").replace(/ – .*$/, "");
+}
+
+/** "10:44" and "PM", for the big clocks. */
+export function clockParts(abs: number): { t: string; ap: string } {
+  const [t, ap] = formatClock(abs).split(" ");
+  return { t, ap: ap ?? "" };
+}
+
+function shortClock(abs: number): string {
+  return clockParts(abs).t;
+}
+
+/** Plain words for a decision on a tile: "Daytona?" over "Last call 9:06 PM". */
+export function decisionTile(d: DecisionDeadline): { big: string; small: string } {
+  const place = (letter: "A" | "B" | "C") => SHORT_PLACE[d.dayId as ChoiceDayId]?.[letter] ?? letter;
+  const kind = deadlineKind(d);
+  if (kind === "pass") return { big: `${place(d.letter)}?`, small: `Last call ${d.clock}` };
+  if (kind === "split") return { big: `${place("B")} or ${place("C")}?`, small: `Choose by ${d.clock}` };
+  return { big: `${place("B")} or ${place("C")}?`, small: "Choose before you leave" };
+}
+
+/** Miles along the day at a planned clock. */
+function mileAtAbs(schedule: DaySchedule, abs: number): number {
+  return plannedFraction(schedule, abs) * schedule.totalMiles;
+}
+
+function hotelPhone(stop: ScheduleStop): { name: string; phone: string } | null {
+  const node = maybeNode(stop.nodeId);
+  return node?.type === "hotel" && node.phone ? { name: node.name, phone: node.phone } : null;
+}
+
+function tel(phone: string): string {
+  return `tel:+1${phone.replace(/\D/g, "")}`;
 }
 
 export function Today(props: {
@@ -54,6 +90,7 @@ export function Today(props: {
   nowAbs: number;
   onChecklist: () => void;
   onDrive: () => void;
+  onOptions?: () => void;
 }) {
   const { plan, baseline, input, dayId, schedule, odds, live, gps, reading } = props;
   const day = plan.days.find((d) => d.id === dayId)!;
@@ -74,6 +111,11 @@ export function Today(props: {
     const m = Math.round(Math.abs(minutes));
     return m >= 90 ? `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m` : `${m} min`;
   };
+  /** A stop's clock, moved by tracking when it's still ahead. */
+  const timeOf = (stop: ScheduleStop) =>
+    stop.arriveAbs +
+    (tracked && stop.mile > tracked.mile ? (stop.kind === "arrive" ? shift : stop.mile <= (workStop?.mile ?? Infinity) ? rawShift : shift) : 0);
+  const breakTime = (brk: BreakSuggestion) => brk.atAbs + (tracked && brk.mile > tracked.mile ? shift : 0);
 
   // Decisions: only deadlines Kat can still act on, at least 15 minutes before arrival.
   const decisions = useMemo(() => {
@@ -112,13 +154,13 @@ export function Today(props: {
   const weatherStops = useMemo(
     () =>
       schedule.stops
-        .filter((stop) => stop.point && stop.kind !== "depart")
+        .filter((stop) => stop.point)
         .map((stop) => ({
           id: stop.id,
           name: stop.name,
           lat: stop.point!.lat,
           lon: stop.point!.lon,
-          eta: formatOffsetISO(tripInstant(stop.arriveAbs)),
+          eta: formatOffsetISO(tripInstant(stop.kind === "depart" ? stop.departAbs : stop.arriveAbs)),
         })),
     [schedule],
   );
@@ -133,6 +175,7 @@ export function Today(props: {
     schedule.stops[1]?.id;
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const isOpen = (id: string) => open[id] ?? id === nextId;
+  const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !isOpen(id) }));
 
   const firstMove = schedule.stops[0];
   const throwAtHome = firstMove.field && firstMove.minutes > 0;
@@ -178,197 +221,243 @@ export function Today(props: {
     }
   };
 
+  // Hero range: best to worst, with the likely time as the marker.
+  const best = day.arriveAbs.best + shift;
+  const worst = day.arriveAbs.worst + shift;
+  const spanMin = Math.max(1, worst - best);
+  const at = (abs: number) => `${Math.max(0, Math.min(100, ((abs - best) / spanMin) * 100))}%`;
+  const planTick = Math.abs(base.arriveAbs.likely - day.arriveAbs.likely) > 1 ? base.arriveAbs.likely : null;
+  const friLimit = dayId === "FRI" ? 2 * 1440 + 17 * 60 : null;
+  const big = clockParts(arrive);
+  const heroMid = tracked
+    ? gapWords(beforeWork ? tracked.rawGapMinutes : tracked.gapMinutes)
+    : `Leave ${shortClock(day.departAbs)}${throwAtHome ? ` · roll ${shortClock(firstMove.departAbs)}` : ""}${day.pushedByRest ? " · held for rest" : ""}`;
+
+  const gpsChip = gps.error ? "NO GPS" : props.fixSource === "truck" && !gps.on ? "TRUCK" : gps.on ? "GPS ON" : "GPS OFF";
+
+  const hotel = hotelPhone(last);
+  const firstDecision = decisions.deadlines[0] ?? null;
+  const late = decisions.late[0] ?? null;
+  const decisionMarker = firstDecision
+    ? { mile: mileAtAbs(schedule, firstDecision.atAbs), label: `${decisionTile(firstDecision).big} ${shortClock(firstDecision.atAbs)}` }
+    : null;
+
+  const chargeStops = schedule.stops.filter((s) => s.kind === "charge" || s.kind === "work");
+  const chargeMinutes = chargeStops.reduce((sum, s) => sum + s.minutes, 0);
+  const hoursTone: Tone = day.driveHours.likely > LIMIT_HOURS ? "fail" : day.driveHours.likely >= 8 ? "warn" : "ok";
+  const oddsPct = Math.round(dayOdds.underLimit * 100);
+  const oddsTone: Tone = oddsPct >= 70 ? "ok" : oddsPct >= 40 ? "warn" : "fail";
+
+  const otherDeadlines = decisions.deadlines.slice(1);
+  const showField = fieldMoved != null && day.flags.some((flag) => flag.ruleId === "DAYLIGHT_FIELDS");
+  const headsUp =
+    showField || alerts.length > 0 || otherDeadlines.length > 0 || decisions.late.length > 1 || (compare != null && compare.bypassSavesMinutes != null) || dayFlags.length > 0;
 
   return (
     <div className="screen">
-      <section className="panel hero" aria-label="Today">
-        <div className="row">
-          <span className="label">
-            {SOL[dayId]} · {day.weekday.slice(0, 3)} {day.date.slice(8)} Dec
-          </span>
-          <Status tone={tone} />
+      <section className="panel hero" aria-label="Arrival">
+        <div className="hero-top">
+          <StatusPill tone={tone} />
+          <button
+            className="pill neutral"
+            onClick={gps.on ? gps.stop : gps.start}
+            aria-pressed={gps.on}
+            aria-label={gps.on ? "Tracking is on. Tap to turn it off." : "Tracking is off. Tap to turn it on."}
+          >
+            <Icon name="loc" size={13} /> {gpsChip}
+          </button>
         </div>
-        <div className="route-line">
-          <b>{cleanName(day.fromName)}</b> → <b>{cleanName(day.toName)}</b>
-          {dayId === "FRI" || dayId === "MON" ? (input.route === "BYPASS" ? " · Tappan Zee" : " · I-95 Bronx") : ""}
+        <div className="to">Arrive {cleanName(day.toName)}</div>
+        <div className="eta-big" aria-label={`Arrive ${formatClock(arrive)}`}>
+          <span className="t">{big.t}</span>
+          <span className="ap">{big.ap}</span>
         </div>
-        <div className="tiles">
-          <div className="tile wide">
-            <div className="k">ARRIVE</div>
-            <div className="v xl">{formatClock(arrive)}</div>
-            <div className="s">
-              {tracked ? gapWords(tracked.gapMinutes) : `Leave ${formatClock(day.departAbs)}`}
-              {throwAtHome && !tracked ? ` · throw first, rolling ${formatClock(firstMove.departAbs)}` : ""}
-              {day.pushedByRest ? " · held for rest" : ""}
-            </div>
+        <div className={`span-bar st-${tone}`} aria-hidden="true">
+          <div className="fill" style={{ width: at(arrive) }} />
+          {friLimit != null && <div className="limit" style={{ left: at(friLimit) }} />}
+          {planTick != null && <div className="plan" style={{ left: at(planTick + shift) }} />}
+          <div className="end" style={{ left: "0%" }} />
+          <div className="end" style={{ left: "100%" }} />
+          <div className="now" style={{ left: at(arrive) }} />
+        </div>
+        <div className="span-legend">
+          <div className="end">
+            {shortClock(best)}
+            <span className="label">BEST</span>
           </div>
-          <div className="tile">
-            <div className="k">DRIVE</div>
-            <div className={`v ${day.driveHours.likely > LIMIT_HOURS ? "st-fail" : day.driveHours.likely >= 8 ? "st-warn" : ""}`}>
-              {formatHours(day.driveHours.likely)}h
-            </div>
-            <div className="s">of 8.5 · holds {Math.round(dayOdds.underLimit * 100)}%</div>
-          </div>
-          <div className="tile">
-            <div className="k">CHARGE STOPS</div>
-            <div className="v">{day.chargeStopCount}</div>
-            <div className="minibar" aria-label={`Lowest charge ${formatPercent(day.minSoc)}, floor 20%`}>
-              <i className={day.minSoc < 0.15 ? "low" : ""} style={{ width: `${Math.round(day.minSoc * 100)}%` }} />
-              <b style={{ left: "20%" }} />
-            </div>
-            <div className="s">lowest {formatPercent(day.minSoc)} · floor 20%</div>
+          <div className="mid">{heroMid}</div>
+          <div className="end">
+            {shortClock(worst)}
+            <span className="label">WORST</span>
           </div>
         </div>
-        <RangeBar
-          min={day.arriveAbs.best - 30}
-          max={day.arriveAbs.worst + 30}
-          best={day.arriveAbs.best}
-          worst={day.arriveAbs.worst}
-          likely={day.arriveAbs.likely}
-          plan={Math.abs(base.arriveAbs.likely - day.arriveAbs.likely) > 1 ? base.arriveAbs.likely : undefined}
-          limit={dayId === "FRI" ? 2 * 1440 + 17 * 60 : undefined}
-          limitLabel={dayId === "FRI" ? "5 PM" : undefined}
-          left={`BEST ${formatClock(day.arriveAbs.best)}`}
-          right={`WORST ${formatClock(day.arriveAbs.worst)}`}
-        />
         {dayId === "FRI" && odds.days.FRI.bySoftLock != null && (
-          <div className="sub">
-            Bethany by 5:00 PM in {Math.round(odds.days.FRI.bySoftLock * 100)}% of runs, by 7:00 PM in{" "}
+          <p className="sub extra">
+            Bethany by 5:00 PM in {Math.round(odds.days.FRI.bySoftLock * 100)}% of runs, and by 7:00 PM in{" "}
             {Math.round((odds.days.FRI.byHardLock ?? 0) * 100)}%.
-          </div>
+          </p>
         )}
-        <div className="btn-row three">
-          <button className="btn solid" onClick={props.onChecklist}>
-            PRE-FLIGHT
-          </button>
-          <button className="btn" onClick={props.onDrive}>
-            DRIVE
-          </button>
-          <button className="btn" onClick={() => void shareEta()}>
-            SHARE ETA
-          </button>
-        </div>
-        {etaNote && <p className="note warn-text">{etaNote}</p>}
       </section>
 
+      <TrackPanel
+        dayId={dayId}
+        schedule={schedule}
+        gps={gps}
+        fixSource={props.fixSource}
+        reading={reading}
+        trackingOther={props.trackingOther}
+        nowAbs={props.nowAbs}
+        tracked={tracked}
+        beforeWork={beforeWork}
+        ahead={ahead}
+        chain={chain}
+        manualEta={props.manualEta}
+        setManualEta={props.setManualEta}
+      />
+
       {dayId === "THU" && offRoute && day.workArrive && (
-        <section className="panel banner tight" aria-label="LIVE check">
+        <section className="panel" aria-label="LIVE check">
           <span className="label">LIVE · {formatClock(day.workArrive.windowStart ?? 0)}</span>
-          <p className="sub">Off route, so Rover can't check Florence timing. Get back on I-95 or use the Tesla ETA.</p>
+          <p className="sub">You're off route, so Rover can't check Florence timing. Get back on I-95 or use the Tesla ETA.</p>
         </section>
       )}
       {risk && day.workArrive && (
-        <section className={`panel banner ${risk.level}`} aria-label="LIVE check">
+        <section className="panel" aria-label="LIVE check">
           <div className="row">
             <span className="label">
               LIVE · {formatClock(risk.windowStart)} to {formatClock(day.workArrive.windowEnd ?? risk.windowStart)}
             </span>
-            <Glyph tone={risk.level === "ok" ? "ok" : risk.level === "tight" ? "warn" : "fail"} size={18} />
+            <StatusPill tone={risk.level === "ok" ? "ok" : risk.level === "tight" ? "warn" : "fail"} />
           </div>
-          <div className="mid">
-            Florence {formatClock(risk.projectedAbs)} ·{" "}
-            {risk.marginMinutes >= 0 ? `${span(risk.marginMinutes)} to set up` : `${span(risk.marginMinutes)} late`}
+          <div className="track">
+            <div className="gap">
+              Florence {formatClock(risk.projectedAbs)} ·{" "}
+              {risk.marginMinutes >= 0 ? `${span(risk.marginMinutes)} to set up` : `${span(risk.marginMinutes)} late`}
+            </div>
+            {risk.level !== "ok" && (
+              <p className="sub">
+                {risk.fallback
+                  ? `Pull over at ${cleanName(risk.fallback.name)} (mile ${Math.round(risk.fallback.mile)}) and take LIVE from there, or join from the passenger seat while Kat drives.`
+                  : "Join LIVE from the passenger seat while Kat drives the rest of the way."}
+              </p>
+            )}
+            {risk.level === "ok" && !tracked && (
+              <p className="sub">On time in {Math.round((odds.days.THU.byLive ?? 0) * 100)}% of simulated runs. Tracking updates this live.</p>
+            )}
           </div>
-          {risk.level !== "ok" && (
-            <p className="sub">
-              {risk.fallback
-                ? `Pull over at ${risk.fallback.name} (mi ${Math.round(risk.fallback.mile)}) and take LIVE from there, or join from the passenger seat while Kat drives.`
-                : "Join LIVE from the passenger seat while Kat drives the rest of the way."}
-            </p>
-          )}
-          {risk.level === "ok" && !tracked && (
-            <p className="sub">On time in {Math.round((odds.days.THU.byLive ?? 0) * 100)}% of simulated runs. Tracking updates this live.</p>
-          )}
         </section>
       )}
 
-      <section className="panel" aria-label="Plan against actual">
-        <div className="row">
-          <span className="label">Plan vs actual</span>
-          {gps.on && gps.point && !gps.error && <span className="st-word st-ok">● GPS</span>}
-          {props.fixSource === "truck" && <span className="st-word st-ok">● TRUCK</span>}
+      <section className="panel batt" aria-label="Battery along the route">
+        <div className="head">
+          <span className="label">Battery along the route</span>
+          <span className="mi">{Math.round(schedule.totalMiles)} mi</span>
         </div>
-        {truck?.link && <TruckRow truck={truck} ahead={ahead} />}
-        {!gps.on && props.fixSource !== "truck" && (
-          <div className="btn-row">
-            <button className="btn" onClick={gps.start}>
-              TRACK ON
-            </button>
-            <span className="note" style={{ alignSelf: "center" }}>
-              Works offline. Drive mode keeps the screen awake.
-            </span>
-          </div>
-        )}
-        {gps.on && !reading && !gps.error && props.trackingOther && (
-          <p className="sub">Tracking {SOL[props.trackingOther]}. Open that day to see the gap.</p>
-        )}
-        {gps.on && !reading && !gps.error && !props.trackingOther && <p className="sub">Waiting for a location fix…</p>}
-        {gps.error && <p className="sub warn-text">{gps.error}</p>}
-        {reading && reading.offPlanClock && (
-          <p className="sub">The phone's clock is far from {SOL[dayId]}'s plan, so there's no gap to read today.</p>
-        )}
-        {reading && !reading.onRoute && !reading.offPlanClock && (
-          <p className="sub">
-            You're {Math.round(reading.offRouteMiles)} mi from {SOL[dayId]}'s route.
-          </p>
-        )}
-        {tracked && (
-          <>
-            <div className="row" style={{ marginTop: 6 }}>
-              <div className={`mid ${(beforeWork ? tracked.rawGapMinutes : tracked.gapMinutes) > 30 ? "st-warn" : ""}`}>
-                {tracked.parkedAt ? `Parked at ${cleanName(tracked.parkedAt)}` : gapWords(beforeWork ? tracked.rawGapMinutes : tracked.gapMinutes)}
-              </div>
-              <div className="sub mono">
-                mi {Math.round(tracked.mile)} / {Math.round(day.miles)}
-              </div>
-            </div>
-            <div className="gap">
-              <div className="meter">
-                <i style={{ width: `${Math.round(tracked.fraction * 100)}%` }} />
-                <b
-                  title="Where the plan has you now"
-                  style={{ left: `${Math.round(Math.max(0, Math.min(1, plannedFraction(schedule, props.nowAbs))) * 100)}%` }}
-                />
-              </div>
-            </div>
-            {beforeWork && Math.round(tracked.rawGapMinutes) !== Math.round(tracked.gapMinutes) && (
-              <p className="note">The parked time at Florence absorbs this, so the hotel arrival holds.</p>
-            )}
-          </>
-        )}
-        {gps.on && (
-          <button className="btn ghost" onClick={gps.stop}>
-            TRACK OFF
-          </button>
-        )}
-        <details className="manual">
-          <summary>No signal? Type Tesla's drive minutes</summary>
-          {chain.slice(0, -1).map((from, i) => {
-            const id = legId(from, chain[i + 1]);
-            const to = maybeNode(chain[i + 1])?.name ?? chain[i + 1];
-            return (
-              <label className="row manual-row" key={id}>
-                <span className="sub">To {cleanName(to)}</span>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  placeholder="min"
-                  value={props.manualEta[id] ?? ""}
-                  onChange={(e) => {
-                    const value = Number(e.target.value);
-                    props.setManualEta(id, e.target.value === "" || !Number.isFinite(value) || value <= 0 ? null : value);
-                  }}
-                />
-              </label>
-            );
-          })}
-          <p className="note">Minutes replace the plan's estimate for that leg until cleared.</p>
-        </details>
+        <BatteryRoute schedule={schedule} timeOf={timeOf} decision={decisionMarker} atMile={tracked?.mile ?? null} />
+        <p className="caption">{lowestWords(schedule)}</p>
+        <div className="stat-row">
+          <span className="stat">
+            <Icon name="clock" size={15} className={`st-${hoursTone}`} />
+            <b>{formatHoursUnit(day.driveHours.likely)}</b> of {LIMIT_HOURS}
+          </span>
+          <span className="stat">
+            <Icon name="bolt" size={15} className="charge-text" />
+            <b>
+              {chargeStops.length} stop{chargeStops.length === 1 ? "" : "s"}
+            </b>{" "}
+            {Math.round(chargeMinutes)} min
+          </span>
+          <span className="stat">
+            <Icon name="check" size={15} className={`st-${oddsTone}`} />
+            <b>{oddsPct}%</b> fits cap
+          </span>
+        </div>
       </section>
 
-      {(decisions.deadlines.length > 0 || decisions.late.length > 0 || compare || alerts.length > 0) && (
-        <section className="panel" aria-label="Decisions and alerts">
-          <span className="label">Decisions and alerts</span>
+      <div className="rounds">
+        <button className="round primary" onClick={props.onChecklist}>
+          <span className="disc">
+            <Icon name="list" size={22} />
+          </span>
+          Pre-flight
+        </button>
+        <button className="round" onClick={props.onDrive}>
+          <span className="disc">
+            <Icon name="wheel" size={22} />
+          </span>
+          Drive
+        </button>
+        <button className="round" onClick={() => void shareEta()}>
+          <span className="disc">
+            <Icon name="share" size={22} />
+          </span>
+          Share ETA
+        </button>
+        {hotel ? (
+          <a className="round call" href={tel(hotel.phone)} aria-label={`Call ${hotel.name}, ${hotel.phone}`}>
+            <span className="disc">
+              <Icon name="phone" size={22} />
+            </span>
+            Call hotel
+          </a>
+        ) : (
+          <span />
+        )}
+      </div>
+      {etaNote && <p className="note alert-text">{etaNote}</p>}
+
+      {(firstDecision || late) && (
+        <div className="alert-tiles">
+          {firstDecision && (
+            <button className="alert-tile" onClick={props.onOptions} aria-label={`${firstDecision.text.title}. ${firstDecision.text.detail}`}>
+              <span className="k">
+                <Icon name="split" size={16} /> Decision
+              </span>
+              <span className="v">{decisionTile(firstDecision).big}</span>
+              <span className="s">{decisionTile(firstDecision).small}</span>
+              <Icon name="chev" size={16} />
+            </button>
+          )}
+          {late &&
+            (hotel ? (
+              <a className="alert-tile" href={tel(hotel.phone)} aria-label={`${late.message} Call ${hotel.name}.`}>
+                <span className="k">
+                  <Icon name="phone" size={16} /> Hotel desk
+                </span>
+                <span className="v">After 10 PM</span>
+                <span className="s">Call ahead</span>
+                <Icon name="chev" size={16} />
+              </a>
+            ) : (
+              <div className="alert-tile">
+                <span className="k">
+                  <Icon name="phone" size={16} /> Hotel desk
+                </span>
+                <span className="v">After 10 PM</span>
+                <span className="s">{late.message}</span>
+              </div>
+            ))}
+        </div>
+      )}
+
+      {headsUp && (
+        <section className="panel" aria-label="Heads-up">
+          <span className="label">Heads-up</span>
+          {showField && fieldMoved && (
+            <p className="sub">
+              The midday field would fall after dark, so Nash's throw moves to {cleanName(fieldMoved.name)} at {formatClock(fieldMoved.arriveAbs)} while it's
+              light.
+            </p>
+          )}
+          {dayFlags.map((flag) => (
+            <div className="flag" key={flag.id}>
+              <Glyph tone={flag.severity === "fail" ? "fail" : flag.severity === "warn" ? "warn" : "ok"} />
+              <div>
+                <div className="t">{flag.title}</div>
+                <div className="c">{flag.consequence}</div>
+              </div>
+            </div>
+          ))}
           {alerts.map((alert) => (
             <div className="flag" key={alert.id}>
               <Glyph tone={/extreme|severe/i.test(alert.severity) ? "fail" : "warn"} />
@@ -378,7 +467,7 @@ export function Today(props: {
               </div>
             </div>
           ))}
-          {decisions.deadlines.map((d) => (
+          {otherDeadlines.map((d) => (
             <div className="flag" key={`${d.letter}-${d.atAbs}`}>
               <Glyph tone="warn" />
               <div>
@@ -387,33 +476,20 @@ export function Today(props: {
               </div>
             </div>
           ))}
-          {decisions.late.map((l) => {
-            const hotel = maybeNode(last.nodeId);
-            const phone = hotel?.type === "hotel" ? hotel.phone : undefined;
-            return (
-              <div className="flag" key={l.place}>
-                <Glyph tone="warn" />
-                <div className="c">
-                  {l.message}
-                  {phone && (
-                    <span className="spot-actions">
-                      <a className="mini" href={`tel:+1${phone.replace(/\D/g, "")}`} aria-label={`Call ${hotel?.name}, ${phone}`}>
-                        CALL
-                      </a>
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+          {decisions.late.slice(1).map((l) => (
+            <div className="flag" key={l.place}>
+              <Glyph tone="warn" />
+              <div className="c">{l.message}</div>
+            </div>
+          ))}
           {compare && compare.bypassSavesMinutes != null && (
-            <p className="sub">
-              <span className={`chip ${compare.bypassSavesMinutes >= 0 ? "go" : "warn"}`}>
+            <div className="chips">
+              <span className="chip">
                 {compare.bypassSavesMinutes >= 0
                   ? `Tappan Zee saves ${Math.round(compare.bypassSavesMinutes)} min over the Bronx`
                   : `I-95 through the Bronx is ${Math.round(-compare.bypassSavesMinutes)} min faster right now`}
               </span>
-            </p>
+            </div>
           )}
         </section>
       )}
@@ -424,7 +500,7 @@ export function Today(props: {
           <div className="bands">
             {bands.map((band, i) => (
               <div className="band" key={i}>
-                <Glyph tone={SEVERITY_TONE[band.severity] ?? "ok"} size={14} />
+                <Glyph tone={SEVERITY_TONE[band.severity] ?? "ok"} size={12} />
                 <span className="mono">{formatClock(tripAbs(new Date(band.startTime)))}</span>
                 <span>
                   {band.condition} near {band.nearPlace}
@@ -435,160 +511,151 @@ export function Today(props: {
         </section>
       )}
 
-      <section className="panel" aria-label="Stops">
-        <div className="row">
-          <span className="label">Stops · tap to open</span>
-          <span className="note">{wxById.size > 0 ? "Forecast loaded" : "No forecast yet"}</span>
+      <section className="panel" aria-label="The run">
+        <div className="run-head">
+          <span className="label">The run</span>
+          <span className="label">{wxById.size > 0 ? "Forecast loaded" : "No forecast yet"}</span>
         </div>
-        <ol className="timeline" style={{ marginTop: 10 }}>
+        <ol className="run">
           {schedule.stops.map((stop, index) => {
             const brk = schedule.breaks.find((b) => b.beforeStop === index)?.suggestion;
-            const wx = wxById.get(stop.id);
-            const baby = babyById.get(stop.id);
-            const expanded = isOpen(stop.id);
-            const alert = stop.tasks.some((t) => t.alert);
-            const breakRow = brk && (
-              <li key={`${stop.id}-break`} className="tl break" aria-label={`Optional break at ${brk.spot.name}`}>
-                <div className="time">{formatClock(brk.atAbs + (tracked && brk.mile > tracked.mile ? shift : 0))}</div>
-                <div className="rail">
-                  <span className="node" />
-                </div>
-                <div>
-                  <div className="what">{brk.spot.name}</div>
-                  <div className="meta">
-                    Optional break for Brody · mi {Math.round(brk.mile)} · {BREAK_MIN} min
-                    {brk.spot.note ? ` · ${brk.spot.note}` : ""}
-                    <SpotActions spot={brk.spot} />
-                  </div>
-                </div>
-              </li>
-            );
             return [
-              breakRow,
-              <li key={stop.id} className={`tl ${stop.kind} ${expanded ? "open" : ""}`}>
-                <div className="time">{formatClock(stop.arriveAbs + (tracked && stop.mile > tracked.mile ? (stop.kind === "arrive" ? shift : stop.mile <= (workStop?.mile ?? Infinity) ? rawShift : shift) : 0))}</div>
-                <div className="rail">
-                  <span className="node" />
-                </div>
-                <div>
-                  <button className="stop-head" onClick={() => setOpen((o) => ({ ...o, [stop.id]: !expanded }))} aria-expanded={expanded}>
-                    <span className="what">{cleanName(stop.name)}</span>
-                    <span className="icons">
-                      {(stop.kind === "charge" || stop.kind === "work") && <StopIcon name="charge" label="Charging" />}
-                      {stop.kind === "work" && <StopIcon name="work" label="LIVE work stop" />}
-                      {stop.food && <StopIcon name="food" label="Food run" />}
-                      {stop.field && <StopIcon name="throw" label="Nash's throw" />}
-                      {stop.kind === "arrive" && <StopIcon name="bed" label="Overnight" />}
-                      {alert && <StopIcon name="alert" label="Needs attention" />}
-                    </span>
-                  </button>
-                  <div className="meta">
-                    {stop.kind === "depart" ? "Depart" : `mi ${Math.round(stop.mile)}`}
-                    {stop.minutes > 0 ? ` · ${Math.round(stop.minutes)} min` : ""}
-                    {wx ? ` · ${Math.round(wx.tempF)}°F ${wx.condition}` : ""}
-                  </div>
-                  {expanded && (
-                    <>
-                      {wx && (
-                        <div className="meta">
-                          {JACKET_WORDS[wx.jacketLevel]} for adults · {baby ? JACKET_WORDS[baby.jacketLevel] : "one more layer"} for Brody
-                          {wx.rainGear ? " · rain gear" : ""}
-                        </div>
-                      )}
-                      <StopKit stop={stop} />
-                      {stop.tasks.length > 0 && (
-                        <ul className="tasks">
-                          {stop.tasks.map((task, i) => (
-                            <li key={i} className={task.alert ? "alert" : ""}>
-                              <span className="who">{task.who.toUpperCase()}</span>
-                              <span>{task.text}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
-                  )}
-                </div>
-              </li>,
+              brk && (
+                <BreakItem key={`${stop.id}-break`} brk={brk} at={breakTime(brk)} open={isOpen(`${stop.id}-break`)} onToggle={() => toggle(`${stop.id}-break`)} />
+              ),
+              <StopItem
+                key={stop.id}
+                stop={stop}
+                at={stop.kind === "depart" ? stop.departAbs : timeOf(stop)}
+                open={isOpen(stop.id)}
+                onToggle={() => toggle(stop.id)}
+                wx={wxById.get(stop.id)}
+                baby={babyById.get(stop.id)}
+                throwAtHome={throwAtHome}
+                windowed={stop.kind === "work" && day.workArrive?.windowEnd != null}
+                late={stop.kind === "arrive" && late != null}
+                liveWindow={
+                  stop.kind === "work" && day.workArrive?.windowStart != null
+                    ? `${shortClock(day.workArrive.windowStart)} to ${formatClock(day.workArrive.windowEnd ?? day.workArrive.windowStart)}`
+                    : null
+                }
+                socLines={[schedule.soc.buffer, schedule.soc.floor]}
+              />,
             ];
           })}
         </ol>
-      </section>
-
-      <section className="panel" aria-label="Flags">
-        <span className="label">Flags</span>
-        {dayFlags.length === 0 && <p className="empty">Nothing flagged on {day.weekday}.</p>}
-        {fieldMoved && day.flags.some((flag) => flag.ruleId === "DAYLIGHT_FIELDS") && (
-          <p className="note">
-            The midday field would fall after dark, so Nash's throw moves to {cleanName(fieldMoved.name)} at{" "}
-            {formatClock(fieldMoved.arriveAbs)} while it's light.
-          </p>
-        )}
-        {dayFlags.map((flag) => (
-          <div className="flag" key={flag.id}>
-            <Glyph tone={flag.severity === "fail" ? "fail" : flag.severity === "warn" ? "warn" : "ok"} />
-            <div>
-              <div className="t">{flag.title}</div>
-              <div className="c">{flag.consequence}</div>
-            </div>
-          </div>
-        ))}
       </section>
     </div>
   );
 }
 
-function placeLine(place: Place): string {
-  const bits = [place.name];
-  if (place.minutes) bits.push(`${place.minutes} min`);
-  if (place.hours) bits.push(place.hours);
-  if (place.dish) bits.push(place.dish);
-  if (place.verified === false) bits.push("unverified");
-  if (place.note) bits.push(place.note);
-  return bits.join(" · ");
-}
-
-const STATE_NOTE: Record<OpenState, string> = {
-  open: "",
-  unknown: "",
-  closing: " · closes soon after you get there",
-  closed: " · closed by the time you get there",
-};
-
-function pickLine(choice: { pick: Place; state: OpenState; skipped: Place | null; backup: Place | null }): string {
-  const lead = choice.skipped ? `${choice.skipped.name} is closed by then, so: ` : "";
-  const tail = choice.backup ? ` (backup: ${choice.backup.name})` : "";
-  return lead + placeLine(choice.pick) + STATE_NOTE[choice.state] + tail;
+/** Tracking, the truck reading and the no-signal fallback, in one slim panel. */
+function TrackPanel(props: {
+  dayId: DayId;
+  schedule: DaySchedule;
+  gps: GpsState & { start: () => void; stop: () => void };
+  fixSource: "gps" | "truck" | null;
+  reading: TrackReading | null;
+  trackingOther: DayId | null;
+  nowAbs: number;
+  tracked: TrackReading | null;
+  beforeWork: boolean;
+  ahead: ReturnType<typeof chargeAhead>;
+  chain: string[];
+  manualEta: Record<string, number>;
+  setManualEta: (legId: string, minutes: number | null) => void;
+}) {
+  const { gps, reading, tracked, schedule, dayId } = props;
+  const truck = useTruck();
+  let status: ReactNode = null;
+  if (gps.error) status = <p className="sub alert-text">{gps.error}</p>;
+  else if (reading?.offPlanClock) status = <p className="sub">The phone's clock is far from {SOL[dayId]}'s plan, so there's no gap to read today.</p>;
+  else if (reading && !reading.onRoute) status = <p className="sub">You're {Math.round(reading.offRouteMiles)} mi from {SOL[dayId]}'s route.</p>;
+  else if (gps.on && !reading && props.trackingOther) status = <p className="sub">Tracking {SOL[props.trackingOther]}. Open that day to see the gap.</p>;
+  else if (gps.on && !reading) status = <p className="sub">Waiting for a location fix.</p>;
+  else if (!gps.on && props.fixSource !== "truck") status = <p className="sub">GPS is off. Tap GPS OFF above to see the gap to plan. It works offline.</p>;
+  const gap = tracked ? (props.beforeWork ? tracked.rawGapMinutes : tracked.gapMinutes) : 0;
+  return (
+    <section className="panel" aria-label="Plan against actual">
+      <div className="row">
+        <span className="label">Plan vs actual</span>
+        {tracked && (
+          <span className="sub mono">
+            mi {Math.round(tracked.mile)} of {Math.round(schedule.totalMiles)}
+          </span>
+        )}
+      </div>
+      <div className="track">
+        {truck?.link && <TruckRow truck={truck} ahead={props.ahead} />}
+        {status}
+        {tracked && (
+          <>
+            <div className={`gap ${gap > 30 ? "st-warn" : ""}`}>{tracked.parkedAt ? `Parked at ${cleanName(tracked.parkedAt)}` : gapWords(gap)}</div>
+            <div className="meter">
+              <i style={{ width: `${Math.round(tracked.fraction * 100)}%` }} />
+              <b title="Where the plan has you now" style={{ left: `${Math.round(Math.max(0, Math.min(1, plannedFraction(schedule, props.nowAbs))) * 100)}%` }} />
+            </div>
+            {props.beforeWork && Math.round(tracked.rawGapMinutes) !== Math.round(tracked.gapMinutes) && (
+              <p className="note">The parked time at Florence absorbs this, so the hotel arrival holds.</p>
+            )}
+          </>
+        )}
+      </div>
+      <details className="manual">
+        <summary>No signal? Type Tesla's drive minutes</summary>
+        {props.chain.slice(0, -1).map((from, i) => {
+          const id = legId(from, props.chain[i + 1]);
+          const to = maybeNode(props.chain[i + 1])?.name ?? props.chain[i + 1];
+          return (
+            <label className="manual-row" key={id}>
+              <span className="sub">To {cleanName(to)}</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                placeholder="min"
+                value={props.manualEta[id] ?? ""}
+                onChange={(e) => {
+                  const value = Number(e.target.value);
+                  props.setManualEta(id, e.target.value === "" || !Number.isFinite(value) || value <= 0 ? null : value);
+                }}
+              />
+            </label>
+          );
+        })}
+        <p className="note">Minutes replace the plan's estimate for that leg until cleared.</p>
+      </details>
+    </section>
+  );
 }
 
 function TruckRow({ truck, ahead }: { truck: NonNullable<ReturnType<typeof useTruck>>; ahead: ReturnType<typeof chargeAhead> }) {
   const r = truck.reading;
   const stale = r?.at != null && Date.now() - r.at > 10 * 60_000;
   return (
-    <div className="truck-row">
-      <div className="row">
-        <span className="sub mono">
-          TRUCK {r && r.state !== "unlinked" ? truckLine(r) : truck.busy ? "reading…" : "no reading yet"}
-        </span>
+    <>
+      <div className="truck-row">
+        {r?.soc != null && <Battery frac={r.soc / 100} />}
+        <span className="grow mono">TRUCK {r && r.state !== "unlinked" ? truckLine(r) : truck.busy ? "reading" : "no reading yet"}</span>
         <button className="mini" disabled={truck.busy} onClick={() => void truck.refresh(r?.state === "asleep")}>
           {r?.state === "asleep" ? "WAKE" : "READ"}
         </button>
       </div>
       {r?.at != null && (stale || r.state === "asleep") && <p className="note">Last reading {agoWords(r.at)}.</p>}
       {r?.note && <p className="note">{r.note}</p>}
-      {truck.error && <p className="note warn-text">{truck.error}</p>}
+      {truck.error && <p className="note alert-text">{truck.error}</p>}
       {ahead && (
-        <p className={`sub ${ahead.arrivePct < 12 ? "warn-text" : ""}`}>
+        <p className={`sub ${ahead.arrivePct < 12 ? "alert-text" : ""}`}>
           {ahead.arrivePct <= 0
             ? `At today's ${Math.round(r?.soc ?? 0)}%, you'd need a charge before ${cleanName(ahead.stop.name)}, ${Math.round(ahead.milesToGo)} mi away. The plan arrives with ${ahead.planPct}%.`
             : `About ${ahead.arrivePct}% at ${cleanName(ahead.stop.name)} in ${Math.round(ahead.milesToGo)} mi. The plan arrives with ${ahead.planPct}%.`}
         </p>
       )}
-    </div>
+    </>
   );
 }
 
-function SpotActions({ spot }: { spot: Spot }) {
+/** Map, Call and Send for one place. Send goes to the truck's navigation when it's linked, else to the share sheet. */
+export function SpotActions({ spot }: { spot: Spot }) {
   const truck = useTruck();
   const [sent, setSent] = useState<"idle" | "sending" | "sent" | "shared" | "failed">("idle");
   const [why, setWhy] = useState<string | null>(null);
@@ -609,49 +676,126 @@ function SpotActions({ spot }: { spot: Spot }) {
     }
     if (await shareText(spot.name, text)) setSent(truck?.link ? "shared" : "idle");
   };
-  const label = { idle: "SEND", sending: "SENDING", sent: "SENT", shared: "SHARED", failed: "SHARE" }[sent];
+  const label = {
+    idle: truck?.link ? `Send ${spot.name} to the truck` : `Share ${spot.name} to the Tesla app`,
+    sending: "Sending",
+    sent: `Sent ${spot.name} to the truck`,
+    shared: `Shared ${spot.name}`,
+    failed: `Share ${spot.name} from the phone`,
+  }[sent];
   return (
-    <span className="spot-actions">
-      <a className="mini" href={mapsUrl(spot)} target="_blank" rel="noreferrer">
-        MAP
-      </a>
-      {spot.phone && (
-        <a className="mini" href={`tel:+1${spot.phone.replace(/\D/g, "")}`} aria-label={`Call ${spot.name}, ${spot.phone}`}>
-          CALL
+    <>
+      <span className="acts">
+        <a className="mini" href={mapsUrl(spot)} target="_blank" rel="noreferrer" aria-label={`Map ${spot.name}`} title="Map">
+          <Icon name="pin" size={16} />
         </a>
+        {spot.phone && (
+          <a className="mini" href={tel(spot.phone)} aria-label={`Call ${spot.name}, ${spot.phone}`} title="Call">
+            <Icon name="phone" size={16} />
+          </a>
+        )}
+        <button
+          className={`mini ${sent === "sent" || sent === "shared" ? "sent" : sent === "failed" ? "failed" : ""}`}
+          disabled={sent === "sending"}
+          aria-label={label}
+          title={why ?? label}
+          onClick={() => void send()}
+        >
+          <Icon name={sent === "sent" || sent === "shared" ? "check" : "send"} size={16} />
+        </button>
+      </span>
+      {sent === "failed" && why && (
+        <span className="spot-why" role="status">
+          {why} Tap Send again to share it from the phone.
+        </span>
       )}
-      <button
-        className={`mini ${sent === "sent" ? "st-ok" : sent === "failed" ? "warn-text" : ""}`}
-        disabled={sent === "sending"}
-        title={why ?? (truck?.link ? "Send to the truck's navigation" : "Share to the Tesla app")}
-        onClick={() => void send()}
-      >
-        {label}
-      </button>
-      {sent === "failed" && why && <span className="note warn-text spot-why">{why} Tap Share to send it from the phone.</span>}
-    </span>
+    </>
   );
 }
 
-/** Lodging, food, walk and throw, coffee and charging for one stop, each with Map and Send. */
-function StopKit({ stop }: { stop: ScheduleStop }) {
+const STATE_WORDS: Record<OpenState, string> = { open: "", unknown: "", closing: "Closes soon after you get there", closed: "Closed by then" };
+
+function closesWords(state: OpenState): string | null {
+  return STATE_WORDS[state] || null;
+}
+
+function placeSub(place: Place): string | null {
+  const bits: string[] = [];
+  if (place.minutes) bits.push(`${place.minutes} min away`);
+  if (place.dish) bits.push(place.dish);
+  else if (place.hours) bits.push(place.hours);
+  if (place.verified === false) bits.push("unverified");
+  return bits.length > 0 ? bits.join(" · ") : null;
+}
+
+interface TileSpec {
+  key: string;
+  icon: IconName;
+  iconClass?: string;
+  value: ReactNode;
+  valueClass?: string;
+  lines: ReactNode[];
+  spot?: Spot;
+  muted?: boolean;
+  bar?: { from: number; to: number; buffer: number };
+}
+
+function Tile({ tile }: { tile: TileSpec }) {
+  return (
+    <div className={`tile2 ${tile.muted ? "muted" : ""}`}>
+      <div className="top">
+        <Icon name={tile.icon} size={18} className={tile.iconClass} />
+        {tile.spot && <SpotActions spot={tile.spot} />}
+      </div>
+      {tile.bar && (
+        <div className="inout" aria-hidden="true">
+          <i style={{ left: `${Math.round(tile.bar.from * 100)}%`, width: `${Math.max(1, Math.round((tile.bar.to - tile.bar.from) * 100))}%` }} />
+          <b style={{ left: `${Math.round(tile.bar.buffer * 100)}%` }} />
+        </div>
+      )}
+      <div className={`v ${tile.valueClass ?? ""}`}>{tile.value}</div>
+      {tile.lines.map((line, i) => (
+        <div className="s" key={i}>
+          {line}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function weatherIcon(wx: StopForecast, abs: number): IconName {
+  if (/rain|snow|ice|storm|cloud|overcast|fog|drizzle/i.test(wx.condition)) return "cloud";
+  const clock = ((abs % 1440) + 1440) % 1440;
+  return clock >= 17 * 60 || clock < 7 * 60 ? "moon" : "thermo";
+}
+
+/** The tiles for one stop: charge, lodging, food, coffee, the throw or walk, and weather with clothing. */
+function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopForecast | undefined, socLines: number[], liveWindow: string | null) {
   const node = maybeNode(stop.nodeId);
   const places = placesFor(stop.nodeId);
-  const rows: { k: string; v: string; spot?: Spot; muted?: boolean }[] = [];
-  const isHotel = node?.type === "hotel";
-  if (stop.kind === "arrive" && isHotel && node?.notes) {
-    rows.push({
-      k: "LODGING",
-      v: `${node.name} · ${node.notes.replace(/ Verified on hilton\.com.*$/, "")}`,
-      spot: { name: node.name, address: node.address, lat: node.lat, lon: node.lon, phone: node.phone },
+  const tiles: TileSpec[] = [];
+  const backups: string[] = [];
+  if (stop.kind === "charge" || stop.kind === "work") {
+    const kw = node?.kw ? `${node.kw} kW${node.stalls ? ` · ${node.stalls} stalls` : ""}` : null;
+    const charged = stop.departSoc - stop.arriveSoc > 0.005;
+    tiles.push({
+      key: "charge",
+      icon: stop.kind === "work" ? "live" : "bolt",
+      iconClass: "charge-text",
+      value: charged ? `${socPct(stop.arriveSoc, socLines)} → ${socPct(stop.departSoc)}` : `${socPct(stop.arriveSoc, socLines)}, no charge`,
+      valueClass: "charge-text",
+      lines: [stop.kind === "work" && liveWindow ? `LIVE ${liveWindow}` : null, kw ?? `${Math.round(stop.minutes)} min plugged in`].filter(Boolean),
+      bar: { from: stop.arriveSoc, to: stop.departSoc, buffer: socLines[0] },
+      spot: stop.point ? { name: `Tesla Supercharger ${cleanName(stop.name)}`, lat: stop.point.lat, lon: stop.point.lon, address: node?.address } : undefined,
     });
   }
-  if (stop.kind === "charge" || stop.kind === "work") {
-    const kw = node?.kw ? ` · ${node.kw} kW peak${node.stalls ? `, ${node.stalls} stalls` : ""}` : "";
-    rows.push({
-      k: "CHARGE",
-      v: `${stop.name}${kw} · about ${Math.round(stop.minutes)} min parked`,
-      spot: stop.point ? { name: `Tesla Supercharger ${stop.name}`, lat: stop.point.lat, lon: stop.point.lon, address: node?.address } : undefined,
+  if (stop.kind === "arrive" && node?.type === "hotel") {
+    tiles.push({
+      key: "lodging",
+      icon: "bed",
+      value: cleanName(node.name),
+      lines: [node.address ?? "Overnight"],
+      spot: { name: node.name, address: node.address, lat: node.lat, lon: node.lon, phone: node.phone },
     });
   }
   // Check hours against when the truck is actually there, so a place that shuts before arrival hands over to its backup.
@@ -659,43 +803,262 @@ function StopKit({ stop }: { stop: ScheduleStop }) {
   const leaveClock = Math.max(stop.departAbs, stop.arriveAbs);
   const food = stop.kind === "depart" ? null : pickOpen(places.food, arriveClock, leaveClock);
   if (food) {
-    const lead = stop.food ? "Planned food run: " : "";
-    rows.push({ k: "FOOD", v: lead + pickLine(food), spot: food.pick, muted: food.state === "closed" });
+    const closes = closesWords(food.state);
+    tiles.push({
+      key: "food",
+      icon: "food",
+      value: food.pick.name,
+      lines: [
+        food.skipped ? `${food.skipped.name} is closed by then` : stop.food ? "Planned food run" : null,
+        closes ? <span className="alert-text">{closes}</span> : placeSub(food.pick),
+      ].filter(Boolean),
+      spot: food.pick,
+      muted: food.state === "closed",
+    });
+    if (food.backup) backups.push(`food: ${food.backup.name}`);
   } else if (stop.food) {
-    rows.push({ k: "FOOD", v: "Takeout pick not checked yet", muted: true });
+    tiles.push({ key: "food", icon: "food", value: "Takeout not checked yet", lines: ["Planned food run"], muted: true });
   }
   const coffee = stop.kind === "arrive" ? null : pickOpen(places.coffee, arriveClock, leaveClock);
-  if (coffee) rows.push({ k: "COFFEE", v: pickLine(coffee), spot: coffee.pick, muted: coffee.state === "closed" });
+  if (coffee) {
+    const closes = closesWords(coffee.state);
+    tiles.push({
+      key: "coffee",
+      icon: "cup",
+      value: coffee.pick.name,
+      lines: [coffee.skipped ? `${coffee.skipped.name} is closed by then` : null, closes ? <span className="alert-text">{closes}</span> : placeSub(coffee.pick)].filter(Boolean),
+      spot: coffee.pick,
+      muted: coffee.state === "closed",
+    });
+    if (coffee.backup) backups.push(`coffee: ${coffee.backup.name}`);
+  }
   if (stop.field) {
     const fields = places.field ?? [];
-    rows.push(
+    tiles.push(
       fields.length > 0
         ? {
-            k: "THROW",
-            v: placeLine(fields[0]) + (fields[1] ? ` (backup: ${fields[1].name})` : ""),
+            key: "throw",
+            icon: "ball",
+            value: fields[0].name,
+            lines: ["Nash's throw", fields[1] ? `Backup: ${fields[1].name}` : placeSub(fields[0])].filter(Boolean),
             spot: fields[0].address || fields[0].lat != null ? fields[0] : undefined,
           }
-        : { k: "THROW", v: "Open field not checked yet near this stop", muted: true },
+        : { key: "throw", icon: "ball", value: "Field not checked yet", lines: ["Nash's throw"], muted: true },
     );
   }
   // Thursday's work stop: Kat walks Nash on the leash, so the field list becomes a walk spot.
   if (stop.kind === "work" && !stop.field && places.field?.[0]) {
     const spot = places.field[0];
-    rows.push({ k: "WALK", v: placeLine(spot), spot: spot.address || spot.lat != null ? spot : undefined });
+    tiles.push({ key: "walk", icon: "paw", value: spot.name, lines: ["Leashed walk with Kat"], spot: spot.address || spot.lat != null ? spot : undefined });
   }
-  if (rows.length === 0) return null;
+  if (wx) {
+    tiles.push({
+      key: "wx",
+      icon: weatherIcon(wx, stop.arriveAbs),
+      value: `${Math.round(wx.tempF)}°F ${wx.condition.toLowerCase()}`,
+      lines: [`${JACKET_WORDS[wx.jacketLevel]} for adults`, `${baby ? JACKET_WORDS[baby.jacketLevel] : "One more layer"} for Brody`, wx.rainGear ? "Rain gear" : null].filter(
+        Boolean,
+      ),
+    });
+  }
+  const names = backups.map((b) => b.split(": ")[1]);
+  const backupLine = names.length === 2 && names[0] === names[1] ? `Backup for both: ${names[0]}` : backups.length > 0 ? `Backup ${backups.join(", ")}` : null;
+  return { tiles, backupLine };
+}
+
+const WHO_ICON: Record<CareBadge["who"], IconName> = { Brody: "baby", Nash: "paw", Minnie: "cat" };
+
+function CareBadges({ care }: { care: CareBadge[] }) {
+  if (care.length === 0) return null;
   return (
-    <ul className="tasks kit">
-      {rows.map((row) => (
-        <li key={row.k} className={row.muted ? "muted" : ""}>
-          <span className="who">{row.k}</span>
-          <span>
-            {row.v}
-            {row.spot && <SpotActions spot={row.spot} />}
-          </span>
-        </li>
+    <div className="care">
+      {care.map((badge) => (
+        <div className={`badge ${badge.alert ? "alert" : ""}`} key={badge.who}>
+          <div className="top">
+            <span className="disc">
+              <Icon name={WHO_ICON[badge.who]} size={16} />
+            </span>
+            {badge.tag && <span className="tag">{badge.tag}</span>}
+          </div>
+          <span className="who">{badge.who.toUpperCase()}</span>
+          <span className="w">{badge.word}</span>
+          <span className="s">{badge.sub}</span>
+        </div>
       ))}
-    </ul>
+    </div>
+  );
+}
+
+function StopItem(props: {
+  stop: ScheduleStop;
+  at: number;
+  open: boolean;
+  onToggle: () => void;
+  wx: StopForecast | undefined;
+  baby: StopForecast | undefined;
+  throwAtHome: boolean;
+  windowed: boolean;
+  late: boolean;
+  liveWindow: string | null;
+  socLines: number[];
+}) {
+  const { stop, open, wx } = props;
+  const [petInfo, setPetInfo] = useState(false);
+  const middle = stop.kind === "charge" || stop.kind === "work";
+  const kind = stop.kind === "depart" ? "start" : stop.kind === "arrive" ? "hotel" : "charge";
+  const nodeIcon: IconName | null = stop.kind === "arrive" ? "bed" : stop.kind === "work" ? "live" : middle ? "bolt" : null;
+  const hotel = stop.kind === "arrive" ? hotelPhone(stop) : null;
+  const alert = stop.tasks.some((t) => t.alert);
+  const where = stop.nodeId === "DEST" ? "Bethany" : stop.nodeId === "ORIGIN" ? "home" : "overnight";
+  const meta =
+    stop.kind === "depart"
+      ? props.throwAtHome
+        ? `Depart · ${Math.round(stop.minutes)} min with Nash first`
+        : "Depart"
+      : stop.kind === "arrive"
+        ? `Mile ${Math.round(stop.mile)} · ${where}`
+        : stop.kind === "work"
+          ? `Mile ${Math.round(stop.mile)} · LIVE work stop · ${Math.round(stop.minutes)} min`
+          : `Mile ${Math.round(stop.mile)} · ${Math.round(stop.minutes)} min stop`;
+  const chips: ReactNode[] = [];
+  if (!middle) {
+    chips.push(
+      <span className="chip" key="soc">
+        <Battery frac={stop.kind === "depart" ? stop.departSoc : stop.arriveSoc} />{" "}
+        {socPct(stop.kind === "depart" ? stop.departSoc : stop.arriveSoc, stop.kind === "arrive" ? props.socLines : [])}
+      </span>,
+    );
+  } else if (!open) {
+    chips.push(
+      <span className="chip" key="soc">
+        <Icon name="bolt" size={13} className="charge-text" /> {socPct(stop.arriveSoc, props.socLines)} → {socPct(stop.departSoc)}
+      </span>,
+    );
+    if (stop.food)
+      chips.push(
+        <span className="chip" key="food">
+          <Icon name="food" size={13} /> Food run
+        </span>,
+      );
+  }
+  if (wx && !(middle && open))
+    chips.push(
+      <span className="chip" key="wx">
+        <Icon name={weatherIcon(wx, stop.arriveAbs)} size={13} /> {Math.round(wx.tempF)}°F {wx.condition}
+      </span>,
+    );
+  if (stop.field && !(middle && open))
+    chips.push(
+      <span className="chip" key="throw">
+        <Icon name="ball" size={13} /> Nash's throw
+      </span>,
+    );
+  if (alert && !open)
+    chips.push(
+      <span className="chip alert" key="alert">
+        <Icon name="warn" size={13} /> Needs a look
+      </span>,
+    );
+  if (hotel)
+    chips.push(
+      <a className={`chip ${props.late ? "alert" : ""}`} key="desk" href={tel(hotel.phone)} aria-label={`Call ${hotel.name}, ${hotel.phone}`}>
+        <Icon name="phone" size={13} /> Desk: call
+      </a>,
+    );
+
+  const { tiles, backupLine } = open ? stopTiles(stop, wx, props.baby, props.socLines, props.liveWindow) : { tiles: [], backupLine: null };
+  const showCard = open && (tiles.length > 0 || stop.care.length > 0 || stop.tasks.length > 0);
+  const petMode = stop.food && !props.windowed && middle;
+  return (
+    <li className={`run-item ${middle ? "charge" : ""}`}>
+      <span className={`node ${kind}`} aria-hidden="true">
+        {nodeIcon && <Icon name={nodeIcon} size={middle ? 18 : 16} />}
+      </span>
+      <div className="run-main">
+        <button className="run-title" onClick={props.onToggle} aria-expanded={open}>
+          <span className="what">{cleanName(stop.name)}</span>
+          <span className="when">{formatClock(props.at)}</span>
+        </button>
+        <div className="run-meta">{meta}</div>
+        {chips.length > 0 && <div className="chips">{chips}</div>}
+        {showCard && (
+          <div className="stop-card">
+            {tiles.length > 0 && (
+              <div className="tiles2">
+                {tiles.map((tile) => (
+                  <Tile tile={tile} key={tile.key} />
+                ))}
+              </div>
+            )}
+            {backupLine && <p className="note">{backupLine}</p>}
+            <CareBadges care={stop.care} />
+            {petMode && (
+              <>
+                <div className="petmode">
+                  <Icon name="people" size={17} />
+                  <span className="grow">Pet Mode on · one adult in</span>
+                  <button className="mini" onClick={() => setPetInfo((v) => !v)} aria-expanded={petInfo} aria-label="About Pet Mode">
+                    <Icon name="info" size={17} />
+                  </button>
+                </div>
+                {petInfo && (
+                  <p className="sub">
+                    Pet Mode holds the cabin for Nash and Minnie while one adult goes in, and the other stays close. It needs cell signal on the truck and the
+                    phone to show the cabin temperature.
+                  </p>
+                )}
+              </>
+            )}
+            {stop.tasks.length > 0 && (
+              <details className="manual">
+                <summary>Why these, in full</summary>
+                <ul className="why-list">
+                  {stop.tasks.map((task, i) => (
+                    <li key={i} className={task.alert ? "alert" : ""}>
+                      <b>{task.who.toUpperCase()}</b> {task.text}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function BreakItem({ brk, at, open, onToggle }: { brk: BreakSuggestion; at: number; open: boolean; onToggle: () => void }) {
+  return (
+    <li className="run-item opt" aria-label={`Optional break at ${brk.spot.name}`}>
+      <span className="node opt" aria-hidden="true">
+        <Icon name="baby" size={16} />
+      </span>
+      <div className="run-main">
+        <button className="run-title" onClick={onToggle} aria-expanded={open}>
+          <span className="what">{brk.spot.name}</span>
+          <span className="when">{formatClock(at)}</span>
+        </button>
+        <div className="run-meta">
+          Optional · mile {Math.round(brk.mile)} · Brody break, {BREAK_MIN} min
+        </div>
+        {open && (
+          <div className="stop-card">
+            <div className="tiles2">
+              <Tile
+                tile={{
+                  key: "spot",
+                  icon: "pin",
+                  value: brk.spot.name,
+                  lines: [`${formatHoursUnit(brk.before / 60)} in, ${formatHoursUnit(brk.after / 60)} to go`, brk.spot.note ?? null].filter(Boolean),
+                  spot: brk.spot,
+                }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </li>
   );
 }
 

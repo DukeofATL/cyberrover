@@ -1,0 +1,231 @@
+import { formatClock } from "../engine";
+import { socBand } from "../engine/soc";
+import type { DaySchedule, ScheduleStop } from "../rover/schedule";
+import { maybeNode } from "../conditions/graph";
+import { Icon } from "./parts";
+
+/** Short stop name for the route strip: "Palm Coast" from "Palm Coast, FL", "Hotel" for an overnight. */
+export function shortStop(stop: Pick<ScheduleStop, "kind" | "name" | "nodeId">): string {
+  if (stop.kind === "depart" || stop.kind === "arrive") {
+    const type = maybeNode(stop.nodeId)?.type;
+    if (type === "hotel") return "Hotel";
+    if (stop.nodeId === "ORIGIN") return "Home";
+    if (stop.nodeId === "DEST") return "Bethany";
+  }
+  return stop.name
+    .replace(/^Florence SC.*$/, "Florence")
+    .replace(/\s*\(.*\)$/, "")
+    .replace(/,\s*[A-Z]{2}\b.*$/, "")
+    .replace(/\s+-\s+.*$/, "");
+}
+
+/** The town for an overnight or an end: "Emporia" from "Hampton Inn Emporia VA". */
+export function townOf(name: string): string {
+  if (/^Home\b/.test(name)) return "Home";
+  const inParens = /\(([^)]+)\)\s*$/.exec(name);
+  const base = inParens ? inParens[1] : name;
+  return base
+    .replace(/^(Tru by Hilton|Hampton Inn( & Suites)?|Hilton Garden Inn|Home2 Suites( by Hilton)?)\s+/i, "")
+    .replace(/\s+(Airport|I-\d+).*$/, "")
+    .replace(/[,\s]+[A-Z]{2}$/, "")
+    .replace(/[–-].*$/, "")
+    .trim();
+}
+
+/** A charge level as a whole percent, with a decimal when rounding would hide which side of a line it sits. */
+export function socPct(soc: number, lines: number[] = []): string {
+  const whole = Math.round(soc * 100);
+  for (const line of lines) {
+    const linePct = Math.round(line * 100);
+    if (whole === linePct && Math.abs(soc - line) > 1e-4) return `${(Math.floor(soc * 1000) / 10).toFixed(1)}%`;
+  }
+  return `${whole}%`;
+}
+
+/** The sentence under the chart: where the day's low point is and how it sits against the buffer and the floor. */
+export function lowestWords(schedule: DaySchedule): string {
+  const { soc } = schedule;
+  const stop = schedule.stops.find((s) => s.id === soc.lowestStopId) ?? schedule.stops[schedule.stops.length - 1];
+  const short = shortStop(stop);
+  const place = short === "Hotel" ? "the hotel" : short;
+  const pct = socPct(soc.lowest, [soc.buffer, soc.floor]);
+  const buffer = Math.round(soc.buffer * 100);
+  const floor = Math.round(soc.floor * 100);
+  switch (socBand(soc.lowest)) {
+    case "under-floor":
+      return `Lowest ${pct} at ${place}, under the ${floor}% floor.`;
+    case "under-buffer":
+      return `Lowest ${pct} at ${place}, under the ${buffer}% buffer and above the ${floor}% floor.`;
+    default:
+      return `Lowest ${pct} at ${place}, above the ${buffer}% buffer.`;
+  }
+}
+
+const W = 326;
+const TOP = 10;
+const BOT = 112;
+const TRACK = 156;
+
+/**
+ * Battery along the route: charge against miles with the buffer line, then the route below it with
+ * each stop, an optional break and a decision marker where they fall. Everything comes from the schedule.
+ */
+export function BatteryRoute(props: {
+  schedule: DaySchedule;
+  /** Times shown on the strip, already shifted by tracking. */
+  timeOf: (stop: ScheduleStop) => number;
+  decision?: { mile: number; label: string } | null;
+  /** Where the truck is now, in miles, when tracking. */
+  atMile?: number | null;
+}) {
+  const { schedule } = props;
+  const total = Math.max(1, schedule.totalMiles);
+  const L = 10;
+  const R = W - 10;
+  const x = (mile: number) => L + ((R - L) * Math.max(0, Math.min(total, mile))) / total;
+  const y = (soc: number) => BOT - ((BOT - TOP) * Math.max(0, Math.min(1, soc)));
+  const { soc } = schedule;
+
+  // The charge line: start, each stop in and out, the end.
+  const pts: { m: number; s: number; label?: string; anchor: "start" | "end" | "middle"; dy: number }[] = [];
+  const stops = schedule.stops;
+  pts.push({ m: 0, s: stops[0].departSoc, label: socPct(stops[0].departSoc), anchor: "start", dy: 4 });
+  for (const stop of stops.slice(1, -1)) {
+    if (stop.kind !== "charge" && stop.kind !== "work") continue;
+    pts.push({ m: stop.mile, s: stop.arriveSoc, label: socPct(stop.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: 13 });
+    if (stop.departSoc - stop.arriveSoc > 0.005) pts.push({ m: stop.mile, s: stop.departSoc, label: socPct(stop.departSoc), anchor: "end", dy: -5 });
+  }
+  const last = stops[stops.length - 1];
+  pts.push({ m: total, s: last.arriveSoc, label: socPct(last.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: -9 });
+  const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.m).toFixed(1)} ${y(p.s).toFixed(1)}`).join(" ");
+  const area = `${d} L${x(total).toFixed(1)} ${BOT} L${x(0).toFixed(1)} ${BOT} Z`;
+  const showFloor = soc.lowest < soc.buffer;
+
+  // Route strip nodes, with labels that never collide: breaks give way first.
+  const nodes: { mile: number; kind: "start" | "opt" | "charge" | "work" | "hotel"; time: number; name: string }[] = [];
+  stops.forEach((stop, i) => {
+    const brk = schedule.breaks.find((b) => b.beforeStop === i)?.suggestion;
+    if (brk) nodes.push({ mile: brk.mile, kind: "opt", time: brk.atAbs, name: brk.spot.name.replace(/\s+(County\s+)?(rest area|welcome center|service plaza|travel plaza).*$/i, "") });
+    const kind = stop.kind === "depart" ? "start" : stop.kind === "arrive" ? "hotel" : stop.kind;
+    nodes.push({ mile: stop.mile, kind, time: props.timeOf(stop), name: shortStop(stop) });
+  });
+  const LABEL_W = 70;
+  const labelled = new Set<number>();
+  const order = nodes.map((n, i) => ({ n, i })).sort((a, b) => (a.n.kind === "opt" ? 1 : 0) - (b.n.kind === "opt" ? 1 : 0));
+  for (const { n, i } of order) {
+    const cx = x(n.mile);
+    const clash = [...labelled].some((j) => Math.abs(x(nodes[j].mile) - cx) < LABEL_W);
+    if (!clash) labelled.add(i);
+  }
+
+  const clock = (abs: number) => formatClock(abs).replace(/ (AM|PM)$/, "");
+  return (
+    <svg viewBox={`0 0 ${W} ${TRACK + 76}`} role="img" aria-label={`Battery along the route. ${lowestWords(schedule)}`}>
+      <line x1={L} x2={R} y1={y(1)} y2={y(1)} stroke="var(--line)" strokeDasharray="2 4" />
+      <line x1={L} x2={R} y1={y(0.5)} y2={y(0.5)} stroke="var(--line)" strokeDasharray="2 4" />
+      <line x1={L} x2={R} y1={y(soc.buffer)} y2={y(soc.buffer)} stroke="var(--text-3)" strokeDasharray="4 4" />
+      <text x={L + 2} y={y(soc.buffer) - 5} fontSize={12} fill="var(--text-3)">
+        {Math.round(soc.buffer * 100)}% buffer
+      </text>
+      {showFloor && (
+        <>
+          <line x1={L} x2={R} y1={y(soc.floor)} y2={y(soc.floor)} stroke="var(--line-hi)" strokeDasharray="1 3" />
+          <text x={L + 2} y={y(soc.floor) + 14} fontSize={12} fill="var(--text-3)">
+            {Math.round(soc.floor * 100)}% floor
+          </text>
+        </>
+      )}
+      <path d={area} fill="var(--charge)" fillOpacity={0.08} />
+      <path d={d} fill="none" stroke="var(--charge)" strokeWidth={2} strokeLinejoin="round" />
+      {pts.map((p, i) => (
+        <g key={i}>
+          <circle cx={x(p.m)} cy={y(p.s)} r={3.5} fill="var(--bg-0)" stroke="var(--charge)" strokeWidth={2} />
+          {p.label && (
+            <text
+              x={x(p.m) + (p.anchor === "start" ? 9 : -8)}
+              y={y(p.s) + p.dy}
+              fontSize={12}
+              fontWeight={600}
+              fill="var(--charge)"
+              textAnchor={p.anchor}
+            >
+              {p.label}
+            </text>
+          )}
+        </g>
+      ))}
+      <line x1={L} x2={R} y1={BOT + 0.5} y2={BOT + 0.5} stroke="var(--line-hi)" />
+
+      <rect x={L} y={TRACK - 3} width={R - L} height={6} rx={3} fill="var(--line-hi)" />
+      {props.atMile != null && <rect x={L} y={TRACK - 3} width={Math.max(0, x(props.atMile) - L)} height={6} rx={3} fill="var(--text-3)" />}
+      {props.decision && (
+        <g aria-hidden="true">
+          <path d={`M${x(props.decision.mile)} ${TRACK - 15} l5 5 -5 5 -5 -5z`} fill="var(--watch)" />
+          <line x1={x(props.decision.mile)} x2={x(props.decision.mile)} y1={TRACK - 10} y2={TRACK - 3} stroke="var(--watch)" strokeWidth={1.5} />
+          <text
+            x={x(props.decision.mile) + (x(props.decision.mile) > W / 2 ? -8 : 8)}
+            y={TRACK - 18}
+            fontSize={12}
+            fontWeight={600}
+            fill="var(--watch)"
+            textAnchor={x(props.decision.mile) > W / 2 ? "end" : "start"}
+          >
+            {props.decision.label}
+          </text>
+        </g>
+      )}
+      {nodes.map((n, i) => {
+        const cx = x(n.mile);
+        const anchor = i === 0 ? "start" : i === nodes.length - 1 ? "end" : "middle";
+        const ox = i === 0 ? -9 : i === nodes.length - 1 ? 9 : 0;
+        return (
+          <g key={i}>
+            {n.kind === "start" && (
+              <>
+                <circle cx={cx} cy={TRACK} r={9} fill="var(--bg-0)" stroke="var(--text-1)" strokeWidth={1.5} />
+                <circle cx={cx} cy={TRACK} r={3.5} fill="var(--text-1)" />
+              </>
+            )}
+            {n.kind === "opt" && (
+              <g>
+                <circle cx={cx} cy={TRACK} r={11} fill="var(--bg-0)" stroke="var(--text-2)" strokeWidth={1.25} strokeDasharray="3 3" />
+                <g transform={`translate(${cx - 7} ${TRACK - 7})`} color="var(--text-2)">
+                  <Icon name="baby" size={14} />
+                </g>
+              </g>
+            )}
+            {(n.kind === "charge" || n.kind === "work") && (
+              <g>
+                <circle cx={cx} cy={TRACK} r={13} fill="var(--bg-2)" stroke="var(--charge)" strokeWidth={2} />
+                <g transform={`translate(${cx - 8} ${TRACK - 8})`} color="var(--charge)">
+                  <Icon name={n.kind === "work" ? "live" : "bolt"} size={16} />
+                </g>
+              </g>
+            )}
+            {n.kind === "hotel" && (
+              <g>
+                <circle cx={cx} cy={TRACK} r={12} fill="var(--bg-0)" stroke="var(--text-1)" strokeWidth={1.5} />
+                <g transform={`translate(${cx - 7} ${TRACK - 7})`} color="var(--text-1)">
+                  <Icon name="bed" size={14} />
+                </g>
+              </g>
+            )}
+            {labelled.has(i) && (
+              <>
+                <text x={cx + ox} y={TRACK + 38} fontSize={15} fontWeight={600} fill={n.kind === "opt" ? "var(--text-2)" : "var(--text-1)"} textAnchor={anchor}>
+                  {clock(n.time)}
+                </text>
+                <text x={cx + ox} y={TRACK + 55} fontSize={12} fill={n.kind === "opt" ? "var(--text-3)" : "var(--text-2)"} textAnchor={anchor}>
+                  {n.name.length > 14 ? `${n.name.slice(0, 13)}…` : n.name}
+                </text>
+                <text x={cx + ox} y={TRACK + 71} fontSize={11} fill="var(--text-3)" fontFamily="var(--font-mono)" letterSpacing="0.1em" textAnchor={anchor}>
+                  MI {Math.round(n.mile)}
+                </text>
+              </>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
