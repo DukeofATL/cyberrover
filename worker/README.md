@@ -6,7 +6,7 @@ A small Cloudflare Worker that lets Rover read the Cybertruck's charge and posit
 
 ## Setup, once
 
-1. Press the button above. Cloudflare copies this folder into your GitHub, makes the storage, and deploys it. Note the address it gives you, like `https://rover-backend.<you>.workers.dev`.
+1. Press the button above. Cloudflare copies this folder into your GitHub, makes the storage, and deploys it. Note the address it gives you, like `https://cyberrover.<you>.workers.dev`. If you connect the repo yourself instead, set the build's branch to `rover-v2` and its root directory to `worker`, or Cloudflare deploys the Rover site instead of this backend.
 2. Open that address. The setup page shows the two values the Tesla app needs.
 3. At developer.tesla.com, create an app with that origin and redirect URI, and the vehicle information, location and commands scopes. Add a payment method there; Rover's use should stay inside Tesla's $10 monthly credit.
 4. Back on the setup page: paste the client ID and secret, press Register, then Connect Tesla.
