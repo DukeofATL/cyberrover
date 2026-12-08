@@ -2309,12 +2309,8 @@ input[type="range"] {
   color: var(--text-2);
 }
 .wi-tag {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.14em;
-  padding: 4px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--logo-rose);
+  flex: none;
+  background: color-mix(in srgb, var(--logo-rose) 14%, transparent);
   color: var(--logo-rose);
 }
 .wi-nums {
@@ -2469,4 +2465,86 @@ input[type="range"] {
 .food-list .fl-order {
   color: var(--text-2);
   font-size: var(--fs-xs);
+}
+
+/* Chart captions cut the lines away behind them so no line runs through the words. */
+.batt-chart text.cap {
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+/* The ring light: a bright head with a soft cyan tail, run around the ring's centre line. */
+.orbit-head,
+.orbit-tail {
+  fill: none;
+  stroke-linecap: round;
+  animation: orbit 2.4s linear 3;
+}
+.orbit-head {
+  stroke: var(--logo-ice);
+  stroke-width: 3;
+  stroke-dasharray: 5 95;
+}
+.orbit-tail {
+  stroke: var(--logo-cyan);
+  stroke-opacity: 0.5;
+  stroke-width: 3;
+  stroke-dasharray: 16 84;
+  stroke-dashoffset: 11;
+  animation-name: orbit-tail;
+}
+@keyframes orbit {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes orbit-tail {
+  from {
+    stroke-dashoffset: 11;
+  }
+  to {
+    stroke-dashoffset: -89;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-head,
+  .orbit-tail {
+    animation: none;
+    stroke-opacity: 0;
+  }
+}
+
+/* Option preview (#preview) */
+.pv {
+  padding-left: var(--pad);
+  padding-right: var(--pad);
+}
+.pv-h {
+  font-size: var(--fs-l);
+  margin: 20px 0 10px;
+  color: var(--text-1);
+}
+.pv-label {
+  font-size: var(--fs-s);
+  color: var(--text-2);
+  margin: 12px 0 6px;
+}
+.pv-bar {
+  padding: 8px 12px;
+  background: var(--bg-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-tile);
+}
+.pv-patch {
+  width: 100%;
+}
+.pv-note {
+  font-size: var(--fs-s);
+  color: var(--text-3);
+  margin-top: 14px;
 }

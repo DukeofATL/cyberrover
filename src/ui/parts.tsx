@@ -43,12 +43,55 @@ export function Glyph({ tone, size = 12 }: { tone: Tone; size?: number }) {
 /** The Rover mark: a flat Cybertruck wedge on notched rover wheels, wrapped in a Saturn ring.
  *  Paths come from design/logo.py. Fills come from CSS variables, so night mode recolours it.
  *  Small master (topbar, favicon) has solid wheels and one cyan ring; large adds the rose and E-ring bands. */
-export function Patch({ master = "small", className = "patch" }: { master?: "small" | "medium" | "large"; className?: string }) {
+/** The ring's centre line for each master, fitted to its bands, so a light can travel around it. */
+const ORBIT: Record<"small" | "medium" | "large", { cx: number; cy: number; rx: number; ry: number; rot: number }> = {
+  small: { cx: 80.09, cy: 78.81, rx: 83.14, ry: 13.94, rot: -9.29 },
+  medium: { cx: 80.09, cy: 78.81, rx: 83.14, ry: 13.94, rot: -9.29 },
+  large: { cx: 80.06, cy: 78.76, rx: 84.49, ry: 13.71, rot: -9.16 },
+};
+
+/** A light that runs around the ring: behind the truck on the far side, over it on the near side. */
+type Orbit = { cx: number; cy: number; rx: number; ry: number; rot: number };
+function OrbitLight({ o, laps, front, clip }: { o: Orbit; laps: number | "infinite"; front?: boolean; clip?: string }) {
+  const d = `M${o.cx - o.rx} ${o.cy}a${o.rx} ${o.ry} 0 1 0 ${2 * o.rx} 0a${o.rx} ${o.ry} 0 1 0 ${-2 * o.rx} 0`;
+  const style = { animationIterationCount: laps === "infinite" ? "infinite" : String(laps) };
+  return (
+    <g clipPath={front ? `url(#${clip})` : undefined}>
+      <g transform={`rotate(${o.rot} ${o.cx} ${o.cy})`}>
+        <path className="orbit-tail" d={d} pathLength={100} style={style} />
+        <path className="orbit-head" d={d} pathLength={100} style={style} />
+      </g>
+    </g>
+  );
+}
+
+export function Patch({
+  master = "small",
+  className = "patch",
+  orbit,
+  place,
+}: {
+  master?: "small" | "medium" | "large";
+  className?: string;
+  /** Position and size when the mark sits inside another SVG, like the map. */
+  place?: { x: number; y: number; width: number };
+  /** Laps of the ring light; leave it out for a still mark. */
+  orbit?: number | "infinite";
+}) {
   const id = useId().replace(/:/g, "");
   const m = master === "large" ? MARK_LARGE : master === "medium" ? MARK_MEDIUM : MARK_SMALL;
+  const o = ORBIT[master];
   const [x, y, w, h] = m.box;
+  const firstBody = m.layers.findIndex((l) => l.role === "body");
+  const layer = (l: (typeof m.layers)[number], i: number) => <path key={i} className={`lg-${l.tone}`} d={l.d} mask={l.holes ? `url(#lm${id}${i})` : undefined} />;
   return (
-    <svg className={`logo ${className}`} viewBox={`${x} ${y} ${w} ${h}`} aria-hidden="true">
+    <svg
+      className={`logo ${className}`}
+      viewBox={`${x} ${y} ${w} ${h}`}
+      overflow="visible"
+      aria-hidden="true"
+      {...(place ? { x: place.x, y: place.y, width: place.width, height: (place.width * h) / w } : {})}
+    >
       <defs>
         {m.layers.map((l, i) =>
           l.holes ? (
@@ -58,10 +101,17 @@ export function Patch({ master = "small", className = "patch" }: { master?: "sma
             </mask>
           ) : null,
         )}
+        {orbit != null && (
+          <clipPath id={`oc${id}`}>
+            <rect x={o.cx - o.rx - 10} y={o.cy} width={2 * o.rx + 20} height={40} transform={`rotate(${o.rot} ${o.cx} ${o.cy})`} />
+          </clipPath>
+        )}
       </defs>
-      {m.layers.map((l, i) => (
-        <path key={i} className={`lg-${l.tone}`} d={l.d} mask={l.holes ? `url(#lm${id}${i})` : undefined} />
-      ))}
+      {m.layers.slice(0, firstBody).map((l, i) => layer(l, i))}
+      {orbit != null && <OrbitLight o={o} laps={orbit} />}
+      {layer(m.layers[firstBody], firstBody)}
+      {orbit != null && <OrbitLight o={o} laps={orbit} front clip={`oc${id}`} />}
+      {m.layers.slice(firstBody + 1).map((l, i) => layer(l, firstBody + 1 + i))}
     </svg>
   );
 }

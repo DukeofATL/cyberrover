@@ -167,7 +167,9 @@ export function WhatIfPanel(props: {
     <>
       <section className="panel wi" aria-label="What-if">
         <div className="wi-head">
-          <span className="wi-tag">WHAT-IF</span>
+          <span className="pill wi-tag">
+            <Icon name="split" size={13} /> WHAT-IF
+          </span>
           <span className="grow">Not your plan yet · typical traffic</span>
           <button className="icon-btn" onClick={props.onExit} aria-label="Back to plan" title="Back to plan">
             <Icon name="x" size={18} />

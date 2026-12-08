@@ -89,38 +89,59 @@ export function BatteryRoute(props: {
   // The charge line: start, each stop in and out, the end.
   const pts: { m: number; s: number; label?: string; anchor: "start" | "end" | "middle"; dy: number }[] = [];
   const stops = schedule.stops;
-  pts.push({ m: 0, s: stops[0].departSoc, label: socPct(stops[0].departSoc), anchor: "start", dy: 4 });
+  pts.push({ m: 0, s: stops[0].departSoc, label: socPct(stops[0].departSoc), anchor: "start", dy: -9 });
   for (const stop of stops.slice(1, -1)) {
     if (stop.kind !== "charge" && stop.kind !== "work") continue;
-    pts.push({ m: stop.mile, s: stop.arriveSoc, label: socPct(stop.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: 13 });
-    if (stop.departSoc - stop.arriveSoc > 0.005) pts.push({ m: stop.mile, s: stop.departSoc, label: socPct(stop.departSoc), anchor: "end", dy: -5 });
+    pts.push({ m: stop.mile, s: stop.arriveSoc, label: socPct(stop.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: 15 });
+    if (stop.departSoc - stop.arriveSoc > 0.005) pts.push({ m: stop.mile, s: stop.departSoc, label: socPct(stop.departSoc), anchor: "end", dy: -7 });
   }
   const last = stops[stops.length - 1];
-  pts.push({ m: total, s: last.arriveSoc, label: socPct(last.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: -9 });
-  // Point labels dodge one another: each tries its own side, then the other side, then drops out.
-  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [
-    // The buffer caption at the left of its line.
-    { x0: L, x1: L + 82, y0: y(soc.buffer) - 18, y1: y(soc.buffer) - 2 },
-  ];
-  const labelAt: (number | null)[] = pts.map((p) => {
+  pts.push({ m: total, s: last.arriveSoc, label: socPct(last.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: 15 });
+  const showFloor = soc.lowest < soc.buffer;
+  // The two captions sit on their own lines at the left, with the line cut away behind them.
+  const bufferW = `${Math.round(soc.buffer * 100)}% buffer`.length * 6.6 + 8;
+  const floorW = `${Math.round(soc.floor * 100)}% floor`.length * 6.6 + 8;
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [{ x0: L, x1: L + bufferW, y0: y(soc.buffer) - 7, y1: y(soc.buffer) + 7 }];
+  if (showFloor) boxes.push({ x0: L, x1: L + floorW, y0: y(soc.floor) - 7, y1: y(soc.floor) + 7 });
+  // The charge line itself, so no label sits on it.
+  const segs = pts.slice(1).map((p, i) => [x(pts[i].m), y(pts[i].s), x(p.m), y(p.s)] as const);
+  const onLine = (b: { x0: number; x1: number; y0: number; y1: number }) =>
+    segs.some(([ax, ay, bx, by]) => {
+      for (let t = 0; t <= 1; t += 0.05) {
+        const px = ax + (bx - ax) * t;
+        const py = ay + (by - ay) * t;
+        if (px > b.x0 - 2 && px < b.x1 + 2 && py > b.y0 - 2 && py < b.y1 + 2) return true;
+      }
+      return false;
+    });
+  // Each label tries its own spot, then the other side of its point, then the other end; it drops out only if all of them clash.
+  const labelAt: ({ dy: number; anchor: "start" | "end" } | null)[] = pts.map((p) => {
     if (!p.label) return null;
     const w = p.label.length * 7.5;
-    const px = x(p.m) + (p.anchor === "start" ? 9 : -8);
-    const x0 = p.anchor === "start" ? px : px - w;
-    const tries = [p.dy, p.dy > 0 ? -5 : 13, p.dy > 0 ? 26 : -18];
-    for (const dy of tries) {
-      const base = y(p.s) + dy;
-      const box = { x0, x1: x0 + w, y0: base - 12, y1: base + 2 };
+    const other: "start" | "end" = p.anchor === "start" ? "end" : "start";
+    const tries: { dy: number; anchor: "start" | "end" }[] = [
+      { dy: p.dy, anchor: p.anchor as "start" | "end" },
+      { dy: p.dy > 0 ? -7 : 15, anchor: p.anchor as "start" | "end" },
+      { dy: p.dy, anchor: other },
+      { dy: p.dy > 0 ? -7 : 15, anchor: other },
+      { dy: 4, anchor: other },
+    ];
+    for (const t of tries) {
+      const px = x(p.m) + (t.anchor === "start" ? 9 : -8);
+      const x0 = t.anchor === "start" ? px : px - w;
+      if (x0 < 0 || x0 + w > W) continue;
+      const base = y(p.s) + t.dy;
+      const box = { x0, x1: x0 + w, y0: base - 11, y1: base + 2 };
       if (box.y0 < 0 || box.y1 > BOT + 14) continue;
       if (boxes.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
+      if (onLine(box)) continue;
       boxes.push(box);
-      return dy;
+      return t;
     }
     return null;
   });
   const d = pts.map((p, i) => `${i === 0 ? "M" : "L"}${x(p.m).toFixed(1)} ${y(p.s).toFixed(1)}`).join(" ");
   const area = `${d} L${x(total).toFixed(1)} ${BOT} L${x(0).toFixed(1)} ${BOT} Z`;
-  const showFloor = soc.lowest < soc.buffer;
 
   // Route strip nodes, with labels that never collide: breaks give way first.
   const nodes: { mile: number; kind: "start" | "opt" | "charge" | "work" | "hotel"; time: number; name: string }[] = [];
@@ -145,30 +166,29 @@ export function BatteryRoute(props: {
       <line x1={L} x2={R} y1={y(1)} y2={y(1)} stroke="var(--line)" strokeDasharray="2 4" />
       <line x1={L} x2={R} y1={y(0.5)} y2={y(0.5)} stroke="var(--line)" strokeDasharray="2 4" />
       <line x1={L} x2={R} y1={y(soc.buffer)} y2={y(soc.buffer)} stroke="var(--text-3)" strokeDasharray="4 4" />
-      <text x={L + 2} y={y(soc.buffer) - 5} fontSize={12} fill="var(--text-3)">
+      {showFloor && <line x1={L} x2={R} y1={y(soc.floor)} y2={y(soc.floor)} stroke="var(--line-hi)" strokeDasharray="1 3" />}
+      <path d={area} fill="var(--charge)" fillOpacity={0.08} />
+      <path d={d} fill="none" stroke="var(--charge)" strokeWidth={2} strokeLinejoin="round" />
+      <text className="cap" x={L + 2} y={y(soc.buffer)} dy="0.35em" fontSize={12} fill="var(--text-3)">
         {Math.round(soc.buffer * 100)}% buffer
       </text>
       {showFloor && (
-        <>
-          <line x1={L} x2={R} y1={y(soc.floor)} y2={y(soc.floor)} stroke="var(--line-hi)" strokeDasharray="1 3" />
-          <text x={L + 2} y={y(soc.floor) + 14} fontSize={12} fill="var(--text-3)">
-            {Math.round(soc.floor * 100)}% floor
-          </text>
-        </>
+        <text className="cap" x={L + 2} y={y(soc.floor)} dy="0.35em" fontSize={12} fill="var(--text-3)">
+          {Math.round(soc.floor * 100)}% floor
+        </text>
       )}
-      <path d={area} fill="var(--charge)" fillOpacity={0.08} />
-      <path d={d} fill="none" stroke="var(--charge)" strokeWidth={2} strokeLinejoin="round" />
       {pts.map((p, i) => (
         <g key={i}>
           <circle cx={x(p.m)} cy={y(p.s)} r={3.5} fill="var(--bg-0)" stroke="var(--charge)" strokeWidth={2} />
           {p.label && labelAt[i] != null && (
             <text
-              x={x(p.m) + (p.anchor === "start" ? 9 : -8)}
-              y={y(p.s) + (labelAt[i] ?? p.dy)}
+              x={x(p.m) + (labelAt[i]?.anchor === "start" ? 9 : -8)}
+              y={y(p.s) + (labelAt[i]?.dy ?? p.dy)}
               fontSize={12}
               fontWeight={600}
               fill="var(--charge)"
-              textAnchor={p.anchor}
+              textAnchor={labelAt[i]?.anchor}
+              className="cap"
             >
               {p.label}
             </text>
