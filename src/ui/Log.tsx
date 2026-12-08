@@ -332,7 +332,7 @@ export function Log(props: {
         )}
       </section>
 
-      <RoverRing master="small" />
+      <RoverRing />
 
       {toast && (
         <div className="toast" role="status" key={toast.id}>

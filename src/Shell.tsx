@@ -25,7 +25,7 @@ export class CrashGuard extends Component<{ children: ReactNode }, { error: Erro
     return (
       <div className="app crash" role="alert">
         <h1 className="brand">
-          <Patch />
+          <Patch master="large" />
           <Wordmark />
           <span className="sr-only">Rover</span>
         </h1>

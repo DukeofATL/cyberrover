@@ -64,23 +64,48 @@ function Bar({ width, label }: { width: number; label: string }) {
   );
 }
 
+const NIGHT_BASE = {
+  "--bg-0": "#000000",
+  "--bg-1": "#0b0605",
+  "--line": "#2a120c",
+  "--line-hi": "#3a1a10",
+  "--text-1": "#e8a27c",
+  "--text-2": "#b0704f",
+  "--accent": "#b86a45",
+  "--logo-ice": "#b86a45",
+} as Record<string, string>;
+
+const NIGHTS: { label: string; rings: Record<string, string> }[] = [
+  { label: "Now: everything amber", rings: { "--logo-cyan": "#b86a45", "--logo-rose": "#b86a45", "--logo-eblue": "#b86a45" } },
+  { label: "N1: your ring colors, dimmed for night", rings: { "--logo-cyan": "#1e9a91", "--logo-rose": "#a8516f", "--logo-eblue": "#2f6fa8" } },
+  { label: "N2: your ring colors, full strength", rings: { "--logo-cyan": "#34e0d4", "--logo-rose": "#f07aa6", "--logo-eblue": "#4aa8ff" } },
+];
+
+function NightSample({ label, rings }: { label: string; rings: Record<string, string> }) {
+  return (
+    <div className="pv-night" style={{ ...NIGHT_BASE, ...rings } as React.CSSProperties}>
+      <div className="pv-label">{label}</div>
+      <header className="topbar pv-bar">
+        <h1 className="brand">
+          <Patch master="large" />
+          <Wordmark />
+        </h1>
+      </header>
+      <MapFrame label={label}>
+        <RideMarker />
+      </MapFrame>
+    </div>
+  );
+}
+
 export function Preview() {
   return (
     <div className="app pv">
-      <h2 className="pv-h">Top bar logo</h2>
-      <Bar width={56} label="Now: small ring, 56 wide" />
-      <Bar width={76} label="A: icon mark, 76 wide" />
-      <Bar width={96} label="B: icon mark, 96 wide" />
-      <h2 className="pv-h">Map marker, ring spinning</h2>
-      <div className="pv-label">1: Icon badge pinned above you</div>
-      <MapFrame label="Badge marker">
-        <BadgeMarker />
-      </MapFrame>
-      <div className="pv-label">2: Truck riding the line</div>
-      <MapFrame label="Riding marker">
-        <RideMarker />
-      </MapFrame>
-      <p className="pv-note">In the app the light runs three laps when your spot updates, then rests. Here it keeps going so you can see it.</p>
+      <h2 className="pv-h">Night mode colors</h2>
+      <p className="pv-note">Night turns the cab screen amber to save your night vision. These keep the truck amber and change only the rings.</p>
+      {NIGHTS.map((n) => (
+        <NightSample key={n.label} label={n.label} rings={n.rings} />
+      ))}
     </div>
   );
 }

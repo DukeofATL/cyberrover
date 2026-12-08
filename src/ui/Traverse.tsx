@@ -3,7 +3,7 @@ import { BYPASS_VIA, DAY_ORDER, formatClock, formatHours, formatHoursUnit, type 
 import type { LatLon } from "../conditions/types";
 import { scheduleTone, type DaySchedule } from "../rover/schedule";
 import type { TrackReading } from "../rover/tracking";
-import { Icon, RoverRing, SOL, StatusPill, type IconName } from "./parts";
+import { Icon, Patch, RoverRing, SOL, StatusPill, type IconName } from "./parts";
 import { shortStop, townOf } from "./BatteryRoute";
 import { clockParts } from "./Today";
 
@@ -95,12 +95,15 @@ function Land({ xy }: { xy: Proj }) {
   );
 }
 
+/** Where you are: the Rover mark riding the route, its ring light running three laps each time your spot updates. */
 function Rover({ xy, point }: { xy: Proj; point: LatLon }) {
   const [x, y] = xy(point);
+  const w = 64;
+  const h = (w * 45.74) / 180.23;
   return (
     <g className="trv-rover">
-      <circle cx={x} cy={y} r={14} fill="none" stroke="var(--accent)" strokeWidth={1.5} className="pulse" />
-      <circle cx={x} cy={y} r={5} fill="var(--accent)" stroke="var(--text-1)" strokeWidth={1.6} />
+      <rect x={x - w / 2 - 6} y={y - h / 2 - 9} width={w + 12} height={h + 14} rx={(h + 14) / 2} fill="var(--bg-0)" stroke="var(--line-hi)" strokeWidth={1.2} />
+      <Patch key={`${point.lat.toFixed(2)},${point.lon.toFixed(2)}`} master="large" className="mk" orbit={3} place={{ x: x - w / 2, y: y - h / 2 - 2, width: w }} />
     </g>
   );
 }
@@ -171,7 +174,7 @@ export function Traverse(props: {
         Routes trace the {props.sandbox ? "what-if" : "planned"} stops, not road geometry.{" "}
         {props.sandbox ? "Tap a stop or route to switch days." : mode === "day" ? "Tap a stop to open it on Today." : "Tap a route to open its day."}
       </p>
-      {!props.sandbox && <RoverRing master="small" />}
+      {!props.sandbox && <RoverRing />}
     </div>
   );
 }

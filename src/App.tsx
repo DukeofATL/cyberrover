@@ -158,7 +158,7 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <h1 className="brand">
-          <Patch />
+          <Patch master="large" />
           <Wordmark />
           <span className="sr-only">Rover</span>
         </h1>

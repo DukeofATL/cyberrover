@@ -138,9 +138,14 @@ a {
   color: var(--text-1);
 }
 .patch {
-  width: 56px;
+  width: 76px;
   height: auto;
   flex: none;
+}
+.mk .orbit-head,
+.mk .orbit-tail {
+  /* A few laps, then still: an endless SVG animation repaints the whole map every frame on Android. */
+  animation-duration: 2.4s;
 }
 .logo .lg-ice {
   fill: var(--logo-ice);
@@ -1316,22 +1321,7 @@ input[type="number"] {
 .trv-day {
   cursor: pointer;
 }
-.trv-rover .pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  /* A few pulses, then still: an endless SVG animation repaints the whole map every frame on Android. */
-  animation: trv-pulse 2.2s ease-out 3;
-}
-@keyframes trv-pulse {
-  from {
-    transform: scale(0.4);
-    opacity: 1;
-  }
-  to {
-    transform: scale(1.6);
-    opacity: 0;
-  }
-}
+
 .summary .title {
   display: flex;
   justify-content: space-between;
@@ -2260,8 +2250,7 @@ input[type="range"] {
 
 @media (prefers-reduced-motion: reduce) {
   .sheet,
-  .toast .timer,
-  .trv-rover .pulse {
+  .toast .timer {
     animation: none;
   }
 }
@@ -2547,4 +2536,13 @@ input[type="range"] {
   font-size: var(--fs-s);
   color: var(--text-3);
   margin-top: 14px;
+}
+.pv-night {
+  background: var(--bg-0);
+  padding: 4px 10px 12px;
+  border-radius: var(--r-panel);
+  margin-top: 12px;
+}
+.pv-night .pv-label {
+  color: var(--text-2);
 }
