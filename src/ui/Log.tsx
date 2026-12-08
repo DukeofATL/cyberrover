@@ -5,7 +5,7 @@ import { gapWords, type TrackReading } from "../rover/tracking";
 import type { DaySchedule } from "../rover/schedule";
 import { useTruck } from "../truck/useTruck";
 import { freshReading } from "../truck/charge";
-import { Battery, Icon, type IconName } from "./parts";
+import { Battery, Icon, RoverRing, type IconName } from "./parts";
 import { shortStop, townOf } from "./BatteryRoute";
 import type { GpsState } from "./useDevice";
 
@@ -331,6 +331,8 @@ export function Log(props: {
           </details>
         )}
       </section>
+
+      <RoverRing master="small" />
 
       {toast && (
         <div className="toast" role="status" key={toast.id}>

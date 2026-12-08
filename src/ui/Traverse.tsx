@@ -3,7 +3,7 @@ import { BYPASS_VIA, DAY_ORDER, formatClock, formatHours, formatHoursUnit, type 
 import type { LatLon } from "../conditions/types";
 import { scheduleTone, type DaySchedule } from "../rover/schedule";
 import type { TrackReading } from "../rover/tracking";
-import { Icon, SOL, StatusPill, type IconName } from "./parts";
+import { Icon, RoverRing, SOL, StatusPill, type IconName } from "./parts";
 import { shortStop, townOf } from "./BatteryRoute";
 import { clockParts } from "./Today";
 
@@ -171,6 +171,7 @@ export function Traverse(props: {
         Routes trace the {props.sandbox ? "what-if" : "planned"} stops, not road geometry.{" "}
         {props.sandbox ? "Tap a stop or route to switch days." : mode === "day" ? "Tap a stop to open it on Today." : "Tap a route to open its day."}
       </p>
+      {!props.sandbox && <RoverRing master="small" />}
     </div>
   );
 }
