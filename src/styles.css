@@ -2433,3 +2433,40 @@ input[type="range"] {
   align-items: center;
   margin-bottom: 10px;
 }
+
+/* Every food spot at a stop, opened under the tiles. */
+.food-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.food-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.food-list li.muted {
+  opacity: 0.55;
+}
+.food-list .fl-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.food-list .fl-name {
+  color: var(--text-1);
+  font-size: var(--fs-s);
+}
+.food-list .fl-sub,
+.food-list .fl-known {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+.food-list .fl-order {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}

@@ -1,5 +1,5 @@
 {
-  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come. Jersey Mike's, Panda Express, Bojangles and First Watch added from Google Places Dec 8 2026; all are closed Dec 25 and close early Dec 24 and 31.",
+  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come. Jersey Mike's, Panda Express, Bojangles and First Watch added from Google Places Dec 8 2026; all are closed Dec 25 and close early Dec 24 and 31. Dec 8 late: a wider survey added lunch and dinner spots at every food stop and hotel; their distances are straight-line plus 20%, and 'known' is what each place is known for, not your order.",
   "orders": {
     "Chick-fil-A": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce",
     "Waffle House": "For both of you: All-Star Special with a waffle, hashbrowns covered, eggs scrambled, bacon, and a Coke Zero",
@@ -251,6 +251,83 @@
           "minutes": 4,
           "hours": "5:30 AM to 10 PM",
           "verified": true
+        },
+        {
+          "name": "Magnolia Wok",
+          "address": "2701 David H McLeod Blvd (mall food court), Florence, SC",
+          "lat": 34.1909417,
+          "lon": -79.8327053,
+          "miles": 0.0,
+          "hours": "Thu 11 AM to 8 PM",
+          "known": "Chinese, big portions, inside the mall",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Percy & Willie's",
+          "address": "130 Dunbarton Dr, Florence, SC",
+          "lat": 34.191132,
+          "lon": -79.8383216,
+          "miles": 0.4,
+          "hours": "Thu 11 AM to 9 PM",
+          "known": "Sit-down American, shrimp and grits, steak salad",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Red Bowl Asian Bistro",
+          "address": "2417 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1891667,
+          "lon": -79.8258333,
+          "miles": 0.5,
+          "hours": "Thu 11 AM to 10 PM",
+          "known": "Pan-Asian, bento boxes, sushi and stir-fry",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Panera Bread",
+          "address": "100 Woody Jones Blvd, Florence, SC",
+          "lat": 34.1873308,
+          "lon": -79.82428,
+          "miles": 0.7,
+          "hours": "Thu 6 AM to 9 PM",
+          "known": "Soups, salads and sandwiches, drive-through",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Green Leaf Cafe",
+          "address": "2437 Willwood Dr (inside McLeod Fitness Center), Florence, SC",
+          "lat": 34.1862775,
+          "lon": -79.8196941,
+          "miles": 1.0,
+          "hours": "Thu 8 AM to 7 PM",
+          "known": "Healthy bowls, wraps and juices",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Mi Tierra San Jose",
+          "address": "1280 Celebration Blvd, Florence, SC",
+          "lat": 34.1721608,
+          "lon": -79.8322856,
+          "miles": 1.6,
+          "hours": "Thu 11 AM to 9 PM",
+          "known": "Mexican, fajita taco salads and burritos",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Groucho's Deli",
+          "address": "1725A W Palmetto St, Florence, SC",
+          "lat": 34.1902263,
+          "lon": -79.8018796,
+          "miles": 2.1,
+          "hours": "Thu 10:30 AM to 9 PM",
+          "known": "Deli subs and salads with its 45 dressing",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ],
       "coffee": [
@@ -363,6 +440,50 @@
           "minutes": 3,
           "hours": "5:30 AM to 10 PM",
           "verified": true
+        },
+        {
+          "name": "Pino's Pizza & Italian",
+          "address": "923 W Atlantic St, Emporia, VA",
+          "lat": 36.7036111,
+          "lon": -77.5533333,
+          "miles": 0.1,
+          "hours": "Thu 11 AM to 9:30 PM",
+          "known": "Pizza, chicken parm heroes and calzones",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Hermie Sadler's Fosho Grille",
+          "address": "Emporia, VA (by the hotel)",
+          "lat": 36.7042853,
+          "lon": -77.5523364,
+          "miles": 0.2,
+          "hours": "Thu 11 AM to 10 PM",
+          "known": "Wings, ribs and salads, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Latin Bar Grill",
+          "address": "301 Market Dr, Emporia, VA",
+          "lat": 36.7060197,
+          "lon": -77.5465816,
+          "miles": 0.6,
+          "hours": "Thu 11 AM to 9 PM",
+          "known": "Charcoal chicken and birria tacos",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "The Twisted Crab",
+          "address": "105 Sadler Ln, Emporia, VA",
+          "lat": 36.7019814,
+          "lon": -77.5429092,
+          "miles": 0.8,
+          "hours": "Thu noon to 10 PM",
+          "known": "Cajun seafood boils and wings",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ]
     },
@@ -421,6 +542,50 @@
           "minutes": 5,
           "hours": "10 AM to 9 PM",
           "verified": true
+        },
+        {
+          "name": "Zito's Mexican",
+          "address": "241 Charles H Dimmock Pkwy, Colonial Heights, VA",
+          "lat": 37.247611,
+          "lon": -77.38456,
+          "miles": 0.5,
+          "hours": "Mon 11 AM to 9:30 PM",
+          "known": "Mexican, burritos and fajitas",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Chicken Fiesta",
+          "address": "458 Charles H Dimmock Pkwy, Colonial Heights, VA",
+          "lat": 37.2526885,
+          "lon": -77.3848378,
+          "miles": 0.9,
+          "hours": "10:30 AM to 9:30 PM",
+          "known": "Rotisserie chicken plates with two sides",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Milk & Honey",
+          "address": "168 Southgate Sq, Colonial Heights, VA",
+          "lat": 37.2482728,
+          "lon": -77.3911604,
+          "miles": 0.6,
+          "hours": "8 AM to 8 PM",
+          "known": "Southern, shrimp and grits, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Sedona Taphouse",
+          "address": "435 Charles H Dimmock Pkwy, Colonial Heights, VA",
+          "lat": 37.2522951,
+          "lon": -77.3831976,
+          "miles": 0.9,
+          "hours": "Mon 11 AM to 9 PM",
+          "known": "Steaks, seafood and burgers, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ],
       "coffee": [
@@ -520,6 +685,50 @@
           "minutes": 7,
           "hours": "5 AM to 10 PM",
           "verified": true
+        },
+        {
+          "name": "La Parrilla Mexican",
+          "address": "140 Tanger Outlets Blvd, Pooler, GA",
+          "lat": 32.1360083,
+          "lon": -81.245647,
+          "miles": 0.5,
+          "hours": "Tue 11 AM to 10 PM",
+          "known": "Mexican, carne asada and chimichangas",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Cocina Mexican",
+          "address": "405 Pooler Pkwy, Pooler, GA",
+          "lat": 32.1375817,
+          "lon": -81.2520612,
+          "miles": 0.9,
+          "hours": "Tue 11 AM to 10 PM",
+          "known": "Mexican, steak enchiladas and street tacos",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Del Sur Taqueria",
+          "address": "1 N Godley Station Blvd, Pooler, GA",
+          "lat": 32.1356676,
+          "lon": -81.2570175,
+          "miles": 1.2,
+          "hours": "Tue 11 AM to 10 PM",
+          "known": "Fusion tacos and bowls",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "WildGinger",
+          "address": "1 N Godley Station Blvd, Pooler, GA",
+          "lat": 32.1357903,
+          "lon": -81.2565688,
+          "miles": 1.2,
+          "hours": "Tue dinner 5 PM to 9 PM",
+          "known": "Pan-Asian, pad thai and Mongolian chicken, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ],
       "coffee": [
@@ -697,6 +906,50 @@
           "minutes": 2,
           "hours": "9:30 AM to 11 PM",
           "verified": true
+        },
+        {
+          "name": "Panera Bread",
+          "address": "8640 Pulaski Hwy, Rosedale, MD",
+          "lat": 39.334629,
+          "lon": -76.486757,
+          "miles": 0.4,
+          "hours": "Fri 6 AM to 9 PM",
+          "known": "Bagels, breakfast sandwiches, soups and salads",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Farmacy Cafe",
+          "address": "9106 Philadelphia Rd, Rosedale, MD",
+          "lat": 39.347335,
+          "lon": -76.473314,
+          "miles": 1.1,
+          "hours": "Fri 7 AM to 3 PM",
+          "known": "Scratch breakfast sandwiches and pit beef",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Pastore's of Rosedale",
+          "address": "8442 Philadelphia Rd, Baltimore, MD",
+          "lat": 39.3306541,
+          "lon": -76.5009308,
+          "miles": 1.3,
+          "hours": "Fri 10 AM to 3 PM",
+          "known": "Old-school Italian deli subs",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Silver Moon Diner",
+          "address": "9605 Pulaski Hwy, Middle River, MD",
+          "lat": 39.3532099,
+          "lon": -76.4533547,
+          "miles": 2.3,
+          "hours": "Fri 7 AM to 11 PM",
+          "known": "Diner breakfast, crab soup, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ],
       "coffee": [
@@ -787,6 +1040,50 @@
           "minutes": 1,
           "hours": "7 AM to 2:30 PM",
           "verified": true
+        },
+        {
+          "name": "Tony's Bistro",
+          "address": "29 Chestnut Hill Plaza, Newark, DE",
+          "lat": 39.661803,
+          "lon": -75.723417,
+          "miles": 0.8,
+          "hours": "Mon 10 AM to 10 PM",
+          "known": "NY-style pizza, strombolis and subs",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Malin's Deli",
+          "address": "812 S College Ave, Newark, DE",
+          "lat": 39.6547557,
+          "lon": -75.7515061,
+          "miles": 1.2,
+          "hours": "Mon 7 AM to 8 PM",
+          "known": "Cheesesteaks and Italian subs",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Bonchon",
+          "address": "250 Grove Ln, Newark, DE",
+          "lat": 39.683001,
+          "lon": -75.7340562,
+          "miles": 1.7,
+          "hours": "Mon 11 AM to 9:30 PM",
+          "known": "Korean fried chicken and bulgogi",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Wonder (The Grove)",
+          "address": "540 Grove Ln, Newark, DE",
+          "lat": 39.6821227,
+          "lon": -75.7335655,
+          "miles": 1.7,
+          "hours": "10:30 AM to 2 AM",
+          "known": "Food hall: pizza, burgers, wings, salads, one order",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ],
       "coffee": [
@@ -904,6 +1201,28 @@
           "minutes": 8,
           "hours": "10 AM to 9 PM",
           "verified": true
+        },
+        {
+          "name": "Express Diner 2",
+          "address": "2207 W 5th St, Lumberton, NC",
+          "lat": 34.625871,
+          "lon": -79.0374011,
+          "miles": 0.9,
+          "hours": "Tue 5:30 AM to 4 PM",
+          "known": "Diner breakfast platters and lunch specials",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Cook Out",
+          "address": "2712 N Roberts Ave, Lumberton, NC",
+          "lat": 34.6445356,
+          "lon": -79.0108825,
+          "miles": 3.2,
+          "hours": "10:30 AM to 3 AM",
+          "known": "Burgers, BBQ trays and milkshakes, drive-through only",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ],
       "coffee": [
@@ -1028,6 +1347,105 @@
           "minutes": 4,
           "hours": "7 AM to 2:30 PM",
           "verified": true
+        },
+        {
+          "name": "Tijuana Flats",
+          "address": "2280 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1849921,
+          "lon": -81.0783463,
+          "miles": 0.1,
+          "hours": "Wed 11 AM to 10 PM",
+          "known": "Tex-Mex burritos, tacos and bowls, with a hot sauce bar",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Raising Cane's",
+          "address": "2451 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1809958,
+          "lon": -81.0785715,
+          "miles": 0.2,
+          "hours": "10 AM to 3 AM",
+          "known": "Chicken fingers, crinkle fries and Texas toast",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Mama's Phở",
+          "address": "2200 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1869516,
+          "lon": -81.077561,
+          "miles": 0.3,
+          "hours": "Wed 11 AM to 9 PM",
+          "known": "Pho, vermicelli bowls and spring rolls, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Firehouse Subs",
+          "address": "2525 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.177797,
+          "lon": -81.0805,
+          "miles": 0.5,
+          "hours": "Wed 10 AM to 9 PM",
+          "known": "Hot subs like steak and cheese or meatball",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Taqueria La Calentana",
+          "address": "2655 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.175134,
+          "lon": -81.0818894,
+          "miles": 0.7,
+          "hours": "Wed 9 AM to 7:30 PM",
+          "known": "Street tacos, small and fast",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Cheddar's Scratch Kitchen",
+          "address": "1770 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.194477,
+          "lon": -81.0653122,
+          "miles": 1.4,
+          "hours": "Wed 11 AM to 10 PM",
+          "known": "Sit-down American, honey butter croissants",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Houligan's",
+          "address": "1725 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1939965,
+          "lon": -81.0613696,
+          "miles": 1.5,
+          "hours": "Wed 11 AM to 10 PM, takeout until 9 PM",
+          "known": "Wings, Philly cheesesteaks, sit-down sports bar",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Pollo Tropical",
+          "address": "1446 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1964786,
+          "lon": -81.0585425,
+          "miles": 1.8,
+          "hours": "10:30 AM to midnight",
+          "known": "Grilled chicken with rice, beans and plantains",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Metro Diner",
+          "address": "1702 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1961751,
+          "lon": -81.0609395,
+          "miles": 1.7,
+          "hours": "8 AM to 8 PM",
+          "known": "Chicken and waffles, comfort food, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
         }
       ],
       "coffee": [

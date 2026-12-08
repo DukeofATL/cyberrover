@@ -13,6 +13,8 @@ export interface Place {
   verified?: boolean;
   source?: string;
   note?: string;
+  /** What the place is known for, in our words. Not your order. */
+  known?: string;
 }
 
 export interface AnchorPlaces {
@@ -124,4 +126,10 @@ export function pickOpen(list: Place[] | undefined, arriveClock: number, leaveCl
     if (state !== "closed") return { pick: place, state, skipped: first, backup: null };
   }
   return { pick: first, state: "closed", skipped: null, backup: list[1] ?? null };
+}
+
+/** Every food spot at a stop with whether it's usable then: the list's own order, with places that are closed by then moved to the end. */
+export function foodAt(list: Place[] | undefined, arriveClock: number, leaveClock: number): { place: Place; state: OpenState }[] {
+  const rows = (list ?? []).map((place) => ({ place, state: openDuring(place, arriveClock, leaveClock) }));
+  return [...rows.filter((r) => r.state !== "closed"), ...rows.filter((r) => r.state === "closed")];
 }

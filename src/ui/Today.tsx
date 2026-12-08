@@ -24,7 +24,7 @@ import { scheduleFlags, scheduleTone, type CareBadge, type DaySchedule, type Sch
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { BREAK_MIN, type BreakSuggestion } from "../rover/breaks";
 import { deadlineKind, deadlineText } from "../rover/deadlines";
-import { pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
+import { foodAt, pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
 import { mapsUrl, shareText, spotText, type Spot } from "./links";
 import { Battery, Glyph, Icon, SOL, StatusPill, type IconName, type Tone } from "./parts";
 import { BatteryRoute, lowestWords, socPct } from "./BatteryRoute";
@@ -830,7 +830,8 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
       spot: food.pick,
       muted: food.state === "closed",
     });
-    if (food.backup) backups.push(`food: ${food.backup.name}`);
+    // With more than one spot here, the full list below replaces the one-name backup.
+    if (food.backup && (places.food ?? []).length < 3) backups.push(`food: ${food.backup.name}`);
   } else if (stop.food) {
     tiles.push({ key: "food", icon: "food", value: "Takeout not checked yet", lines: ["Planned food run"], muted: true });
   }
@@ -878,7 +879,38 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
   }
   const names = backups.map((b) => b.split(": ")[1]);
   const backupLine = names.length === 2 && names[0] === names[1] ? `Backup for both: ${names[0]}` : backups.length > 0 ? `Backup ${backups.join(", ")}` : null;
-  return { tiles, backupLine };
+  const allFood = stop.kind === "depart" ? [] : foodAt(places.food, arriveClock, leaveClock);
+  return { tiles, backupLine, allFood: allFood.length >= 3 ? allFood : [] };
+}
+
+const FOOD_STATE: Record<OpenState, string> = { open: "Open", unknown: "Hours not listed", closing: "Closes soon", closed: "Closed by then" };
+
+/** Every food spot at the stop, so the choice can wait until you see what you're in the mood for. Your order shows where there is one. */
+function AllFood({ rows }: { rows: { place: Place; state: OpenState }[] }) {
+  const open = rows.filter((r) => r.state === "open" || r.state === "closing").length;
+  return (
+    <details className="manual food-all">
+      <summary>
+        All {rows.length} food spots here, {open} open then
+      </summary>
+      <ul className="food-list">
+        {rows.map(({ place, state }) => {
+          const order = place.dish && place.dish !== "Order to come" ? place.dish : null;
+          const bits = [FOOD_STATE[state], place.miles != null ? `${place.miles} mi` : null, place.hours].filter(Boolean).join(" · ");
+          return (
+            <li key={place.name} className={state === "closed" ? "muted" : ""}>
+              <div className="fl-main">
+                <span className="fl-name">{place.name}</span>
+                <span className={`fl-sub ${state === "closing" || state === "closed" ? "alert-text" : ""}`}>{bits}</span>
+                {order ? <span className="fl-order">Your order: {order}</span> : place.known ? <span className="fl-known">{place.known}</span> : null}
+              </div>
+              <SpotActions spot={place} />
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
 }
 
 const WHO_ICON: Record<CareBadge["who"], IconName> = { Brody: "baby", Nash: "paw", Minnie: "cat" };
@@ -987,7 +1019,7 @@ function StopItem(props: {
       </a>,
     );
 
-  const { tiles, backupLine } = open ? stopTiles(stop, wx, props.baby, props.socLines, props.liveWindow) : { tiles: [], backupLine: null };
+  const { tiles, backupLine, allFood } = open ? stopTiles(stop, wx, props.baby, props.socLines, props.liveWindow) : { tiles: [], backupLine: null, allFood: [] };
   const showCard = open && (tiles.length > 0 || stop.care.length > 0 || stop.tasks.length > 0);
   const petMode = stop.food && !props.windowed && middle;
   return (
@@ -1012,6 +1044,7 @@ function StopItem(props: {
               </div>
             )}
             {backupLine && <p className="note">{backupLine}</p>}
+            {allFood.length > 0 && <AllFood rows={allFood} />}
             <CareBadges care={stop.care} />
             {petMode && (
               <>
