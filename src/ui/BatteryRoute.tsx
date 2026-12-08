@@ -98,11 +98,11 @@ export function BatteryRoute(props: {
   const last = stops[stops.length - 1];
   pts.push({ m: total, s: last.arriveSoc, label: socPct(last.arriveSoc, [soc.buffer, soc.floor]), anchor: "end", dy: 15 });
   const showFloor = soc.lowest < soc.buffer;
-  // The two captions sit on their own lines at the left, with the line cut away behind them.
+  // The two captions sit just above their own lines at the left, clear of every other mark.
   const bufferW = `${Math.round(soc.buffer * 100)}% buffer`.length * 6.6 + 8;
   const floorW = `${Math.round(soc.floor * 100)}% floor`.length * 6.6 + 8;
-  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [{ x0: L, x1: L + bufferW, y0: y(soc.buffer) - 7, y1: y(soc.buffer) + 7 }];
-  if (showFloor) boxes.push({ x0: L, x1: L + floorW, y0: y(soc.floor) - 7, y1: y(soc.floor) + 7 });
+  const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [{ x0: L, x1: L + bufferW, y0: y(soc.buffer) - 15, y1: y(soc.buffer) - 1 }];
+  if (showFloor) boxes.push({ x0: L, x1: L + floorW, y0: y(soc.floor) - 15, y1: y(soc.floor) - 1 });
   // The charge line itself, so no label sits on it.
   const segs = pts.slice(1).map((p, i) => [x(pts[i].m), y(pts[i].s), x(p.m), y(p.s)] as const);
   const onLine = (b: { x0: number; x1: number; y0: number; y1: number }) =>
@@ -132,7 +132,7 @@ export function BatteryRoute(props: {
       if (x0 < 0 || x0 + w > W) continue;
       const base = y(p.s) + t.dy;
       const box = { x0, x1: x0 + w, y0: base - 11, y1: base + 2 };
-      if (box.y0 < 0 || box.y1 > BOT + 14) continue;
+      if (box.y0 < -12 || box.y1 > BOT + 14) continue;
       if (boxes.some((b) => b.x0 < box.x1 && box.x0 < b.x1 && b.y0 < box.y1 && box.y0 < b.y1)) continue;
       if (onLine(box)) continue;
       boxes.push(box);
@@ -169,11 +169,11 @@ export function BatteryRoute(props: {
       {showFloor && <line x1={L} x2={R} y1={y(soc.floor)} y2={y(soc.floor)} stroke="var(--line-hi)" strokeDasharray="1 3" />}
       <path d={area} fill="var(--charge)" fillOpacity={0.08} />
       <path d={d} fill="none" stroke="var(--charge)" strokeWidth={2} strokeLinejoin="round" />
-      <text className="cap" x={L + 2} y={y(soc.buffer)} dy="0.35em" fontSize={12} fill="var(--text-3)">
+      <text x={L + 2} y={y(soc.buffer) - 4} fontSize={12} fill="var(--text-3)">
         {Math.round(soc.buffer * 100)}% buffer
       </text>
       {showFloor && (
-        <text className="cap" x={L + 2} y={y(soc.floor)} dy="0.35em" fontSize={12} fill="var(--text-3)">
+        <text x={L + 2} y={y(soc.floor) - 4} fontSize={12} fill="var(--text-3)">
           {Math.round(soc.floor * 100)}% floor
         </text>
       )}

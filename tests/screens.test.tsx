@@ -67,9 +67,9 @@ describe("every screen renders on every day", () => {
     click(el.querySelector(".toast .undo"));
     expect(el.querySelectorAll(".entry")).toHaveLength(0);
 
-    // Pre-flight and Settings sheets, then Drive mode.
+    // Pre-Rove and Settings sheets, then Drive mode.
     click(byText(el, ".tabs .tab", "TODAY"));
-    click(byText(el, ".round", "Pre-flight"));
+    click(byText(el, ".round", "Pre-Rove"));
     expect(el.querySelector(".sheet")?.textContent).toContain("of 5 done");
     click(el.querySelector(".check .box"));
     expect(el.querySelector(".progress .count")?.textContent).toContain("1of 5 done");

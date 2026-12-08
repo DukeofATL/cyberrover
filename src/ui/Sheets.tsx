@@ -114,7 +114,7 @@ export function Checklist(props: { schedule: DaySchedule; onClose: () => void })
     });
   };
   return (
-    <Sheet title="Pre-flight" sub={dayLabel(schedule)} onClose={props.onClose}>
+    <Sheet title="Pre-Rove" sub={dayLabel(schedule)} onClose={props.onClose}>
       <div className="progress" aria-live="polite">
         <span className="count">
           <b>{count}</b>of {done.length} done

@@ -379,7 +379,7 @@ export function Today(props: {
           <span className="disc">
             <Icon name="list" size={22} />
           </span>
-          Pre-flight
+          Pre-Rove
         </button>
         <button className="round" onClick={props.onDrive}>
           <span className="disc">
