@@ -96,10 +96,18 @@ function Land({ xy }: { xy: Proj }) {
 }
 
 /** Where you are: the Rover mark riding the route, its ring light running three laps each time your spot updates. */
+const ROVER_W = 64;
+const ROVER_H = (ROVER_W * 45.74) / 180.23;
+
+/** The marker's pill, in map units, so labels can keep clear of it. */
+function roverBox([x, y]: [number, number]): { x0: number; x1: number; y0: number; y1: number } {
+  return { x0: x - ROVER_W / 2 - 6, x1: x + ROVER_W / 2 + 6, y0: y - ROVER_H / 2 - 9, y1: y + ROVER_H / 2 + 5 };
+}
+
 function Rover({ xy, point }: { xy: Proj; point: LatLon }) {
   const [x, y] = xy(point);
-  const w = 64;
-  const h = (w * 45.74) / 180.23;
+  const w = ROVER_W;
+  const h = ROVER_H;
   return (
     <g className="trv-rover">
       <rect x={x - w / 2 - 6} y={y - h / 2 - 9} width={w + 12} height={h + 14} rx={(h + 14) / 2} fill="var(--bg-0)" stroke="var(--line-hi)" strokeWidth={1.2} />
@@ -210,8 +218,11 @@ function DayMap(props: {
     maxLon: Math.max(...lons) + pad,
   };
   // The day's line sits in the left half; the stop cards take the right.
-  const xy = projector(bounds, { x: 26, y: 36, w: W * 0.46 - 30, h: H - 72 });
+  // The inset leaves room for the truck marker's pill on both sides of the line.
+  const xy = projector(bounds, { x: 44, y: 36, w: W * 0.46 - 50, h: H - 72 });
   const cardX = W * 0.51;
+  const inDay = (p: LatLon) => p.lat >= bounds.minLat && p.lat <= bounds.maxLat && p.lon >= bounds.minLon && p.lon <= bounds.maxLon;
+  const rover = props.gpsPoint && inDay(props.gpsPoint) ? roverBox(xy(props.gpsPoint)) : null;
 
   const cards: CardSpec[] = [];
   s.stops.forEach((stop, index) => {
@@ -257,6 +268,24 @@ function DayMap(props: {
   if (over > 0) {
     ys[ys.length - 1] -= over;
     for (let i = ys.length - 2; i >= 0; i -= 1) ys[i] = Math.min(ys[i], ys[i + 1] - GAP);
+  }
+  // A card never sits over the truck: one that would steps above or below it, and the rest follow.
+  if (rover && rover.x1 > cardX) {
+    const HALF = 26;
+    const clash = (y: number) => y + HALF > rover.y0 && y - HALF < rover.y1;
+    for (let i = 0; i < ys.length; i += 1) {
+      if (!clash(ys[i])) continue;
+      const below = rover.y1 + HALF + 2;
+      const above = rover.y0 - HALF - 2;
+      const roomBelow = below + (ys.length - 1 - i) * GAP <= H - 20;
+      if (roomBelow) {
+        ys[i] = below;
+        for (let j = i + 1; j < ys.length; j += 1) ys[j] = Math.max(ys[j], ys[j - 1] + GAP);
+      } else {
+        ys[i] = above;
+        for (let j = i - 1; j >= 0; j -= 1) ys[j] = Math.min(ys[j], ys[j + 1] - GAP);
+      }
+    }
   }
 
   // The ocean label sits in the widest gap between cards, and drops out when no gap is wide enough.
@@ -324,7 +353,7 @@ function DayMap(props: {
         {tracking && <Driven xy={xy} schedule={s} reading={tracking} />}
         <Bridge xy={xy} route={props.route} />
         {nodes}
-        {props.gpsPoint && <Rover xy={xy} point={props.gpsPoint} />}
+        {rover && props.gpsPoint && <Rover xy={xy} point={props.gpsPoint} />}
       </svg>
       {placed.map((c, i) => (
         <button
@@ -357,6 +386,7 @@ function TripMap(props: {
   const xy = projector(WHOLE, { x: 20, y: 20, w: W - 40, h: H - 40 });
   const activeIndex = DAY_ORDER.indexOf(props.activeDay);
   const tracking = props.reading?.onRoute ? props.reading : null;
+  const rover = props.gpsPoint ? roverBox(xy(props.gpsPoint)) : null;
   return (
     <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route from home to Bethany and back, with overnight stops">
@@ -400,11 +430,22 @@ function TripMap(props: {
           const ends = id === "WED" ? [first, last] : [last];
           return ends.map((stop) => {
             const [x, y] = xy(stop.point!);
-            const left = x > W - 130;
-            const tx = left ? x - 14 : x + 14;
+            let left = x > W - 130;
+            let tx = left ? x - 14 : x + 14;
             const ty = id === "FRI" ? y - 18 : y;
-            const anchor = left ? "end" : "start";
             const startOfTrip = id === "WED" && stop === first;
+            const sub = startOfTrip ? `${SOL.WED} · ${formatClock(s.day.departAbs)}` : `${SOL[id]} · ${formatClock(stop.arriveAbs)}`;
+            // Keep the label clear of the riding truck: if they'd touch, the label steps past the marker.
+            if (rover) {
+              const width = Math.max(townOf(stop.name).length * 7.4, sub.length * 6.8);
+              const x0 = left ? tx - width : tx;
+              const hit = x0 < rover.x1 && x0 + width > rover.x0 && ty - 12 < rover.y1 && ty + 19 > rover.y0;
+              if (hit) {
+                left = rover.x1 + 8 + width > W;
+                tx = left ? rover.x0 - 8 : rover.x1 + 8;
+              }
+            }
+            const anchor = left ? "end" : "start";
             return (
               <g key={`${id}-${stop.id}`}>
                 <circle cx={x} cy={y} r={startOfTrip || id === "FRI" ? 7 : 5} fill="var(--bg-0)" stroke="var(--text-1)" strokeWidth={2} />
@@ -412,7 +453,7 @@ function TripMap(props: {
                   {townOf(stop.name)}
                 </text>
                 <text x={tx} y={ty + 15} fontSize={11} fill="var(--text-2)" fontFamily="var(--font-mono)" textAnchor={anchor} paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
-                  {startOfTrip ? `${SOL.WED} · ${formatClock(s.day.departAbs)}` : `${SOL[id]} · ${formatClock(stop.arriveAbs)}`}
+                  {sub}
                 </text>
               </g>
             );
