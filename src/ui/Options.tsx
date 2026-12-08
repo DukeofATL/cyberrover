@@ -97,7 +97,10 @@ export function Options(props: {
           const pct = Math.round((d.scored.includes("FRI") ? Math.min(holds, run.northbound, fri) : holds) * 100);
           const stops = schedules[d.id].stops;
           const arriveAbs = isPicked ? stops[stops.length - 1].arriveAbs : day.arriveAbs.likely;
-          return { letter, source, day, pct, isPicked, arriveAbs };
+          // Thursday's 1 PM LIVE is the one fixed time on the way north, so flag picks that can't make it.
+          const live = d.scored.includes("THU") ? run.days.THU.byLive : undefined;
+          const liveTag = live == null ? null : live < 0.5 ? "Misses LIVE" : live < 0.8 ? "LIVE at risk" : null;
+          return { letter, source, day, pct, isPicked, arriveAbs, liveTag };
         });
         const change = choice !== picked ? rows.find((r) => r.letter === choice)! : null;
         return (
@@ -128,6 +131,11 @@ export function Options(props: {
                     {r.isPicked ? "Live ETA " : "Arrive "}
                     <b>{formatClock(r.arriveAbs)}</b> · {formatHoursUnit(r.day.driveHours.likely)}
                   </span>
+                  {r.liveTag && (
+                    <span className="opt-tag">
+                      <Icon name="live" size={13} /> {r.liveTag}
+                    </span>
+                  )}
                 </span>
                 <span className={`odds st-${oddsTone(r.pct)}`} aria-label={`${r.pct}% odds`}>
                   <Glyph tone={oddsTone(r.pct)} size={12} />

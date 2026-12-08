@@ -58,6 +58,9 @@ describe("every screen renders on every day", () => {
     click(byText(el, ".confirm-bar button", "Keep"));
     expect(el.querySelector(".confirm-bar")).toBeNull();
     expect(el.textContent).toContain("Live ETA");
+    // Wednesday's B and C end too far south for Thursday's 1 PM LIVE, and say so; A doesn't.
+    const wedRows = Array.from(el.querySelector('[aria-label="Where Wednesday ends"]')!.querySelectorAll(".opt"));
+    expect(wedRows.map((row) => row.querySelector(".opt-tag")?.textContent?.trim() ?? null)).toEqual([null, "Misses LIVE", "Misses LIVE"]);
 
     // Log: a tap logs, shows Undo, and Undo removes it.
     click(byText(el, ".tabs .tab", "LOG"));
