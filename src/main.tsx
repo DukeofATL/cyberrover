@@ -6,12 +6,11 @@ import "@fontsource/jetbrains-mono/600.css";
 import "./styles.css";
 import App from "./App";
 import { CrashGuard, UpdateBanner } from "./Shell";
-import { Preview } from "./ui/Preview";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <CrashGuard>
-      {location.hash === "#preview" ? <Preview /> : <App />}
+      <App />
     </CrashGuard>
     <UpdateBanner />
   </StrictMode>,

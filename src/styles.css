@@ -55,10 +55,11 @@
   --watch: #d0952e;
   --nogo: #d4442f;
   --charge: #e8a27c;
+  /* The truck goes amber with the cab; the rings keep their own colors, dimmed for the dark. */
   --logo-ice: #b86a45;
-  --logo-cyan: #b86a45;
-  --logo-rose: #b86a45;
-  --logo-eblue: #b86a45;
+  --logo-cyan: #1e9a91;
+  --logo-rose: #a8516f;
+  --logo-eblue: #2f6fa8;
 }
 
 * {
@@ -141,11 +142,6 @@ a {
   width: 76px;
   height: auto;
   flex: none;
-}
-.mk .orbit-head,
-.mk .orbit-tail {
-  /* A few laps, then still: an endless SVG animation repaints the whole map every frame on Android. */
-  animation-duration: 2.4s;
 }
 .logo .lg-ice {
   fill: var(--logo-ice);
@@ -2508,41 +2504,3 @@ input[type="range"] {
   }
 }
 
-/* Option preview (#preview) */
-.pv {
-  padding-left: var(--pad);
-  padding-right: var(--pad);
-}
-.pv-h {
-  font-size: var(--fs-l);
-  margin: 20px 0 10px;
-  color: var(--text-1);
-}
-.pv-label {
-  font-size: var(--fs-s);
-  color: var(--text-2);
-  margin: 12px 0 6px;
-}
-.pv-bar {
-  padding: 8px 12px;
-  background: var(--bg-1);
-  border: 1px solid var(--line);
-  border-radius: var(--r-tile);
-}
-.pv-patch {
-  width: 100%;
-}
-.pv-note {
-  font-size: var(--fs-s);
-  color: var(--text-3);
-  margin-top: 14px;
-}
-.pv-night {
-  background: var(--bg-0);
-  padding: 4px 10px 12px;
-  border-radius: var(--r-panel);
-  margin-top: 12px;
-}
-.pv-night .pv-label {
-  color: var(--text-2);
-}
