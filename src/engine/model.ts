@@ -230,10 +230,10 @@ const NODE: Record<ChoiceDayId, Record<Letter, string>> = {
 };
 
 export const SHORT_PLACE: Record<ChoiceDayId, Record<Letter, string>> = {
-  WED: { A: "N. Jacksonville", B: "St. Augustine", C: "Daytona" },
+  WED: { A: "Jacksonville", B: "St. Augustine", C: "Daytona" },
   THU: { A: "Wilson", B: "Emporia", C: "Colonial Heights" },
   MON: { A: "Colonial Heights", B: "Emporia", C: "Wilson" },
-  TUE: { A: "Florence", B: "Pooler", C: "N. Jacksonville" },
+  TUE: { A: "Florence", B: "Pooler", C: "Jacksonville" },
 };
 
 const nodes = new Map(graph.nodes.map((node) => [node.id, node]));

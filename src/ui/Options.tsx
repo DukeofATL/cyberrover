@@ -110,6 +110,7 @@ export function Options(props: {
             </span>
             <RouteLine
               start={shortStop(schedules[d.id].stops[0])}
+              toward={d.id === "MON" || d.id === "TUE" ? "Home" : "Bethany"}
               ends={rows.map((r) => ({ letter: r.letter, miles: r.day.miles, tone: oddsTone(r.pct), chosen: r.letter === choice }))}
               charges={schedules[d.id].stops.filter((s) => s.kind === "charge" || s.kind === "work").map((s) => s.mile)}
             />
@@ -187,7 +188,7 @@ export function Options(props: {
 }
 
 /** Where each pick ends along the day's road, with the current pick's charge stops. */
-function RouteLine(props: { start: string; ends: { letter: Letter; miles: number; tone: Tone; chosen: boolean }[]; charges: number[] }) {
+function RouteLine(props: { start: string; toward: string; ends: { letter: Letter; miles: number; tone: Tone; chosen: boolean }[]; charges: number[] }) {
   const W = 326;
   const x0 = 12;
   const x1 = W - 16;
@@ -215,7 +216,7 @@ function RouteLine(props: { start: string; ends: { letter: Letter; miles: number
     >
       <line x1={x0} x2={x1} y1={y} y2={y} stroke="var(--line-hi)" strokeWidth="4" strokeLinecap="round" />
       <text x={x1} y={12} textAnchor="end" fill="var(--text-2)" fontSize="12">
-        to Bethany →
+        to {props.toward} →
       </text>
       {props.charges
         .filter((m) => m < max - 2)

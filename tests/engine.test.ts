@@ -134,9 +134,9 @@ describe("who clears the 8.5-hour driving limit", () => {
     const plan = planTrip(sheetInput("BASE", "B", "C"));
     const flag = dayById(plan, "THU").flags.find((item) => item.ruleId === "SOFT_LIMIT_8_5H");
     expect(flag?.severity).toBe("fail");
-    expect(flag?.consequence).toMatch(/Thursday hits 9\.4 hrs of driving/);
+    expect(flag?.consequence).toMatch(/Thursday hits 9\.4 hours of driving/);
     expect(flag?.consequence).toMatch(/second hotel is too far/);
-    expect(flag?.consequence).toMatch(/best .* \/ likely .* \/ worst /);
+    expect(flag?.consequence).toMatch(/best .*, worst /);
   });
 });
 
@@ -199,7 +199,7 @@ describe("live inputs", () => {
     const colonial = planTrip(withChoice(sheetInput("BASE", "A", "B"), "THU", "C"));
     const text = describeDelta(current, colonial, "THU");
     expect(text).toMatch(/\+42 mi/);
-    expect(text).toMatch(/Thursday becomes 8\.5 hrs/);
-    expect(text).toMatch(/Friday becomes 7\.5 hrs/);
+    expect(text).toMatch(/Thursday becomes 8\.5 hours/);
+    expect(text).toMatch(/Friday becomes 7\.5 hours/);
   });
 });

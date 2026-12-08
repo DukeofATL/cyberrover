@@ -606,7 +606,7 @@ function rangePhrase(day: DayMath): string {
     likely: day.driveMinutes.likely / 60,
     worst: day.driveMinutes.worst / 60,
   };
-  return `best ${formatHours(hours.best)} / likely ${formatHours(hours.likely)} / worst ${formatHours(hours.worst)}`;
+  return `best ${formatHours(hours.best)}, worst ${formatHours(hours.worst)}`;
 }
 
 function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
@@ -625,7 +625,7 @@ function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
         severity: "fail",
         sheet: true,
         title: `${weekdayName(id)} over 8.5 hours`,
-        consequence: `${weekdayName(id)} hits ${formatHours(likely)} hrs of driving (${rangePhrase(day)}): ${limitTail(id, input.florenceMinutes)}`,
+        consequence: `${weekdayName(id)} hits ${formatHours(likely)} hours of driving (${rangePhrase(day)}): ${limitTail(id, input.florenceMinutes)}`,
       });
     } else if (likely >= NEAR_HOURS || (worst > LIMIT_HOURS && likely >= NEAR_HOURS)) {
       push({
@@ -635,7 +635,7 @@ function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
         severity: "warn",
         sheet: false,
         title: `${weekdayName(id)} close to 8.5 hours`,
-        consequence: `${weekdayName(id)} is close to the 8.5-hour driving limit at ${formatHours(likely)} hrs (${rangePhrase(day)}): a slow stretch uses up the slack.`,
+        consequence: `${weekdayName(id)} is close to the 8.5-hour driving limit at ${formatHours(likely)} hours (${rangePhrase(day)}): a slow stretch uses up the slack.`,
       });
     }
     if (day.dark) {
@@ -914,7 +914,7 @@ export function describeDelta(current: TripPlan, alt: TripPlan, dayId: DayId): s
     const hoursChanged = Math.abs(b.driveHours.likely - a.driveHours.likely) >= 0.05;
     const failFlip = (a.driveHours.likely > LIMIT_HOURS) !== (b.driveHours.likely > LIMIT_HOURS);
     if (hoursChanged || failFlip) {
-      parts.push(`${weekdayName(id)} becomes ${formatHours(b.driveHours.likely)} hrs`);
+      parts.push(`${weekdayName(id)} becomes ${formatHours(b.driveHours.likely)} hours`);
     }
   }
   return parts.join(", ");

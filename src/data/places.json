@@ -1,5 +1,5 @@
 {
-  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come. Jersey Mike's, Panda Express, Bojangles and First Watch added from Google Places Dec 8 2026; all are closed Dec 25 and close early Dec 24 and 31. Dec 8 late: a wider survey added lunch and dinner spots at every food stop and hotel; their distances are straight-line plus 20%, and 'known' is what each place is known for, not your order. Dec 8 afternoon: Greenbelt, Woolwich Township and Fredericksburg added from Google Places for the cold-weather Friday and Monday stops.",
+  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come. Jersey Mike's, Panda Express, Bojangles and First Watch added from Google Places Dec 8 2026; all are closed Dec 25 and close early Dec 24 and 31. Dec 8 late: a wider survey added lunch and dinner spots at every food stop and hotel; their distances are straight-line plus 20%, and 'known' is what each place is known for, not your order. Dec 8 afternoon: Greenbelt, Woolwich Township and Fredericksburg added from Google Places for the cold-weather Friday and Monday stops. Hamilton Township added the same way for Friday's second stop.",
   "orders": {
     "Chick-fil-A": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce",
     "Waffle House": "For both of you: All-Star Special with a waffle, hashbrowns covered, eggs scrambled, bacon, and a Coke Zero",
@@ -1701,6 +1701,89 @@
           "lon": -77.5111167,
           "miles": 0.1,
           "hours": "5 AM to 9 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ]
+    },
+    "SC_8860": {
+      "food": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "3817 Crosswicks Hamilton Square Rd, Hamilton Township, NJ",
+          "lat": 40.192127,
+          "lon": -74.64659,
+          "miles": 0,
+          "hours": "24 hours",
+          "known": "Hoagies, coffee and snacks",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Deerpath Bagels & Burgers",
+          "address": "3813 Crosswicks Hamilton Square Rd, Hamilton Township, NJ",
+          "lat": 40.1910455,
+          "lon": -74.6471279,
+          "miles": 0.1,
+          "hours": "6 AM to 8 PM",
+          "known": "Bagels, burgers, cheesesteaks and hoagies; fast counter service",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Panera Bread",
+          "address": "375 Marketplace Blvd, Hamilton Township, NJ",
+          "lat": 40.1948026,
+          "lon": -74.6416589,
+          "miles": 0.4,
+          "hours": "Fri 7 AM to 10 PM",
+          "known": "Soups, sandwiches and salads; drive-through",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "3817 Crosswicks Hamilton Square Rd, Hamilton Township, NJ",
+          "lat": 40.192127,
+          "lon": -74.64659,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Panera Bread",
+          "address": "375 Marketplace Blvd, Hamilton Township, NJ",
+          "lat": 40.1948026,
+          "lon": -74.6416589,
+          "miles": 0.4,
+          "hours": "Fri 7 AM to 10 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "field": [
+        {
+          "name": "Apollo Park",
+          "address": "390 Yardville Hamilton Square Rd, Hamilton Township, NJ",
+          "lat": 40.1858334,
+          "lon": -74.6713032,
+          "miles": 1.6,
+          "hours": "6 AM to 9 PM",
+          "known": "Open fields and playground; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Switlik Park",
+          "address": "Fisher Pl, Hamilton Township, NJ",
+          "lat": 40.1821539,
+          "lon": -74.678743,
+          "miles": 2.2,
+          "hours": "Dawn to dusk",
+          "known": "Open fields; a spot to walk dogs and play ball",
           "verified": true,
           "source": "Google Places, Dec 8"
         }

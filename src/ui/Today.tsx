@@ -143,7 +143,7 @@ export function Today(props: {
   const dayLegIds = chain.slice(0, -1).map((from, i) => legId(from, chain[i + 1]));
   const legKey = dayLegIds.join();
   const bands = useMemo(
-    () => mergeBands((live?.corridor?.samples ?? []).filter((sample) => dayLegIds.includes(sample.legId))),
+    () => mergeBands((live?.corridor?.samples ?? []).filter((sample) => dayLegIds.includes(sample.legId) && sample.condition !== "Unknown")),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [live, legKey],
   );
@@ -399,7 +399,7 @@ export function Today(props: {
           </span>
           <span className="stat">
             <Icon name="check" size={15} className={`st-${oddsTone}`} />
-            <b>{oddsPct}%</b> fits cap
+            <b>{oddsPct}%</b> odds
           </span>
         </div>
       </section>

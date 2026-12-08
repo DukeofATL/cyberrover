@@ -100,6 +100,15 @@ export function BatteryRoute(props: {
   const showFloor = soc.lowest < soc.buffer;
   // The buffer and floor are named in the legend above the chart, so nothing inside it needs to dodge them.
   const boxes: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  // The decision label sits just under the chart, over its marker, kept inside the strip; charge labels dodge it.
+  const decisionLabel = props.decision
+    ? (() => {
+        const w = props.decision.label.length * 6.8;
+        const x0 = Math.max(L, Math.min(R - w, x(props.decision.mile) - w / 2));
+        return { x0, w, y: TRACK - 32 };
+      })()
+    : null;
+  if (decisionLabel) boxes.push({ x0: decisionLabel.x0, x1: decisionLabel.x0 + decisionLabel.w, y0: decisionLabel.y - 11, y1: decisionLabel.y + 2 });
   // The charge line itself, so no label sits on it.
   const segs = pts.slice(1).map((p, i) => [x(pts[i].m), y(pts[i].s), x(p.m), y(p.s)] as const);
   const onLine = (b: { x0: number; x1: number; y0: number; y1: number }) =>
@@ -148,12 +157,17 @@ export function BatteryRoute(props: {
     const kind = stop.kind === "depart" ? "start" : stop.kind === "arrive" ? "hotel" : stop.kind;
     nodes.push({ mile: stop.mile, kind, time: props.timeOf(stop), name: shortStop(stop) });
   });
+  // Where each node is drawn: at its mile, nudged apart so two icons never sit on top of each other.
+  const GAP = 27;
+  const px = nodes.map((n) => x(n.mile));
+  for (let i = px.length - 2; i >= 0; i--) px[i] = Math.min(px[i], px[i + 1] - GAP);
+  for (let i = 1; i < px.length; i++) px[i] = Math.max(px[i], px[i - 1] + GAP, L);
+  if (px.length) px[0] = Math.max(px[0], L);
   const LABEL_W = 70;
   const labelled = new Set<number>();
   const order = nodes.map((n, i) => ({ n, i })).sort((a, b) => (a.n.kind === "opt" ? 1 : 0) - (b.n.kind === "opt" ? 1 : 0));
-  for (const { n, i } of order) {
-    const cx = x(n.mile);
-    const clash = [...labelled].some((j) => Math.abs(x(nodes[j].mile) - cx) < LABEL_W);
+  for (const { i } of order) {
+    const clash = [...labelled].some((j) => Math.abs(px[j] - px[i]) < LABEL_W);
     if (!clash) labelled.add(i);
   }
 
@@ -204,24 +218,17 @@ export function BatteryRoute(props: {
 
       <rect x={L} y={TRACK - 3} width={R - L} height={6} rx={3} fill="var(--line-hi)" />
       {props.atMile != null && <rect x={L} y={TRACK - 3} width={Math.max(0, x(props.atMile) - L)} height={6} rx={3} fill="var(--text-3)" />}
-      {props.decision && (
+      {props.decision && decisionLabel && (
         <g aria-hidden="true">
-          <path d={`M${x(props.decision.mile)} ${TRACK - 15} l5 5 -5 5 -5 -5z`} fill="var(--watch)" />
-          <line x1={x(props.decision.mile)} x2={x(props.decision.mile)} y1={TRACK - 10} y2={TRACK - 3} stroke="var(--watch)" strokeWidth={1.5} />
-          <text
-            x={x(props.decision.mile) + (x(props.decision.mile) > W / 2 ? -8 : 8)}
-            y={TRACK - 18}
-            fontSize={12}
-            fontWeight={600}
-            fill="var(--watch)"
-            textAnchor={x(props.decision.mile) > W / 2 ? "end" : "start"}
-          >
+          <path d={`M${x(props.decision.mile)} ${TRACK - 28} l5 5 -5 5 -5 -5z`} fill="var(--watch)" />
+          <line x1={x(props.decision.mile)} x2={x(props.decision.mile)} y1={TRACK - 18} y2={TRACK - 3} stroke="var(--watch)" strokeWidth={1.5} />
+          <text x={decisionLabel.x0} y={decisionLabel.y} fontSize={12} fontWeight={600} fill="var(--watch)" textAnchor="start">
             {props.decision.label}
           </text>
         </g>
       )}
       {nodes.map((n, i) => {
-        const cx = x(n.mile);
+        const cx = px[i];
         const anchor = i === 0 ? "start" : i === nodes.length - 1 ? "end" : "middle";
         const ox = i === 0 ? -9 : i === nodes.length - 1 ? 9 : 0;
         return (
