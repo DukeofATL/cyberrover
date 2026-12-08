@@ -593,7 +593,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     {
       who: "Truck",
       text: `Truck charged to ${Math.round(startSoc * 100)}%`,
-      sub: dayId === "WED" ? "Charged at home" : dayId === "MON" ? "Charge in Connecticut over the weekend" : "Charged last night near the hotel",
+      sub: dayId === "WED" ? "Charged at home" : dayId === "MON" ? "Charged in Bethany during the stay" : "Charged last night near the hotel",
     },
     { who: "Supplies", text: "Water, food and litter pan in reach" },
   ];

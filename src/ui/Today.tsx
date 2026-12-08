@@ -599,7 +599,7 @@ export function RecapPanel({ recap, place }: { recap: DayRecap; place: string })
       <div className="leave-line">
         <Icon name="wheel" size={15} />{" "}
         {[
-          recap.miles != null ? `${recap.miles} mi, plan ${recap.planMiles}` : `Plan ${recap.planMiles} mi`,
+          recap.miles != null ? (Math.abs(recap.miles - recap.planMiles) <= 2 ? `${recap.miles} mi, as planned` : `${recap.miles} mi, plan ${recap.planMiles}`) : `Plan ${recap.planMiles} mi`,
           recap.roadMinutes != null ? `${hoursWords(recap.roadMinutes)} on the road, plan ${hoursWords(recap.planRoadMinutes)}` : null,
         ]
           .filter(Boolean)
@@ -607,8 +607,8 @@ export function RecapPanel({ recap, place }: { recap: DayRecap; place: string })
         .
       </div>
       <div className="leave-line">
-        <Battery frac={(recap.arrivePct ?? recap.planArrivePct) / 100} /> {pctLine} {countWords(recap.charges, "charge stop", "charge stops").replace(/^./, (c) => c.toUpperCase())}, plan{" "}
-        {recap.planCharges}.
+        <Battery frac={(recap.arrivePct ?? recap.planArrivePct) / 100} /> {pctLine} {countWords(recap.charges, "charge stop", "charge stops").replace(/^./, (c) => c.toUpperCase())}
+        {recap.charges === recap.planCharges ? ", as planned." : `, plan ${recap.planCharges === 0 ? "none" : countWords(recap.planCharges, "", "").trim()}.`}
       </div>
       <button className="pill neutral recap-share" onClick={() => void shareText("Rover day recap", recapText(recap, place, formatClock))}>
         <Icon name="share" size={13} /> Share with family
@@ -628,7 +628,7 @@ export function PushOnPanel({ call, onOptions }: { call: PushOn; onOptions?: () 
         <Icon name="warn" size={15} /> Friday's forecast is {formatHoursUnit(call.friHere)} of driving from Emporia, over the {LIMIT_HOURS} h line.
       </div>
       <div className="leave-line">
-        <Icon name="bed" size={15} /> Colonial Heights is {call.extraMin} min more tonight, in about {formatClock(call.arriveThereAbs)}. Friday drops to{" "}
+        <Icon name="bed" size={15} /> Colonial Heights is {call.extraMin} min more tonight, arriving about {formatClock(call.arriveThereAbs)}. Friday drops to{" "}
         {formatHoursUnit(call.friThere)}.
       </div>
       {onOptions && (
