@@ -578,7 +578,7 @@ export function Today(props: {
   );
 }
 
-function RecapPanel({ recap, place }: { recap: DayRecap; place: string }) {
+export function RecapPanel({ recap, place }: { recap: DayRecap; place: string }) {
   const at = clockParts(recap.arriveAbs);
   const tone = recap.arriveGap > 45 ? "watch" : "ok";
   const pctLine =
@@ -617,7 +617,7 @@ function RecapPanel({ recap, place }: { recap: DayRecap; place: string }) {
   );
 }
 
-function PushOnPanel({ call, onOptions }: { call: PushOn; onOptions?: () => void }) {
+export function PushOnPanel({ call, onOptions }: { call: PushOn; onOptions?: () => void }) {
   return (
     <section className="panel leave watch" aria-label="Tonight's call">
       <div className="row">
@@ -640,7 +640,7 @@ function PushOnPanel({ call, onOptions }: { call: PushOn; onOptions?: () => void
   );
 }
 
-function LeavePanel({ leave }: { leave: LeaveBy }) {
+export function LeavePanel({ leave }: { leave: LeaveBy }) {
   const when = clockParts(leave.leaveAbs);
   const right = leave.minutesToGo > 0 ? `IN ${leave.minutesToGo} MIN` : leave.minutesToGo === 0 ? "NOW" : `${-leave.minutesToGo} MIN PAST`;
   return (
