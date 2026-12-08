@@ -140,12 +140,17 @@ export function Traverse(props: {
   gpsPoint: LatLon | null;
   route: "I95" | "BYPASS";
   onPickDay: (day: DayId) => void;
+  /** The what-if panel, or the button that opens it. */
+  top?: ReactNode;
+  /** True while the map shows the what-if instead of the plan. */
+  sandbox?: boolean;
 }) {
   const [mode, setMode] = useState<"day" | "trip">("day");
   const s = props.schedules[props.dayId];
   return (
     <div className="screen">
-      <section className="panel trv" aria-label="Traverse map">
+      {props.top}
+      <section className={`panel trv ${props.sandbox ? "sandbox" : ""}`} aria-label={props.sandbox ? "What-if map" : "Traverse map"}>
         <div className="trv-head">
           <span className="label">
             {s.day.weekday.slice(0, 3)} {Number(s.day.date.slice(8))} · {SOL[props.dayId]}
@@ -161,9 +166,10 @@ export function Traverse(props: {
         </div>
         {mode === "day" ? <DayMap {...props} /> : <TripMap {...props} />}
       </section>
-      {mode === "day" ? <DaySummary schedule={s} /> : <TripSummary schedules={props.schedules} />}
+      {!props.sandbox && (mode === "day" ? <DaySummary schedule={s} /> : <TripSummary schedules={props.schedules} />)}
       <p className="note" style={{ padding: "0 4px" }}>
-        Routes trace the planned stops, not road geometry. {mode === "day" ? "Tap a stop to open it on Today." : "Tap a route to open its day."}
+        Routes trace the {props.sandbox ? "what-if" : "planned"} stops, not road geometry.{" "}
+        {props.sandbox ? "Tap a stop or route to switch days." : mode === "day" ? "Tap a stop to open it on Today." : "Tap a route to open its day."}
       </p>
     </div>
   );

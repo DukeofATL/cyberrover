@@ -316,7 +316,7 @@ export const APP_DEFAULTS: PlanInput = {
   selections: { WED: "A", THU: "B", MON: "A", TUE: "B" },
   departures: { ...SHEET_DEPARTURES, WED: "17:00" },
   startSocWednesday: 1,
-  morningSoc: 0.9,
+  morningSoc: 1,
   scenario: "BASE",
   florenceMinutes: 90,
   route: "BYPASS",

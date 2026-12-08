@@ -16,14 +16,12 @@ function input(scenario: PlanInput["scenario"]): PlanInput {
 describe("charger confidence", () => {
   it("picks a backup Supercharger within 25 miles", () => {
     const report = chargerConfidence(planTrip(input("BASE")));
-    const palm = report.stops.find((stop) => stop.name.includes("Palm Coast"));
-    expect(palm).toBeTruthy();
-    expect(palm?.lowSoc).toBe(false);
-    expect(palm?.arriveSoc).toBeGreaterThanOrEqual(0.15);
-    expect(palm?.backup).toBeTruthy();
-    expect(palm?.backup?.miles).toBeLessThanOrEqual(25);
-    expect(palm?.backup?.miles).toBeGreaterThan(10);
-    expect(palm?.backup?.name).toMatch(/Daytona/);
+    const daytona = report.stops.find((stop) => stop.legId === "ORIGIN>WED_A");
+    expect(daytona?.name).toMatch(/Daytona Beach/);
+    expect(daytona?.lowSoc).toBe(false);
+    expect(daytona?.arriveSoc).toBeGreaterThanOrEqual(0.15);
+    expect(daytona?.backup).toBeTruthy();
+    expect(daytona?.backup?.miles).toBeLessThanOrEqual(25);
   });
 
   it("flags a cold arrival under 15%", () => {

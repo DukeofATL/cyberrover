@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { APP_DEFAULTS, type DayId, type Letter, type PlanInput, type ScenarioId } from "../engine";
 
 const STORAGE_KEY = "cyberrover-trip-v2";
+const HOTEL_FULL_KEY = "cyberrover-hotel-full";
 
 function isLetter(value: unknown): value is Letter {
   return value === "A" || value === "B" || value === "C";
@@ -16,37 +17,47 @@ function load(): PlanInput {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return APP_DEFAULTS;
     const parsed = JSON.parse(raw) as Partial<PlanInput>;
-    const selections = { ...APP_DEFAULTS.selections };
-    for (const day of ["WED", "THU", "MON", "TUE"] as const) {
-      const letter = parsed.selections?.[day];
-      if (isLetter(letter)) selections[day] = letter;
+    // Dec 8: hotels now charge to 100%. A phone still on the old 90% default moves up once.
+    if (localStorage.getItem(HOTEL_FULL_KEY) !== "done") {
+      if (parsed.morningSoc === 0.9) parsed.morningSoc = 1;
+      localStorage.setItem(HOTEL_FULL_KEY, "done");
     }
-    const departures = { ...APP_DEFAULTS.departures };
-    for (const day of Object.keys(departures) as DayId[]) {
-      const clock = parsed.departures?.[day];
-      if (isClock(clock)) departures[day] = clock;
-    }
-    const scenario: ScenarioId = parsed.scenario === "COLD" ? "COLD" : "BASE";
-    const start = Number(parsed.startSocWednesday);
-    const morning = Number(parsed.morningSoc);
-    const florence = Number(parsed.florenceMinutes);
-    return {
-      selections,
-      departures,
-      scenario,
-      startSocWednesday: Number.isFinite(start) ? Math.min(1, Math.max(0.5, start)) : 1,
-      morningSoc: Number.isFinite(morning) ? Math.min(1, Math.max(0.5, morning)) : 0.9,
-      florenceMinutes: Number.isFinite(florence) ? Math.min(180, Math.max(30, florence)) : 90,
-      route: parsed.route === "I95" ? "I95" : "BYPASS",
-      model: parsed.model === "WORKBOOK" ? "WORKBOOK" : "ROVER",
-      workWindow:
-        isClock(parsed.workWindow?.start) && isClock(parsed.workWindow?.end)
-          ? { start: parsed.workWindow.start, end: parsed.workWindow.end }
-          : { start: "13:00", end: "15:00" },
-    };
+    return parseInput(parsed);
   } catch {
     return APP_DEFAULTS;
   }
+}
+
+/** Checks every field of a stored or shared plan, falling back to the defaults for anything missing or out of range. */
+export function parseInput(parsed: Partial<PlanInput>): PlanInput {
+  const selections = { ...APP_DEFAULTS.selections };
+  for (const day of ["WED", "THU", "MON", "TUE"] as const) {
+    const letter = parsed.selections?.[day];
+    if (isLetter(letter)) selections[day] = letter;
+  }
+  const departures = { ...APP_DEFAULTS.departures };
+  for (const day of Object.keys(departures) as DayId[]) {
+    const clock = parsed.departures?.[day];
+    if (isClock(clock)) departures[day] = clock;
+  }
+  const scenario: ScenarioId = parsed.scenario === "COLD" ? "COLD" : "BASE";
+  const start = Number(parsed.startSocWednesday);
+  const morning = Number(parsed.morningSoc);
+  const florence = Number(parsed.florenceMinutes);
+  return {
+    selections,
+    departures,
+    scenario,
+    startSocWednesday: Number.isFinite(start) ? Math.min(1, Math.max(0.5, start)) : 1,
+    morningSoc: Number.isFinite(morning) ? Math.min(1, Math.max(0.5, morning)) : 1,
+    florenceMinutes: Number.isFinite(florence) ? Math.min(180, Math.max(30, florence)) : 90,
+    route: parsed.route === "I95" ? "I95" : "BYPASS",
+    model: parsed.model === "WORKBOOK" ? "WORKBOOK" : "ROVER",
+    workWindow:
+      isClock(parsed.workWindow?.start) && isClock(parsed.workWindow?.end)
+        ? { start: parsed.workWindow.start, end: parsed.workWindow.end }
+        : { start: "13:00", end: "15:00" },
+  };
 }
 
 export function useTripState() {

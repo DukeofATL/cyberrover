@@ -1,0 +1,358 @@
+import { useState } from "react";
+import {
+  DAY_ORDER,
+  FRI_HARD_MIN,
+  LIMIT_HOURS,
+  SHORT_PLACE,
+  formatClock,
+  formatHours,
+  parseClock,
+  withChoice,
+  type ChoiceDayId,
+  type DayId,
+  type PlanInput,
+  type TripOdds,
+} from "../engine";
+import { BRODY_STRETCH_MIN, scheduleFlags, type DaySchedule } from "../rover/schedule";
+import { CHOICE_DAYS } from "../state/whatIf";
+import { townOf } from "./BatteryRoute";
+import { Icon, SOL, type Tone } from "./parts";
+import { DEP_DAY, Group, Slider, TimeField, clock24 } from "./Sheets";
+
+/** "25 min later", "1 h 10 min earlier", or "same as plan" inside three minutes. */
+export function shiftWords(minutes: number): string {
+  const m = Math.round(minutes);
+  if (Math.abs(m) < 3) return "same as plan";
+  const h = Math.floor(Math.abs(m) / 60);
+  const r = Math.abs(m) % 60;
+  const amount = h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`;
+  return `${amount} ${m > 0 ? "later" : "earlier"}`;
+}
+
+function shiftTone(minutes: number): Tone {
+  return minutes > 2 ? "warn" : minutes < -2 ? "ok" : "ok";
+}
+
+function arriveOf(s: DaySchedule): number {
+  return s.stops[s.stops.length - 1].arriveAbs;
+}
+
+function chargeMinutes(s: DaySchedule): number {
+  return s.stops.filter((stop) => stop.kind === "charge" || stop.kind === "work").reduce((sum, stop) => sum + stop.minutes, 0);
+}
+
+function clockOf(abs: number): number {
+  return ((abs % 1440) + 1440) % 1440;
+}
+
+/** What one day's numbers say, most important first: deadlines, then flags, then the softer notes. */
+export function dayNotes(s: DaySchedule, input: PlanInput): { text: string; tone: Tone }[] {
+  const notes: { text: string; tone: Tone }[] = [];
+  const day = s.day;
+  if (s.dayId === "FRI") {
+    const late = clockOf(arriveOf(s)) > FRI_HARD_MIN;
+    notes.push({ text: late ? "Misses Bethany by 7:00 PM" : "Bethany before 7:00 PM", tone: late ? "fail" : "ok" });
+  }
+  if (s.dayId === "THU" && day.workArrive && day.workArrive.windowStart != null) {
+    const spare = day.workArrive.windowStart - day.workArrive.abs;
+    const start = clock24(input.workWindow?.start ?? "13:00");
+    notes.push(
+      spare >= 0
+        ? { text: `Florence ${formatClock(day.workArrive.abs)}, ${Math.round(spare)} min before LIVE at ${start}`, tone: spare < 20 ? "warn" : "ok" }
+        : { text: `Florence ${formatClock(day.workArrive.abs)}, ${Math.round(-spare)} min after LIVE starts`, tone: "fail" },
+    );
+  }
+  if (day.pushedByRest) notes.push({ text: `Leaves ${formatClock(day.departAbs)} to get 8 hours of rest`, tone: "warn" });
+  const { flags } = scheduleFlags(s);
+  const order: Record<string, number> = { fail: 0, warn: 1, info: 2 };
+  for (const flag of [...flags].sort((a, b) => order[a.severity] - order[b.severity])) {
+    if (flag.severity === "info") continue;
+    if (notes.some((n) => n.text === flag.title)) continue;
+    notes.push({ text: flag.title, tone: flag.severity === "fail" ? "fail" : "warn" });
+  }
+  if (s.longestStretch > BRODY_STRETCH_MIN) notes.push({ text: `Longest stretch for Brody ${formatHours(s.longestStretch / 60)} h`, tone: "warn" });
+  return notes.slice(0, 3);
+}
+
+function oddsTone(share: number): Tone {
+  return share >= 0.7 ? "ok" : share >= 0.4 ? "warn" : "fail";
+}
+
+export function WhatIfStart(props: { onStart: () => void; applied: { onUndo: () => void; onShare: () => void; note: string | null } | null }) {
+  if (props.applied) {
+    return (
+      <section className="panel wi-done" aria-label="Plan changed">
+        <div className="row">
+          <Icon name="check" size={18} />
+          <span className="grow">These picks are now the plan.</span>
+        </div>
+        <div className="btn-row">
+          <button className="btn ghost" onClick={props.applied.onUndo}>
+            <Icon name="undo" size={18} />
+            Undo
+          </button>
+          <button className="btn" onClick={props.applied.onShare}>
+            <Icon name="share" size={18} />
+            Send to Kat
+          </button>
+        </div>
+        {props.applied.note && <p className="note">{props.applied.note}</p>}
+      </section>
+    );
+  }
+  return (
+    <button className="panel wi-start" onClick={props.onStart}>
+      <Icon name="split" size={22} />
+      <span className="grow">
+        <b>What if?</b>
+        <span>Try other picks and see every ETA change. Your plan stays put.</span>
+      </span>
+      <Icon name="chev" size={16} />
+    </button>
+  );
+}
+
+export function WhatIfPanel(props: {
+  sandbox: PlanInput;
+  /** Days already driven. Their picks and times are fixed. */
+  driven: ReadonlySet<DayId>;
+  schedules: Record<DayId, DaySchedule>;
+  planSchedules: Record<DayId, DaySchedule>;
+  odds: TripOdds;
+  planOdds: TripOdds;
+  changed: boolean;
+  shared: boolean;
+  shareNote: string | null;
+  onChange: (next: PlanInput) => void;
+  onApply: () => void;
+  onExit: () => void;
+  onShare: () => void;
+}) {
+  const { sandbox, schedules, planSchedules, odds } = props;
+  const [timeNote, setTimeNote] = useState<string | null>(null);
+  const set = (patch: Partial<PlanInput>) => props.onChange({ ...sandbox, ...patch });
+  const window = sandbox.workWindow ?? { start: "13:00", end: "15:00" };
+
+  const fri = arriveOf(schedules.FRI);
+  const home = arriveOf(schedules.WEDR);
+  const friShift = fri - arriveOf(planSchedules.FRI);
+  const homeShift = home - arriveOf(planSchedules.WEDR);
+  const returnOdds = Math.min(odds.days.MON.underLimit, odds.days.TUE.underLimit, odds.days.WEDR.underLimit);
+  const driveTotal = DAY_ORDER.reduce((sum, id) => sum + schedules[id].day.driveMinutes.likely, 0);
+  const planDriveTotal = DAY_ORDER.reduce((sum, id) => sum + planSchedules[id].day.driveMinutes.likely, 0);
+
+  const setDeparture = (id: DayId, value: string) => {
+    if (parseClock(value) < 4 * 60) {
+      setTimeNote("Departures before 4:00 AM aren't allowed, since they'd read as the night before.");
+      return;
+    }
+    setTimeNote(null);
+    set({ departures: { ...sandbox.departures, [id]: value } });
+  };
+  const setWindow = (start: string, end: string, movedStart = false) => {
+    if (movedStart) {
+      const length = parseClock(window.end) - parseClock(window.start);
+      const endMin = Math.min(23 * 60 + 59, parseClock(start) + length);
+      end = `${String(Math.floor(endMin / 60)).padStart(2, "0")}:${String(endMin % 60).padStart(2, "0")}`;
+    }
+    if (parseClock(end) <= parseClock(start)) {
+      setTimeNote("LIVE has to end after it starts.");
+      return;
+    }
+    setTimeNote(null);
+    set({ workWindow: { start, end } });
+  };
+
+  return (
+    <>
+      <section className="panel wi" aria-label="What-if">
+        <div className="wi-head">
+          <span className="wi-tag">WHAT-IF</span>
+          <span className="grow">Not your plan yet · typical traffic</span>
+          <button className="icon-btn" onClick={props.onExit} aria-label="Back to plan" title="Back to plan">
+            <Icon name="x" size={18} />
+          </button>
+        </div>
+        {props.shared && <p className="note">These picks came from a shared link. Make them the plan to keep them.</p>}
+
+        <div className="wi-nums">
+          <div className="big-num">
+            <span className="v">{formatClock(fri).replace(/ ([AP]M)$/, "")}<small>{formatClock(fri).slice(-2)}</small></span>
+            <span className="label">BETHANY FRI</span>
+            <span className={`wi-shift ${shiftTone(friShift)}`}>{shiftWords(friShift)}</span>
+          </div>
+          <div className="big-num">
+            <span className="v">{formatClock(home).replace(/ ([AP]M)$/, "")}<small>{formatClock(home).slice(-2)}</small></span>
+            <span className="label">HOME WED 30</span>
+            <span className={`wi-shift ${shiftTone(homeShift)}`}>{shiftWords(homeShift)}</span>
+          </div>
+          <div className="big-num">
+            <span className={`v tone-${oddsTone(odds.northbound)}`}>
+              {Math.round(odds.northbound * 100)}
+              <small>%</small>
+            </span>
+            <span className="label">NORTH HOLDS</span>
+            <span className="wi-shift">plan {Math.round(props.planOdds.northbound * 100)}%</span>
+          </div>
+        </div>
+        <p className="note">
+          North holds means every day north stays under {LIMIT_HOURS} hours of driving and you reach Bethany by 7:00 PM Friday. The return stays under {LIMIT_HOURS}{" "}
+          hours {Math.round(returnOdds * 100)}% of the time. Driving totals {formatHours(driveTotal / 60)} h, {shiftWords(driveTotal - planDriveTotal).replace("later", "more").replace("earlier", "less")}.
+        </p>
+
+        <div className="wi-levers">
+          <span className="label">Where each night ends</span>
+          {CHOICE_DAYS.map((id) => {
+            const locked = props.driven.has(id);
+            return (
+              <div className="wi-pick" key={id}>
+                <span className="d">
+                  {DEP_DAY[id]}
+                  {locked && <small>Driven</small>}
+                </span>
+                <div className="seg" role="group" aria-label={`Where ${DEP_DAY[id]} ends`}>
+                  {(["A", "B", "C"] as const).map((letter) => (
+                    <button
+                      key={letter}
+                      className={sandbox.selections[id] === letter ? "on" : ""}
+                      aria-pressed={sandbox.selections[id] === letter}
+                      disabled={locked}
+                      onClick={() => props.onChange(withChoice(sandbox, id as ChoiceDayId, letter))}
+                    >
+                      {SHORT_PLACE[id][letter]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <Group icon="clock" title="Leave times" summary={DAY_ORDER.map((id) => clock24(sandbox.departures[id]).replace(/:00 /, " ")).join(" · ")}>
+          {DAY_ORDER.map((id) => (
+            <div className={`dep ${id === "FRI" || props.driven.has(id) ? "locked" : ""}`} key={id}>
+              <span className="n">{SOL[id].replace("SOL ", "S")}</span>
+              <span className="d">
+                {DEP_DAY[id]}
+                {id === "FRI" && <small>Locked</small>}
+                {id !== "FRI" && props.driven.has(id) && <small>Driven</small>}
+              </span>
+              <TimeField
+                id={`wi-dep-${id}`}
+                label={`${DEP_DAY[id]} leave`}
+                value={sandbox.departures[id]}
+                locked={id === "FRI" || props.driven.has(id)}
+                onChange={(value) => setDeparture(id, value)}
+              />
+            </div>
+          ))}
+        </Group>
+
+        <Group
+          icon="bolt"
+          title="Charge, route and weather"
+          summary={`Hotels ${Math.round(sandbox.morningSoc * 100)}% · ${sandbox.route === "I95" ? "I-95 Bronx" : "Tappan Zee"} · ${sandbox.scenario === "COLD" ? "cold" : "normal"}`}
+        >
+          {!props.driven.has("WED") && (
+            <Slider id="wi-soc-home" label="Charge leaving home" value={Math.round(sandbox.startSocWednesday * 100)} onChange={(pct) => set({ startSocWednesday: pct / 100 })} />
+          )}
+          <Slider id="wi-soc-hotel" label="Charge leaving hotels" value={Math.round(sandbox.morningSoc * 100)} onChange={(pct) => set({ morningSoc: pct / 100 })} />
+          <div className="field">
+            <span className="label">Around New York City</span>
+            <div className="seg">
+              <button className={sandbox.route !== "I95" ? "on" : ""} onClick={() => set({ route: "BYPASS" })}>
+                Tappan Zee (I-287)
+              </button>
+              <button className={sandbox.route === "I95" ? "on" : ""} onClick={() => set({ route: "I95" })}>
+                I-95 Bronx
+              </button>
+            </div>
+          </div>
+          <div className="field">
+            <span className="label">Weather</span>
+            <div className="seg">
+              <button className={sandbox.scenario !== "COLD" ? "on" : ""} onClick={() => set({ scenario: "BASE" })}>
+                Normal
+              </button>
+              <button className={sandbox.scenario === "COLD" ? "on" : ""} onClick={() => set({ scenario: "COLD" })}>
+                Cold
+              </button>
+            </div>
+          </div>
+        </Group>
+
+        {sandbox.model !== "WORKBOOK" && !props.driven.has("THU") && (
+          <Group icon="live" title="LIVE in Florence" summary={`Thu 17 · ${clock24(window.start)} to ${clock24(window.end)}`}>
+            <div className="live-times">
+              <div className="field">
+                <span className="label">Starts</span>
+                <TimeField id="wi-live-start" label="LIVE starts" value={window.start} onChange={(value) => setWindow(value, window.end, true)} />
+              </div>
+              <span className="to">to</span>
+              <div className="field">
+                <span className="label">Ends</span>
+                <TimeField id="wi-live-end" label="LIVE ends" value={window.end} onChange={(value) => setWindow(window.start, value)} />
+              </div>
+            </div>
+          </Group>
+        )}
+        {timeNote && <p className="note alert-text">{timeNote}</p>}
+      </section>
+
+      <section className="panel wi-days" aria-label="Each day in the what-if">
+        <span className="label">Each day against your plan</span>
+        <ul>
+          {DAY_ORDER.map((id) => {
+            const s = schedules[id];
+            const shift = arriveOf(s) - arriveOf(planSchedules[id]);
+            const notes = dayNotes(s, sandbox);
+            const low = Math.round(s.soc.lowest * 100);
+            return (
+              <li key={id} className="wi-day">
+                <div className="top">
+                  <span className="n">{SOL[id].replace("SOL ", "S")}</span>
+                  <span className="d">
+                    <b>{DEP_DAY[id]}</b> to {townOf(s.day.toName)}
+                  </span>
+                  <span className="t">{formatClock(arriveOf(s))}</span>
+                </div>
+                <div className="sub">
+                  <span className={`wi-shift ${shiftTone(shift)}`}>{shiftWords(shift)}</span>
+                  <span>
+                    {formatHours(s.day.driveHours.likely)} h drive · {Math.round(chargeMinutes(s))} min charging ·{" "}
+                    <span className={low < 20 ? "tone-warn" : ""}>low {low}%</span>
+                  </span>
+                </div>
+                {notes.length > 0 && (
+                  <ul className="wi-notes">
+                    {notes.map((note) => (
+                      <li key={note.text} className={`tone-${note.tone}`}>
+                        {note.text}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="btn-row">
+          <button className="btn solid big" onClick={props.onApply} disabled={!props.changed}>
+            {props.changed ? "Make this the plan" : "Same as your plan"}
+          </button>
+        </div>
+        <div className="btn-row">
+          <button className="btn ghost" onClick={props.onExit}>
+            Back to plan
+          </button>
+          <button className="btn ghost" onClick={props.onShare}>
+            <Icon name="share" size={18} />
+            Share picks
+          </button>
+        </div>
+        {props.shareNote && <p className="note">{props.shareNote}</p>}
+        <p className="note">Drive mode, GPS, the log and Share ETA stay on your plan until you make this the plan.</p>
+      </section>
+    </>
+  );
+}

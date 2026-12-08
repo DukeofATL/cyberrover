@@ -90,17 +90,19 @@ describe("schedule charge per stop", () => {
     }
   });
 
-  it("puts Wednesday's low point at Palm Coast, under the buffer and over the floor", () => {
+  it("puts Wednesday's charge at Daytona and keeps the day at the buffer", () => {
     const wed = days.WED;
-    const palm = wed.stops.find((stop) => stop.kind === "charge")!;
-    expect(palm.name).toMatch(/Palm Coast/);
-    expect(Math.round(palm.arriveSoc * 100)).toBe(15);
-    expect(Math.round(palm.departSoc * 100)).toBe(48);
-    expect(wed.soc.lowestStopId).toBe(palm.id);
-    expect(socBand(wed.soc.lowest)).toBe("under-buffer");
+    const daytona = wed.stops.find((stop) => stop.kind === "charge")!;
+    expect(daytona.name).toMatch(/Daytona Beach/);
+    expect(Math.round(daytona.arriveSoc * 100)).toBe(23);
+    expect(socBand(wed.soc.lowest)).not.toBe("under-buffer");
     expect(wed.soc.start).toBe(1);
     expect(wed.soc.buffer).toBe(SOC_TARGET);
     expect(wed.soc.floor).toBe(SOC_FLOOR);
+  });
+
+  it("keeps every day at 20% or better with hotels at 100%", () => {
+    for (const day of Object.values(days)) expect(day.soc.lowest).toBeGreaterThanOrEqual(SOC_TARGET - 0.005);
   });
 
   it("starts each day at the charge the plan leaves with", () => {
@@ -146,7 +148,8 @@ describe("hour format", () => {
 
 describe("low-charge warning", () => {
   it("catches a dip at a stop, not only the hotel arrival, and names the stop", () => {
-    const plan = planTrip(APP_DEFAULTS);
+    // Leaving hotels at the old 90% puts the Wed 30 Daytona stop at 12%.
+    const plan = planTrip({ ...APP_DEFAULTS, morningSoc: 0.9 });
     const day = plan.days.find((d) => d.id === "WEDR")!;
     expect(day.minSoc).toBeLessThan(SOC_TARGET);
     expect(day.minSocAt).toContain("Daytona Beach");

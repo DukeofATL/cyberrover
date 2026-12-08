@@ -4,6 +4,9 @@ import { useLivePlan } from "./conditions/hooks";
 import { tripAbs } from "./conditions/time";
 import { userNotes } from "./conditions/live";
 import { useTripState } from "./state/useTripState";
+import { lockDriven, samePlan, shareUrl, takeSharedPicks, useWhatIfState } from "./state/whatIf";
+import { WhatIfPanel, WhatIfStart } from "./ui/WhatIf";
+import type { PlanInput } from "./engine";
 import { daySchedule, scheduleTone, type DaySchedule } from "./rover/schedule";
 import { activeDay, readTrack } from "./rover/tracking";
 import { requestPersist } from "./rover/log";
@@ -19,6 +22,12 @@ import { TruckProvider, useTruckState } from "./truck/useTruck";
 import { freshReading } from "./truck/charge";
 
 type Tab = "today" | "traverse" | "options" | "log";
+
+/** The parts of a plan that a what-if or a shared link can change. */
+function picksOf(p: PlanInput): Partial<PlanInput> {
+  const { selections, departures, scenario, startSocWednesday, morningSoc, route, workWindow } = p;
+  return { selections, departures, scenario, startSocWednesday, morningSoc, route, workWindow };
+}
 
 const NIGHT_KEY = "cyberrover-night";
 
@@ -72,6 +81,59 @@ export default function App() {
   useEffect(() => {
     void requestPersist();
   }, []);
+
+  // What-if: a sandbox copy of the picks. Nothing in it touches the plan until "Make this the plan".
+  const { whatIf, setWhatIf } = useWhatIfState();
+  const [sharedIn, setSharedIn] = useState(false);
+  const [undo, setUndo] = useState<PlanInput | null>(null);
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const baseSchedules = useMemo(() => {
+    const out = {} as Record<DayId, DaySchedule>;
+    for (const id of DAY_ORDER) out[id] = daySchedule(baseline, input, id);
+    return out;
+  }, [baseline, input]);
+  // A day counts as driven once its planned arrival has passed.
+  const driven = useMemo(
+    () => new Set(DAY_ORDER.filter((id) => baseSchedules[id].stops[baseSchedules[id].stops.length - 1].arriveAbs < nowAbs)),
+    // Recheck on the minute, not every tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [baseSchedules, Math.floor(nowAbs)],
+  );
+  const sandbox = useMemo(() => (whatIf ? lockDriven(whatIf, input, driven) : null), [whatIf, input, driven]);
+  const sandboxPlan = useMemo(() => (sandbox && tab === "traverse" ? planTrip(sandbox) : null), [sandbox, tab]);
+  const sandboxSchedules = useMemo(() => {
+    if (!sandbox || !sandboxPlan) return null;
+    const out = {} as Record<DayId, DaySchedule>;
+    for (const id of DAY_ORDER) out[id] = daySchedule(sandboxPlan, sandbox, id);
+    return out;
+  }, [sandbox, sandboxPlan]);
+  const sandboxOdds = useMemo(() => (sandbox && sandboxPlan ? tripOdds(sandbox, 400) : null), [sandbox, sandboxPlan]);
+
+  useEffect(() => {
+    const shared = takeSharedPicks();
+    if (shared) {
+      setWhatIf({ ...input, ...picksOf(shared) });
+      setSharedIn(true);
+      setTab("traverse");
+    }
+    // Read the address once, on open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const sharePicks = async (picks: PlanInput) => {
+    const url = shareUrl(picks, window.location.href);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Rover picks", text: "Rover picks for the Bethany drive. Open on your phone to see them.", url });
+        setShareNote(null);
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setShareNote("Link copied. Paste it in a text to Kat. It opens as a what-if on her phone.");
+    } catch {
+      setShareNote(null);
+    }
+  };
 
   const schedules = useMemo(() => {
     const out = {} as Record<DayId, DaySchedule>;
@@ -156,7 +218,61 @@ export default function App() {
         )}
         {tab === "traverse" && (
           <Traverse
-            schedules={schedules}
+            schedules={sandboxSchedules ?? schedules}
+            sandbox={sandboxSchedules != null}
+            top={
+              sandbox && sandboxSchedules && sandboxOdds ? (
+                <WhatIfPanel
+                  sandbox={sandbox}
+                  driven={driven}
+                  schedules={sandboxSchedules}
+                  planSchedules={baseSchedules}
+                  odds={sandboxOdds}
+                  planOdds={odds}
+                  changed={!samePlan(sandbox, input)}
+                  shared={sharedIn}
+                  shareNote={shareNote}
+                  onChange={(next) => {
+                    setWhatIf(next);
+                    setShareNote(null);
+                  }}
+                  onApply={() => {
+                    setUndo(input);
+                    setInput({ ...input, ...picksOf(sandbox) });
+                    setWhatIf(null);
+                    setSharedIn(false);
+                    setShareNote(null);
+                  }}
+                  onExit={() => {
+                    setWhatIf(null);
+                    setSharedIn(false);
+                    setShareNote(null);
+                  }}
+                  onShare={() => void sharePicks(sandbox)}
+                />
+              ) : (
+                <WhatIfStart
+                  onStart={() => {
+                    setWhatIf(input);
+                    setUndo(null);
+                    setShareNote(null);
+                  }}
+                  applied={
+                    undo
+                      ? {
+                          onUndo: () => {
+                            setInput(undo);
+                            setUndo(null);
+                            setShareNote(null);
+                          },
+                          onShare: () => void sharePicks(input),
+                          note: shareNote,
+                        }
+                      : null
+                  }
+                />
+              )
+            }
             dayId={dayId}
             activeDay={tracking}
             reading={reading}

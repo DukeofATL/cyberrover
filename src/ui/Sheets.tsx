@@ -182,7 +182,7 @@ export function Checklist(props: { schedule: DaySchedule; onClose: () => void })
   );
 }
 
-const DEP_DAY: Record<DayId, string> = {
+export const DEP_DAY: Record<DayId, string> = {
   WED: "Wed 16",
   THU: "Thu 17",
   FRI: "Fri 18",
@@ -192,11 +192,11 @@ const DEP_DAY: Record<DayId, string> = {
 };
 
 /** "17:00" as "5:00 PM". */
-function clock24(value: string): string {
+export function clock24(value: string): string {
   return formatClock(parseClock(value));
 }
 
-function Group(props: { icon: IconName; title: string; summary: string; open?: boolean; children: React.ReactNode }) {
+export function Group(props: { icon: IconName; title: string; summary: string; open?: boolean; children: React.ReactNode }) {
   return (
     <details className="group" open={props.open}>
       <summary>
@@ -216,7 +216,7 @@ function Group(props: { icon: IconName; title: string; summary: string; open?: b
   );
 }
 
-function Slider(props: { id: string; label: string; value: number; onChange: (pct: number) => void }) {
+export function Slider(props: { id: string; label: string; value: number; onChange: (pct: number) => void }) {
   return (
     <div className="slider field">
       <div className="row">
@@ -232,7 +232,7 @@ function Slider(props: { id: string; label: string; value: number; onChange: (pc
   );
 }
 
-function TimeField(props: { id: string; label: string; value: string; locked?: boolean; onChange: (value: string) => void }) {
+export function TimeField(props: { id: string; label: string; value: string; locked?: boolean; onChange: (value: string) => void }) {
   return (
     <label className={`time-field ${props.locked ? "locked" : ""}`} htmlFor={props.id}>
       {props.locked && <Icon name="lock" size={16} />}

@@ -922,11 +922,11 @@
       "planned_stops_detail": {
         "base": [
           {
-            "supercharge_info_id": 2276,
-            "name": "Palm Coast, FL",
-            "route_mile": 240.0,
-            "arrive_soc": 0.151,
-            "charge_to_soc": 0.477
+            "supercharge_info_id": 2468,
+            "name": "Daytona Beach, FL",
+            "route_mile": 218.3,
+            "arrive_soc": 0.228,
+            "charge_to_soc": 0.552
           }
         ],
         "cold": [
@@ -961,11 +961,11 @@
       "planned_stops_detail": {
         "base": [
           {
-            "supercharge_info_id": 2276,
-            "name": "Palm Coast, FL",
-            "route_mile": 240.0,
-            "arrive_soc": 0.151,
-            "charge_to_soc": 0.308
+            "supercharge_info_id": 2468,
+            "name": "Daytona Beach, FL",
+            "route_mile": 218.3,
+            "arrive_soc": 0.228,
+            "charge_to_soc": 0.383
           }
         ],
         "cold": [

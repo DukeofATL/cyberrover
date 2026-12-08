@@ -111,7 +111,41 @@ describe("screen words", () => {
 
   it("says where the lowest charge sits against the buffer and floor", () => {
     const plan = planTrip(APP_DEFAULTS);
-    expect(lowestWords(daySchedule(plan, APP_DEFAULTS, "WED"))).toBe("Lowest 15% at Palm Coast, under the 20% buffer and above the 10% floor.");
-    expect(lowestWords(daySchedule(plan, APP_DEFAULTS, "WEDR"))).toBe("Lowest 12% at Daytona Beach, under the 20% buffer and above the 10% floor.");
+    expect(lowestWords(daySchedule(plan, APP_DEFAULTS, "WED"))).toBe("Lowest 20% at the hotel, above the 20% buffer.");
+    const ninety = { ...APP_DEFAULTS, morningSoc: 0.9 };
+    expect(lowestWords(daySchedule(planTrip(ninety), ninety, "WEDR"))).toBe("Lowest 12% at Daytona Beach, under the 20% buffer and above the 10% floor.");
+  });
+});
+
+describe("what-if on Traverse", () => {
+  it("tries picks without touching the plan, then makes them the plan and undoes it", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.clear();
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    await act(async () => {
+      createRoot(el).render(<App />);
+    });
+    click(byText(el, ".tabs .tab", "TRAVERSE"));
+    click(el.querySelector(".wi-start"));
+    expect(el.querySelector(".wi")).not.toBeNull();
+    expect(el.querySelector(".trv.sandbox")).not.toBeNull();
+    expect(byText(el, ".wi-days .btn", "Same as your plan")).toBeTruthy();
+    const wedRow = el.querySelectorAll(".wi-pick")[0];
+    click(byText(wedRow, "button", "Daytona"));
+    expect(el.textContent).toContain("BETHANY FRI");
+    expect(el.querySelector(".wi-day .wi-shift")?.textContent).toMatch(/earlier|later|same/);
+    // The plan is untouched until the button.
+    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("A");
+    click(byText(el, ".wi-days .btn", "Make this the plan"));
+    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("C");
+    expect(el.textContent).toContain("These picks are now the plan.");
+    click(byText(el, ".wi-done .btn", "Undo"));
+    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("A");
+    // Back to plan drops the sandbox.
+    click(el.querySelector(".wi-start"));
+    click(byText(el, ".wi-days .btn", "Back to plan"));
+    expect(el.querySelector(".wi")).toBeNull();
+    expect(localStorage.getItem("cyberrover-whatif-v1")).toBeNull();
   });
 });
