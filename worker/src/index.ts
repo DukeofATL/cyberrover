@@ -8,7 +8,7 @@ import {
   isSetupOwner,
   newPairing,
   redeemPairing,
-  setupOwner,
+  claimSetup,
 } from "./auth";
 import { AUTH_URL, K, SCOPES, type Env } from "./env";
 import { publicKeyPem } from "./keys";
@@ -63,6 +63,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   }
 
   if (path === "/" || path === "/setup") return setup(request, env, url);
+  if (path === "/setup/claim" && method === "POST") return claim(request, env, url);
   if (path === "/setup/keys" && method === "POST") return saveKeys(request, env, url);
   if (path === "/setup/register" && method === "POST") return register(request, env, url);
   if (path === "/setup/phone-link" && method === "POST") return setupPhoneLink(request, env, url);
@@ -80,15 +81,17 @@ async function route(request: Request, env: Env): Promise<Response> {
 /* ---------- Setup ---------- */
 
 async function setupView(env: Env, url: URL, owner: boolean, error?: string) {
-  const [creds, registered, linked, vehicle] = await Promise.all([
+  const [creds, registered, linked, vehicle, canClaim] = await Promise.all([
     getCreds(env),
     env.ROVER_KV.get(K.registered),
     isLinked(env),
     env.ROVER_KV.get<Vehicle>(K.vehicle, "json"),
+    owner ? Promise.resolve(false) : claimable(env),
   ]);
   return setupPage({
     origin: url.origin,
     owner,
+    claimable: canClaim,
     hasCreds: !!creds,
     credsFromEnv: !!(env.TESLA_CLIENT_ID && env.TESLA_CLIENT_SECRET),
     registered: !!registered,
@@ -99,9 +102,20 @@ async function setupView(env: Env, url: URL, owner: boolean, error?: string) {
 }
 
 async function setup(request: Request, env: Env, url: URL): Promise<Response> {
-  const own = await setupOwner(env, request);
-  const headers = own.setCookie ? { "set-cookie": own.setCookie } : undefined;
-  return html(await setupView(env, url, own.ok), { headers });
+  return html(await setupView(env, url, await isSetupOwner(env, request)));
+}
+
+/** True when a new browser may still take setup: nobody owns it yet, or no Tesla app has been saved. */
+async function claimable(env: Env): Promise<boolean> {
+  const [owner, creds] = await Promise.all([env.ROVER_KV.get(K.setupOwner), env.ROVER_KV.get(K.creds)]);
+  return !owner || !creds;
+}
+
+async function claim(request: Request, env: Env, url: URL): Promise<Response> {
+  if (await isSetupOwner(env, request)) return back(url);
+  if (!(await claimable(env))) return html(messagePage("Rover setup", "Setup already belongs to another browser."), { status: 403 });
+  const setCookie = await claimSetup(env, true);
+  return new Response(null, { status: 303, headers: { location: `${url.origin}/setup`, "set-cookie": setCookie! } });
 }
 
 function back(url: URL): Response {

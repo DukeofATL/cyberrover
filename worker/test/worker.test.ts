@@ -16,7 +16,7 @@ function cookieFrom(res: Response): string {
 
 /** Runs the whole setup the way Nate would, and returns a linked phone's token. */
 async function linkTruck(env: Env) {
-  const first = await call(env, "/setup");
+  const first = await call(env, "/setup/claim", { method: "POST" });
   const cookie = cookieFrom(first);
   const form = new FormData();
   form.set("client_id", "client-abc");
@@ -56,16 +56,32 @@ describe("setup", () => {
     expect(body).toContain("caches.delete");
   });
 
-  it("gives setup to the first browser only", async () => {
+  it("claims setup only on a press, and keeps it once the Tesla app is saved", async () => {
     const { env } = makeEnv(fakeTesla().fetcher);
-    const first = await call(env, "/setup");
+    const preview = await call(env, "/setup");
+    expect(preview.headers.get("set-cookie")).toBeNull();
+    expect(await preview.text()).toContain("START SETUP ON THIS PHONE");
+    const first = await call(env, "/setup/claim", { method: "POST" });
+    expect(first.status).toBe(303);
     expect(first.headers.get("set-cookie")).toContain("HttpOnly");
-    expect(await first.text()).toContain("Allowed redirect URI");
-    const stranger = await call(env, "/setup");
-    expect(await stranger.text()).toContain("belongs to the browser that opened it first");
+    const cookie = cookieFrom(first);
+    expect(await (await call(env, "/setup", { headers: { cookie } })).text()).toContain("Allowed redirect URI");
+
+    // A lost cookie doesn't lock Nate out while nothing is saved: a new press takes setup over.
+    const again = await call(env, "/setup/claim", { method: "POST" });
+    expect(again.status).toBe(303);
+    const cookie2 = cookieFrom(again);
+    expect((await call(env, "/setup/keys", { method: "POST", body: new FormData(), headers: { cookie } })).status).toBe(403);
+
     const form = new FormData();
     form.set("client_id", "mine");
     form.set("client_secret", "mine");
+    expect((await call(env, "/setup/keys", { method: "POST", body: form, headers: { cookie: cookie2 } })).status).toBe(303);
+
+    // Once the Tesla app is saved, nobody else can take setup.
+    const stranger = await call(env, "/setup");
+    expect(await stranger.text()).toContain("belongs to the browser that opened it first");
+    expect((await call(env, "/setup/claim", { method: "POST" })).status).toBe(403);
     const sneaky = await call(env, "/setup/keys", { method: "POST", body: form });
     expect(sneaky.status).toBe(403);
     const login = await call(env, "/auth/login");

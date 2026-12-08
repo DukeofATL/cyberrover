@@ -27,6 +27,8 @@ function copyRow(value: string): string {
 export interface SetupView {
   origin: string;
   owner: boolean;
+  /** Not the owner yet, but a press here can still take setup. */
+  claimable?: boolean;
   hasCreds: boolean;
   credsFromEnv: boolean;
   registered: boolean;
@@ -37,6 +39,12 @@ export interface SetupView {
 
 /** The one page Nate uses to connect the truck. */
 export function setupPage(v: SetupView): string {
+  if (!v.owner && v.claimable) {
+    return page(
+      "Rover setup",
+      `<h1>Rover setup</h1><p class="sub">Start setup on the phone you'll use to connect the truck. Once you save the Tesla app's ID and secret, setup stays with that phone.</p><form method="post" action="/setup/claim"><button type="submit">START SETUP ON THIS PHONE</button></form>`,
+    );
+  }
   if (!v.owner) {
     return page(
       "Rover setup",

@@ -63,13 +63,17 @@ function bearer(request: Request): string | null {
 
 const SETUP_COOKIE = "rover_setup";
 
-export async function setupOwner(env: Env, request: Request): Promise<{ ok: boolean; setCookie?: string }> {
+/**
+ * Makes this browser the setup owner. Only a deliberate press (a POST) claims setup, so a link preview or
+ * a crawler that opens the page can't. Until the Tesla app's ID and secret are saved, a new press can take
+ * setup over, so a lost cookie never locks Nate out; after that, setup stays with its owner.
+ */
+export async function claimSetup(env: Env, takeover: boolean): Promise<string | null> {
   const stored = await env.ROVER_KV.get(K.setupOwner);
-  const mine = cookie(request, SETUP_COOKIE);
-  if (stored) return { ok: !!mine && (await sha256(mine)) === stored };
+  if (stored && !takeover) return null;
   const token = randomToken(24);
   await env.ROVER_KV.put(K.setupOwner, await sha256(token));
-  return { ok: true, setCookie: `${SETUP_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 365}` };
+  return `${SETUP_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${60 * 60 * 24 * 365}`;
 }
 
 /** True when this request carries the setup owner's cookie. Never claims ownership. */
