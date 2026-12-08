@@ -22,7 +22,7 @@ function MapFrame({ children, label }: { children: React.ReactNode; label: strin
 
 /** Option 1: the app icon itself, pinned above where you are. */
 function BadgeMarker() {
-  const s = 46;
+  const s = 56;
   const bx = AT.x - s / 2;
   const by = AT.y - s - 12;
   return (
@@ -42,8 +42,8 @@ function RideMarker() {
   const h = (w * 45.74) / 180.23;
   return (
     <g>
-      <ellipse cx={AT.x} cy={AT.y} rx={w / 2 + 4} ry={h / 2 + 6} fill="var(--bg-1)" fillOpacity={0.85} />
-      <Patch master="large" className="mk" orbit="infinite" place={{ x: AT.x - w / 2, y: AT.y - h / 2 - 3, width: w }} />
+      <rect x={AT.x - w / 2 - 6} y={AT.y - h / 2 - 9} width={w + 12} height={h + 14} rx={(h + 14) / 2} fill="var(--bg-0)" stroke="var(--line-hi)" strokeWidth={1.2} />
+      <Patch master="large" className="mk" orbit="infinite" place={{ x: AT.x - w / 2, y: AT.y - h / 2 - 2, width: w }} />
     </g>
   );
 }
