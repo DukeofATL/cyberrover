@@ -45,6 +45,17 @@ describe("setup", () => {
     expect(a).toBe(b);
   });
 
+  it("retires the old Rover service worker left on this address", async () => {
+    const { env } = makeEnv(fakeTesla().fetcher);
+    const res = await call(env, "/sw.js");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toMatch(/javascript/);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const body = await res.text();
+    expect(body).toContain("registration.unregister()");
+    expect(body).toContain("caches.delete");
+  });
+
   it("gives setup to the first browser only", async () => {
     const { env } = makeEnv(fakeTesla().fetcher);
     const first = await call(env, "/setup");

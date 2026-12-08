@@ -53,6 +53,15 @@ async function route(request: Request, env: Env): Promise<Response> {
     return new Response(await publicKeyPem(env), { headers: { "content-type": "application/x-pem-file" } });
   }
 
+  // This address once served a copy of the Rover app, whose service worker may still sit in a phone's
+  // browser and answer every page from its cache. Browsers check this file for updates, so serve one
+  // that removes itself and reloads its pages, which lets the backend's own pages through.
+  if (path === "/sw.js" && method === "GET") {
+    return new Response(RETIRE_SW, {
+      headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store", "clear-site-data": '"cache"' },
+    });
+  }
+
   if (path === "/" || path === "/setup") return setup(request, env, url);
   if (path === "/setup/keys" && method === "POST") return saveKeys(request, env, url);
   if (path === "/setup/register" && method === "POST") return register(request, env, url);
@@ -266,3 +275,16 @@ export function cleanEta(raw: unknown, now = Date.now()): FamilyEta | null {
     updatedAt: now,
   };
 }
+
+/** A service worker that unregisters itself and reloads the pages it controlled. */
+export const RETIRE_SW = `self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.map((k) => caches.delete(k)));
+    await self.registration.unregister();
+    const pages = await self.clients.matchAll({ type: "window" });
+    for (const page of pages) page.navigate(page.url);
+  })());
+});
+`;
