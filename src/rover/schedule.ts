@@ -1,5 +1,5 @@
-import { BYPASS_VIA, PACK_KWH, SCENARIOS, allBypassLegs, allLegs, dayScenario, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
-import { chargeMinutes, kwhBetween, traceSoc } from "../engine/soc";
+import { BYPASS_VIA, SCENARIOS, allBypassLegs, allLegs, dayScenario, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
+import { chargeMinutes, reachStop, traceSoc } from "../engine/soc";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
 import { formatClock } from "../engine/format";
@@ -344,8 +344,8 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         : { legIndex, nodeId: null, kind: "charge", name: `Supercharger${corridor}, picked by the truck`, mile: at, minutes: 0, point: null },
     );
   }
-  // The sketch places stops for a full battery. Leaving under 100% can put the first one out of reach, so
-  // a stop goes in where the battery would reach the 20% buffer: a named charger just before it, or the truck's pick.
+  // The sketch places stops for a full battery. Leaving under 100% can put the first one out of reach, so a stop
+  // goes in where the battery still holds the 20% buffer, as the engine does: a named charger there, or the truck's pick.
   {
     const startSoc0 = dayId === "WED" ? input.startSocWednesday : input.morningSoc;
     const reachLegs: { endMile: number; eff: number }[] = [];
@@ -355,20 +355,19 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       const live = input.legEfficiency?.[leg.id];
       reachLegs.push({ endMile: endR, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff });
     }
-    const socAt = (mile: number) => startSoc0 - kwhBetween(reachLegs, 0, mile) / PACK_KWH;
     const work = raws.find((raw) => raw.kind === "work");
-    const first = Math.min(day.miles, ...enroute.map((stop) => stop.mile), ...(work ? [work.mile] : []));
+    const ahead = [...enroute, ...(work ? [work] : [])];
+    const reach = reachStop({ startSoc: startSoc0, legs: reachLegs, totalMiles: day.miles, stops: ahead.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work" })) });
     // Only where the engine has charging to give before that point; a stop with nothing to add would just sit there.
-    const budget = work && first < work.mile ? day.workArrive?.chargeMinutes ?? 0 : day.enrouteChargeMinutes;
-    if (budget > 0 && socAt(first) < SOC_TARGET - 1e-4) {
-      let lo = 0;
-      let hi = first;
-      for (let i = 0; i < 40; i += 1) {
-        const mid = (lo + hi) / 2;
-        if (socAt(mid) >= SOC_TARGET) lo = mid;
-        else hi = mid;
-      }
-      const at = lo;
+    const firstMile = Math.min(...ahead.map((stop) => stop.mile));
+    const budget = work && firstMile < work.mile && day.workArrive ? day.workArrive.chargeMinutes : day.enrouteChargeMinutes;
+    if (reach && budget > 0) {
+      // ROVER: follow the engine's own call on dropping, so the two keep the same stops.
+      const drop = day.family ? day.family.stopMinutes.length === ahead.length : reach.dropIndex != null;
+      const firstAhead = [...ahead].sort((a, b) => a.mile - b.mile)[0];
+      const dropped = drop ? (reach.dropIndex != null ? ahead[reach.dropIndex] : firstAhead.kind === "charge" ? firstAhead : null) : null;
+      if (dropped) enroute.splice(enroute.indexOf(dropped), 1);
+      const at = reach.mile;
       let acc3 = 0;
       let legIndex = legs.length - 1;
       for (let i = 0; i < legs.length; i += 1) {
@@ -380,24 +379,11 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       }
       const taken = new Set(enroute.map((stop) => stop.nodeId).filter(Boolean) as string[]);
       const named = fillCharger(legs[legIndex], legIndex, legs, at, taken);
-      const added: Raw =
-        named && named.mile <= at && named.mile >= at - 40
+      enroute.push(
+        named && named.mile <= at + 5 && named.mile >= at - 10
           ? { legIndex, nodeId: named.id, kind: "charge", name: named.name, mile: named.mile, minutes: 0, point: named.point }
-          : { legIndex, nodeId: null, kind: "charge", name: "Supercharger, picked by the truck", mile: at - 5, minutes: 0, point: null };
-      enroute.push(added);
-      // The stop it stands in for often isn't needed any more: drop it when every stretch still ends at the buffer.
-      const next = enroute.filter((stop) => stop.mile > added.mile).sort((a, b) => a.mile - b.mile)[0];
-      if (next && (!work || next.mile < work.mile)) {
-        const rest = [...enroute.filter((stop) => stop !== next), ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
-        const check = traceSoc({
-          startSoc: startSoc0,
-          legs: reachLegs,
-          totalMiles: day.miles,
-          stops: rest.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.kind === "work" ? 0 : 1 })),
-        });
-        const holds = check.stops.every((stop) => stop.arrive >= SOC_TARGET - 1e-4) && check.end >= SOC_TARGET - 1e-4;
-        if (holds) enroute.splice(enroute.indexOf(next), 1);
-      }
+          : { legIndex, nodeId: null, kind: "charge", name: "Supercharger, picked by the truck", mile: at, minutes: 0, point: null },
+      );
     }
   }
   // Charge minutes follow the engine's totals (before and after the work stop on Thursday), split stop by

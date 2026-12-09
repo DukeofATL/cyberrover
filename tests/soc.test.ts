@@ -147,14 +147,22 @@ describe("hour format", () => {
 });
 
 describe("low-charge warning", () => {
-  it("catches a dip at a stop, not only the hotel arrival, and names the stop", () => {
-    // Leaving hotels at the old 90% puts the Wed 30 Daytona stop at 12%.
+  it("moves the first stop within reach when leaving under 100%", () => {
+    // Leaving hotels at 90% used to reach the Wed 30 Daytona stop at 12%.
     const plan = planTrip({ ...APP_DEFAULTS, morningSoc: 0.9 });
     const day = plan.days.find((d) => d.id === "WEDR")!;
+    expect(day.minSoc).toBeGreaterThanOrEqual(SOC_TARGET - 1e-4);
+    expect(day.flags.find((f) => f.id === "WEDR-soc")).toBeUndefined();
+  });
+
+  it("catches a dip at a stop, not only the hotel arrival, and names the stop", () => {
+    // A stretch too long even from a full charge: Daytona to Lantana at 1.8 miles per kWh.
+    const input = { ...APP_DEFAULTS, legEfficiency: { "TUE_B>ORIGIN": 1.8 } };
+    const day = planTrip(input).days.find((d) => d.id === "WEDR")!;
     expect(day.minSoc).toBeLessThan(SOC_TARGET);
-    expect(day.minSocAt).toContain("Daytona Beach");
+    expect(day.minSocAt).toContain("Lantana");
     const flag = day.flags.find((f) => f.id === "WEDR-soc");
     expect(flag?.title).toBe("Dips under 20%");
-    expect(flag?.consequence).toMatch(/^Reaches Daytona Beach, FL at 12%/);
+    expect(flag?.consequence).toMatch(/^Reaches Lantana, FL at 10%/);
   });
 });

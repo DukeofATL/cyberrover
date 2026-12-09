@@ -141,3 +141,40 @@ export function fillStopMiles(sketch: number[], totalMiles: number, count: numbe
   }
   return miles;
 }
+
+/**
+ * Stops are sketched for a full battery. Leaving with less can put the first one out of reach of the 20% buffer.
+ * When it does, this gives the mile for a stop just inside reach, and whether the charge stop it stands in for
+ * (the first one ahead) can go, because every stretch after it still ends at the buffer.
+ * Returns null when the first stop is in reach, or when there is no stop ahead at all.
+ */
+export function reachStop(args: {
+  startSoc: number;
+  legs: SocLeg[];
+  totalMiles: number;
+  stops: { mile: number; kind: "charge" | "work" }[];
+}): { mile: number; dropIndex: number | null } | null {
+  const { startSoc, legs, totalMiles } = args;
+  const ordered = args.stops.map((stop, index) => ({ ...stop, index })).sort((a, b) => a.mile - b.mile);
+  if (ordered.length === 0) return null;
+  const socAt = (mile: number) => startSoc - kwhBetween(legs, 0, mile) / PACK_KWH;
+  const first = ordered[0];
+  if (socAt(first.mile) >= SOC_TARGET - 1e-4) return null;
+  let lo = 0;
+  let hi = first.mile;
+  for (let i = 0; i < 40; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (socAt(mid) >= SOC_TARGET) lo = mid;
+    else hi = mid;
+  }
+  // A few miles inside reach, so the stop isn't on the buffer line itself.
+  const mile = Math.max(1, lo - 5);
+  let dropIndex: number | null = null;
+  if (first.kind === "charge") {
+    const rest = [{ mile, kind: "charge" as const }, ...ordered.slice(1)];
+    const check = traceSoc({ startSoc, legs, totalMiles, stops: rest.map((stop) => ({ mile: stop.mile, kind: stop.kind, minutes: stop.kind === "work" ? 0 : 1 })) });
+    const holds = check.stops.every((stop) => stop.arrive >= SOC_TARGET - 1e-4) && check.end >= SOC_TARGET - 1e-4;
+    if (holds) dropIndex = first.index;
+  }
+  return { mile, dropIndex };
+}
