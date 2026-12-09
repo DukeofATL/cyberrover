@@ -108,7 +108,7 @@ function useStamp(signature: string): { updatedAt: string | null; refresh: () =>
 
 export function useChargerConfidence(plan: TripPlan | null): ConditionsState<ChargerReport> {
   const signature = plan
-    ? `${plan.input.scenario}|${plan.days.map((day) => `${day.id}:${day.minSoc}:${day.stops.map((stop) => stop.name).join("~")}`).join(";")}`
+    ? `${plan.input.scenario}|${(plan.input.coldDays ?? []).join(",")}|${plan.days.map((day) => `${day.id}:${day.minSoc}:${day.stops.map((stop) => stop.name).join("~")}`).join(";")}`
     : "";
   const planRef = useRef(plan);
   planRef.current = plan;
@@ -187,7 +187,14 @@ export function useLivePlan(input: PlanInput | null): LivePlanState {
   }, []);
   const manualKey = JSON.stringify(manualEta);
   const inputKey = input ? JSON.stringify(input) : null;
-  const key = inputKey ? `live:${inputKey}:${manualKey}` : null;
+  const rawKey = inputKey ? `live:${inputKey}:${manualKey}` : null;
+  // Settle for two seconds before fetching, so dragging a slider or typing minutes doesn't fire a burst of requests.
+  const [key, setKey] = useState(rawKey);
+  useEffect(() => {
+    if (rawKey === key) return;
+    const id = setTimeout(() => setKey(rawKey), 2000);
+    return () => clearTimeout(id);
+  }, [rawKey, key]);
   const state = useConditionsResource(key, () => buildLivePlan(input as PlanInput, manualEta));
   return { ...state, manualEta, setManualEta: update };
 }

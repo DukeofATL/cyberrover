@@ -1,9 +1,13 @@
+import placesJson from "../data/places.json";
 import { addRanges, legRange } from "./ranges";
+import { chargeMinutes, fillStopMiles, reachStop, traceSoc } from "./soc";
 import { formatClock, formatHours, formatPercent, formatSignedMiles, formatSignedMinutes, weekdayName } from "./format";
 import {
   BYPASS_NOTE,
+  I95_NOTE,
   DAY_META,
   DAY_ORDER,
+  dayScenario,
   FIELD_MIN,
   FRI_HARD_MIN,
   FRI_SOFT_MIN,
@@ -20,7 +24,10 @@ import {
   SOC_TARGET,
   TAKEOUT_MIN,
   TUESDAY_NOTE,
+  V2_PEAK_KW,
   choiceNode,
+  stopPeakKw,
+  stopNodeId,
   isPlaceholder,
   legBetween,
   nodeName,
@@ -61,6 +68,8 @@ interface DayMath {
   arriveAbs: number;
   arrivalSoc: number;
   minSoc: number;
+  /** Where the day's lowest charge happens, when it's a stop and not the day's end. */
+  minSocAt: string | null;
   fieldAbs: number;
   sunrise: number;
   sunset: number;
@@ -69,6 +78,8 @@ interface DayMath {
   overLimit: boolean;
   stops: ChargeStop[];
   topUpMin: number;
+  workArrive: DayPlan["workArrive"];
+  family: DayPlan["family"];
 }
 
 function excelRoundUp(n: number): number {
@@ -95,6 +106,24 @@ function chargeLeg(miles: number, startSoc: number, eff: number, kw: number): Le
   return { stops, chargeMin, arriveSoc, energyKwh };
 }
 
+/** Average charging kW for a leg's planned stops, by stall type (ROVER model only). */
+function legChargeKw(leg: GraphLeg, scenarioId: ScenarioId, rover: boolean): number {
+  const scenario = SCENARIOS[scenarioId];
+  if (!rover) return scenario.chargeKw;
+  const detail = scenarioId === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base;
+  const rates = (detail ?? []).map((stop) => {
+    const peak = stopPeakKw(stop);
+    return peak != null && peak <= V2_PEAK_KW ? scenario.florenceKw : scenario.chargeKw;
+  });
+  if (rates.length === 0) return scenario.chargeKw;
+  return rates.reduce((sum, kw) => sum + kw, 0) / rates.length;
+}
+
+function sketchMiles(leg: GraphLeg, scenario: ScenarioId): number[] {
+  const detail = scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base;
+  return (detail ?? []).map((stop) => stop.route_mile);
+}
+
 function sketchStops(leg: GraphLeg, scenario: ScenarioId): ChargeStop[] {
   const detail = scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base;
   return (detail ?? []).map((stop) => ({ name: stop.name, kind: "enroute" as const, legId: leg.id }));
@@ -119,6 +148,88 @@ function rangeFor(leg: GraphLeg, minutes: number | undefined): TimeRange {
   return { best: base.best * scale, likely: override, worst: base.worst * scale };
 }
 
+const MEAL_CLOCKS = [7 * 60 + 30, 12 * 60 + 30, 18 * 60];
+const placeAnchors = (placesJson as { anchors: Record<string, { field?: unknown[]; sameAs?: string }> }).anchors;
+/** A checked dog field at a node (hotel, home, Florence or a Supercharger). */
+function fieldAt(nodeId: string | null): boolean {
+  if (!nodeId) return false;
+  let anchor = placeAnchors[nodeId];
+  if (anchor?.sameAs) anchor = placeAnchors[anchor.sameAs];
+  return (anchor?.field?.length ?? 0) > 0;
+}
+
+/**
+ * ROVER: the food run and Nash's throw happen while the truck charges, so a stop only runs long when
+ * they take longer than the charge. One adult does the food run while the other takes Nash to the field.
+ */
+function planFamily(args: {
+  departAbs: number;
+  driveMinutes: number;
+  totalMiles: number;
+  originId: string | null;
+  sunrise: number;
+  sunset: number;
+  stops: { mile: number; minutes: number; nodeId: string | null }[];
+}): NonNullable<DayPlan["family"]> & { fieldAbs: number; dark: boolean } {
+  const { departAbs, stops } = args;
+  const arrive: number[] = [];
+  let parked = 0;
+  for (const stop of stops) {
+    arrive.push(departAbs + (args.totalMiles > 0 ? (args.driveMinutes * stop.mile) / args.totalMiles : 0) + parked);
+    parked += stop.minutes;
+  }
+  const end = departAbs + args.driveMinutes + parked;
+  const light = (abs: number) => clockOf(abs) >= args.sunrise && clockOf(abs) + FIELD_MIN <= args.sunset;
+  // Food: the stop nearest the day's first mealtime.
+  const dayStart = departAbs - clockOf(departAbs);
+  const meal = MEAL_CLOCKS.flatMap((clock) => [dayStart + clock, dayStart + 1440 + clock])
+    .filter((abs) => abs >= departAbs && abs <= end)
+    .sort((a, b) => a - b)[0];
+  let foodIndex: number | null = null;
+  if (meal != null && stops.length > 0) {
+    foodIndex = 0;
+    stops.forEach((_, i) => {
+      if (Math.abs(arrive[i] - meal) < Math.abs(arrive[foodIndex!] - meal)) foodIndex = i;
+    });
+  }
+  // Field: a daylight stop with a checked field wins, sharing the food stop's charge is next best, then
+  // the throw before leaving, then any daylight stop near midday.
+  const middayAbs = departAbs + (end - departAbs) / 2;
+  const options: { index: number | "depart"; abs: number; score: number }[] = [];
+  if (light(departAbs - FIELD_MIN)) {
+    options.push({ index: "depart", abs: departAbs - FIELD_MIN, score: (fieldAt(args.originId) ? 0 : 1000) + 200 + Math.abs(departAbs - middayAbs) / 60 });
+  }
+  stops.forEach((stop, i) => {
+    if (!light(arrive[i])) return;
+    const shared = i === foodIndex ? -500 : 0;
+    options.push({ index: i, abs: arrive[i], score: (fieldAt(stop.nodeId) ? 0 : 1000) + shared + Math.abs(arrive[i] - middayAbs) / 60 });
+  });
+  options.sort((a, b) => a.score - b.score);
+  const pick = options[0];
+  let fieldIndex: number | "depart" | null = pick ? pick.index : foodIndex;
+  if (fieldIndex == null && stops.length > 0) fieldIndex = 0;
+  const fieldAbs = pick ? pick.abs : typeof fieldIndex === "number" ? arrive[fieldIndex] : middayAbs;
+  // Minutes each stop runs past its charge.
+  const extraAt = stops.map((stop, i) => {
+    const activity = Math.max(i === foodIndex ? TAKEOUT_MIN : 0, i === fieldIndex ? FIELD_MIN : 0);
+    return Math.max(0, activity - stop.minutes);
+  });
+  const departExtra = fieldIndex === "depart" ? FIELD_MIN : 0;
+  const arriveExtra = foodIndex == null ? TAKEOUT_MIN : 0;
+  const extraMinutes = extraAt.reduce((a, b) => a + b, 0) + departExtra + arriveExtra;
+  return {
+    foodIndex,
+    fieldIndex,
+    stopMinutes: stops.map((stop) => stop.minutes),
+    extraAt,
+    departExtra,
+    arriveExtra,
+    extraMinutes,
+    fieldAbs,
+    dark: !pick,
+  };
+}
+
 function runDay(args: {
   id: DayId;
   leg1: GraphLeg;
@@ -127,6 +238,8 @@ function runDay(args: {
   startSoc: number;
   scenario: ScenarioId;
   workMinutes: number;
+  /** ROVER: absolute minutes of the fixed work window; the block runs from arrival to its end. */
+  workWindow?: { start: number; end: number };
   departAbs: number;
   requestedDepartAbs: number;
   sunrise: number;
@@ -135,20 +248,103 @@ function runDay(args: {
   minutes2?: number;
   eff1?: number;
   eff2?: number;
+  rover?: boolean;
 }): DayMath {
   const scenario = SCENARIOS[args.scenario];
-  const first = chargeLeg(args.leg1.miles, args.startSoc, usable(args.eff1) ?? scenario.eff, scenario.chargeKw);
+  const rover = args.rover ?? false;
+  let first = chargeLeg(args.leg1.miles, args.startSoc, usable(args.eff1) ?? scenario.eff, legChargeKw(args.leg1, args.scenario, rover));
   let second: LegMath = { stops: 0, chargeMin: 0, arriveSoc: first.arriveSoc, energyKwh: 0 };
   let florenceBlock = 0;
   let florenceCharge = 0;
+  let workArrive: number | null = null;
   const stops = sketchStops(args.leg1, args.scenario);
   if (args.leg2) {
     const kwh = (SOC_MAX - first.arriveSoc) * PACK_KWH;
     florenceCharge = (kwh / scenario.florenceKw) * 60 + OVERHEAD_MIN;
-    florenceBlock = Math.max(args.workMinutes, florenceCharge);
-    second = chargeLeg(args.leg2.miles, SOC_MAX, usable(args.eff2) ?? scenario.eff, scenario.chargeKw);
+    if (args.workWindow) {
+      workArrive = args.departAbs + rangeFor(args.leg1, args.minutes1).likely + first.chargeMin;
+      florenceBlock = Math.max(florenceCharge, args.workWindow.end - workArrive);
+    } else {
+      florenceBlock = Math.max(args.workMinutes, florenceCharge);
+    }
+    second = chargeLeg(args.leg2.miles, SOC_MAX, usable(args.eff2) ?? scenario.eff, legChargeKw(args.leg2, args.scenario, rover));
     stops.push({ name: `${args.viaName} (live work)`, kind: "work", legId: args.leg2.id });
     stops.push(...sketchStops(args.leg2, args.scenario));
+  }
+  // ROVER: price every stop from the stop-by-stop charge trace, so each stretch arrives at 20% or better
+  // and charging above 80% pays its taper.
+  let roverLowest: number | null = null;
+  let roverLowAt: string | null = null;
+  let roverStops: { mile: number; minutes: number; nodeId: string | null; work: boolean }[] = [];
+  if (rover) {
+    const eff1 = usable(args.eff1) ?? scenario.eff;
+    const eff2 = usable(args.eff2) ?? scenario.eff;
+    const kw1 = legChargeKw(args.leg1, args.scenario, rover);
+    const kw2 = args.leg2 ? legChargeKw(args.leg2, args.scenario, rover) : kw1;
+    const leg1Miles = args.leg1.miles;
+    const total = leg1Miles + (args.leg2?.miles ?? 0);
+    const sketch = [
+      ...sketchMiles(args.leg1, args.scenario),
+      ...(args.leg2 ? sketchMiles(args.leg2, args.scenario).map((m) => leg1Miles + m) : []),
+    ];
+    const sketchNames = [...sketchStops(args.leg1, args.scenario), ...(args.leg2 ? sketchStops(args.leg2, args.scenario) : [])].map((stop) => stop.name);
+    const detailOf = (leg: GraphLeg) => (args.scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base) ?? [];
+    const sketchIds = [...detailOf(args.leg1), ...(args.leg2 ? detailOf(args.leg2) : [])].map((stop) => stopNodeId(stop));
+    const charge = fillStopMiles(sketch, total, first.stops + second.stops).map((mile, i) => ({
+      mile,
+      kind: "charge" as const,
+      minutes: 1,
+      name: sketchNames[i] ?? "a charge stop Tesla picks",
+      nodeId: sketchIds[i] ?? null,
+    }));
+    // Leaving under 100% can put the first sketched stop out of reach; stop where the battery still holds 20%.
+    const reach = reachStop({
+      startSoc: args.startSoc,
+      legs: [{ endMile: leg1Miles, eff: eff1 }, ...(args.leg2 ? [{ endMile: total, eff: eff2 }] : [])],
+      totalMiles: total,
+      stops: [...charge.map((stop) => ({ mile: stop.mile, kind: "charge" as const })), ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const }] : [])],
+    });
+    if (reach) {
+      if (reach.dropIndex != null) charge.splice(reach.dropIndex, 1);
+      charge.push({ mile: reach.mile, kind: "charge", minutes: 1, name: "a charge stop Tesla picks", nodeId: null });
+    }
+    const all = [...charge, ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const, minutes: 0, name: args.viaName ?? "the work stop", nodeId: args.leg1.to }] : [])].sort(
+      (a, b) => a.mile - b.mile,
+    );
+    const legs = [{ endMile: leg1Miles, eff: eff1 }, ...(args.leg2 ? [{ endMile: total, eff: eff2 }] : [])];
+    const trace = traceSoc({ startSoc: args.startSoc, legs, totalMiles: total, stops: all });
+    let before = 0;
+    let after = 0;
+    all.forEach((stop, i) => {
+      const { arrive, depart } = trace.stops[i];
+      if (stop.kind === "work") {
+        florenceCharge = chargeMinutes(arrive, depart, scenario.florenceKw);
+        return;
+      }
+      const onFirst = !args.leg2 || stop.mile < leg1Miles;
+      const minutes = chargeMinutes(arrive, depart, onFirst ? kw1 : kw2);
+      if (onFirst) before += minutes;
+      else after += minutes;
+      roverStops.push({ mile: stop.mile, minutes, nodeId: stop.nodeId, work: false });
+    });
+    first = { ...first, chargeMin: before, arriveSoc: args.leg2 ? trace.stops[all.findIndex((s) => s.kind === "work")].arrive : trace.end };
+    second = { ...second, chargeMin: after, arriveSoc: trace.end };
+    roverLowest = trace.lowest;
+    roverLowAt = trace.lowestIndex >= 0 ? all[trace.lowestIndex].name : null;
+    if (args.leg2) {
+      if (args.workWindow) {
+        workArrive = args.departAbs + rangeFor(args.leg1, args.minutes1).likely + first.chargeMin;
+        florenceBlock = Math.max(florenceCharge, args.workWindow.end - workArrive);
+      } else {
+        florenceBlock = Math.max(args.workMinutes, florenceCharge);
+      }
+      const workAt = all.findIndex((stop) => stop.kind === "work");
+      roverStops.splice(
+        all.slice(0, workAt).filter((stop) => stop.kind !== "work").length,
+        0,
+        { mile: leg1Miles, minutes: florenceBlock, nodeId: args.leg1.to, work: true },
+      );
+    }
   }
   const driveMinutes = args.leg2
     ? addRanges(rangeFor(args.leg1, args.minutes1), rangeFor(args.leg2, args.minutes2))
@@ -156,13 +352,28 @@ function runDay(args: {
   const miles = args.leg1.miles + (args.leg2?.miles ?? 0);
   const enrouteChargeMinutes = first.chargeMin + second.chargeMin;
   const chargeStopCount = first.stops + second.stops + (args.leg2 ? 1 : 0);
-  const elapsedMinutes = driveMinutes.likely + enrouteChargeMinutes + florenceBlock + TAKEOUT_MIN + FIELD_MIN;
+  // With a fixed work window, the food run and the throw happen while the truck sits through it.
+  // ROVER: they ride along with the charge, so only the minutes past the charge count.
+  const family =
+    rover && !args.workWindow
+      ? planFamily({
+          departAbs: args.departAbs,
+          driveMinutes: driveMinutes.likely,
+          totalMiles: args.leg1.miles + (args.leg2?.miles ?? 0),
+          originId: args.leg1.from,
+          sunrise: args.sunrise,
+          sunset: args.sunset,
+          stops: roverStops,
+        })
+      : null;
+  const familyMinutes = args.workWindow ? 0 : family ? family.extraMinutes : TAKEOUT_MIN + FIELD_MIN;
+  const elapsedMinutes = driveMinutes.likely + enrouteChargeMinutes + florenceBlock + familyMinutes;
   const arriveAbs = args.departAbs + elapsedMinutes;
   const arrivalSoc = args.leg2 ? second.arriveSoc : first.arriveSoc;
-  const minSoc = args.leg2 ? Math.min(first.arriveSoc, second.arriveSoc) : first.arriveSoc;
-  const fieldAbs = args.departAbs + (elapsedMinutes - FIELD_MIN) / 2;
+  const minSoc = roverLowest ?? (args.leg2 ? Math.min(first.arriveSoc, second.arriveSoc) : first.arriveSoc);
+  const fieldAbs = family ? family.fieldAbs : args.departAbs + (elapsedMinutes - FIELD_MIN) / 2;
   const fieldClock = clockOf(fieldAbs);
-  const dark = fieldClock + FIELD_MIN > args.sunset || fieldClock < args.sunrise;
+  const dark = family ? family.dark : fieldClock + FIELD_MIN > args.sunset || fieldClock < args.sunrise;
   const lowSoc = minSoc < SOC_FLAG - 0.0001;
   const overLimit = driveMinutes.likely / 60 > LIMIT_HOURS;
   const topUpMin = lowSoc ? ((SOC_TARGET - minSoc) * PACK_KWH) / scenario.chargeKw * 60 + OVERHEAD_MIN : 0;
@@ -180,6 +391,7 @@ function runDay(args: {
     arriveAbs,
     arrivalSoc,
     minSoc,
+    minSocAt: roverLowAt,
     fieldAbs,
     sunrise: args.sunrise,
     sunset: args.sunset,
@@ -188,6 +400,27 @@ function runDay(args: {
     overLimit,
     stops,
     topUpMin,
+    family: family
+      ? {
+          foodIndex: family.foodIndex,
+          fieldIndex: family.fieldIndex,
+          stopMinutes: family.stopMinutes,
+          extraAt: family.extraAt,
+          departExtra: family.departExtra,
+          arriveExtra: family.arriveExtra,
+          extraMinutes: family.extraMinutes,
+        }
+      : null,
+    workArrive:
+      workArrive == null
+        ? null
+        : {
+            abs: workArrive,
+            driveMinutes: rangeFor(args.leg1, args.minutes1).likely,
+            chargeMinutes: first.chargeMin,
+            windowStart: args.workWindow?.start ?? null,
+            windowEnd: args.workWindow?.end ?? null,
+          },
   };
 }
 
@@ -212,6 +445,8 @@ function buildMath(input: PlanInput): BuiltDays {
   const monNode = choiceNode("MON", input.selections.MON);
   const tueNode = choiceNode("TUE", input.selections.TUE);
 
+  const rover = input.model === "ROVER";
+  const leg = (from: string, to: string, route: "I95" | "BYPASS" = "I95") => legBetween(from, to, route, rover);
   const tuned = (leg: GraphLeg, leg2?: GraphLeg) =>
     leg2
       ? {
@@ -219,17 +454,18 @@ function buildMath(input: PlanInput): BuiltDays {
           minutes2: input.legMinutes?.[leg2.id],
           eff1: input.legEfficiency?.[leg.id],
           eff2: input.legEfficiency?.[leg2.id],
+          rover,
         }
-      : { minutes1: input.legMinutes?.[leg.id], eff1: input.legEfficiency?.[leg.id] };
+      : { minutes1: input.legMinutes?.[leg.id], eff1: input.legEfficiency?.[leg.id], rover };
 
-  const wedReq = scheduledAbs("WED", input.departures, input.scenario);
+  const wedReq = scheduledAbs("WED", input.departures, dayScenario(input, "WED"));
   const wedSun = sunFor("ORIGIN", wedNode);
-  const wedLeg = legBetween("ORIGIN", wedNode);
+  const wedLeg = leg("ORIGIN", wedNode);
   const wed = runDay({
     id: "WED",
     leg1: wedLeg,
     startSoc: input.startSocWednesday,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "WED"),
     workMinutes: input.florenceMinutes,
     departAbs: wedReq,
     requestedDepartAbs: wedReq,
@@ -237,33 +473,41 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(wedLeg),
   });
 
-  const thuReq = scheduledAbs("THU", input.departures, input.scenario);
+  const thuReq = scheduledAbs("THU", input.departures, dayScenario(input, "THU"));
   const thuDepart = Math.max(thuReq, wed.arriveAbs + MIN_REST_MIN);
   const thuSun = sunFor(wedNode, thuNode, "FLORENCE");
-  const thuLeg1 = legBetween(wedNode, "FLORENCE");
-  const thuLeg2 = legBetween("FLORENCE", thuNode);
+  const thuLeg1 = leg(wedNode, "FLORENCE");
+  const thuLeg2 = leg("FLORENCE", thuNode);
   const thu = runDay({
     id: "THU",
     leg1: thuLeg1,
     leg2: thuLeg2,
     viaName: nodeName("FLORENCE"),
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "THU"),
     workMinutes: input.florenceMinutes,
     departAbs: thuDepart,
     requestedDepartAbs: thuReq,
+    workWindow:
+      rover && input.workWindow
+        ? {
+            start: DAY_META.THU.index * 1440 + parseClock(input.workWindow.start),
+            end: DAY_META.THU.index * 1440 + parseClock(input.workWindow.end),
+          }
+        : undefined,
     ...thuSun,
     ...tuned(thuLeg1, thuLeg2),
   });
 
-  const friReq = scheduledAbs("FRI", input.departures, input.scenario);
+  const friReq = scheduledAbs("FRI", input.departures, dayScenario(input, "FRI"));
   const friSun = sunFor(thuNode, "DEST");
-  const friLeg = legBetween(thuNode, "DEST");
+  const route = input.route ?? "I95";
+  const friLeg = leg(thuNode, "DEST", route);
   const fri = runDay({
     id: "FRI",
     leg1: friLeg,
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "FRI"),
     workMinutes: input.florenceMinutes,
     departAbs: friReq,
     requestedDepartAbs: friReq,
@@ -271,14 +515,14 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(friLeg),
   });
 
-  const monReq = scheduledAbs("MON", input.departures, input.scenario);
+  const monReq = scheduledAbs("MON", input.departures, dayScenario(input, "MON"));
   const monSun = sunFor("DEST", monNode);
-  const monLeg = legBetween("DEST", monNode);
+  const monLeg = leg("DEST", monNode, route);
   const mon = runDay({
     id: "MON",
     leg1: monLeg,
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "MON"),
     workMinutes: input.florenceMinutes,
     departAbs: monReq,
     requestedDepartAbs: monReq,
@@ -286,14 +530,14 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(monLeg),
   });
 
-  const tueReq = scheduledAbs("TUE", input.departures, input.scenario);
+  const tueReq = scheduledAbs("TUE", input.departures, dayScenario(input, "TUE"));
   const tueSun = sunFor(monNode, tueNode);
-  const tueLeg = legBetween(monNode, tueNode);
+  const tueLeg = leg(monNode, tueNode);
   const tue = runDay({
     id: "TUE",
     leg1: tueLeg,
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "TUE"),
     workMinutes: input.florenceMinutes,
     departAbs: tueReq,
     requestedDepartAbs: tueReq,
@@ -301,14 +545,14 @@ function buildMath(input: PlanInput): BuiltDays {
     ...tuned(tueLeg),
   });
 
-  const homeReq = scheduledAbs("WEDR", input.departures, input.scenario);
+  const homeReq = scheduledAbs("WEDR", input.departures, dayScenario(input, "WEDR"));
   const homeSun = sunFor(tueNode, "ORIGIN");
-  const homeLeg = legBetween(tueNode, "ORIGIN");
+  const homeLeg = leg(tueNode, "ORIGIN");
   const home = runDay({
     id: "WEDR",
     leg1: homeLeg,
     startSoc: input.morningSoc,
-    scenario: input.scenario,
+    scenario: dayScenario(input, "WEDR"),
     workMinutes: input.florenceMinutes,
     departAbs: homeReq,
     requestedDepartAbs: homeReq,
@@ -329,7 +573,7 @@ function buildMath(input: PlanInput): BuiltDays {
     const dest = choiceNode("TUE", letter);
     const check = runDay({
       id: "TUE",
-      leg1: legBetween(returnFrom, dest),
+      leg1: leg(returnFrom, dest),
       startSoc: input.morningSoc,
       scenario: "BASE",
       workMinutes: input.florenceMinutes,
@@ -373,7 +617,7 @@ function rangePhrase(day: DayMath): string {
     likely: day.driveMinutes.likely / 60,
     worst: day.driveMinutes.worst / 60,
   };
-  return `best ${formatHours(hours.best)} / likely ${formatHours(hours.likely)} / worst ${formatHours(hours.worst)}`;
+  return `best ${formatHours(hours.best)}, worst ${formatHours(hours.worst)}`;
 }
 
 function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
@@ -392,7 +636,7 @@ function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
         severity: "fail",
         sheet: true,
         title: `${weekdayName(id)} over 8.5 hours`,
-        consequence: `${weekdayName(id)} hits ${formatHours(likely)} hrs of driving (${rangePhrase(day)}): ${limitTail(id, input.florenceMinutes)}`,
+        consequence: `${weekdayName(id)} hits ${formatHours(likely)} hours of driving (${rangePhrase(day)}): ${limitTail(id, input.florenceMinutes)}`,
       });
     } else if (likely >= NEAR_HOURS || (worst > LIMIT_HOURS && likely >= NEAR_HOURS)) {
       push({
@@ -402,7 +646,7 @@ function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
         severity: "warn",
         sheet: false,
         title: `${weekdayName(id)} close to 8.5 hours`,
-        consequence: `${weekdayName(id)} is close to the 8.5-hour driving limit at ${formatHours(likely)} hrs (${rangePhrase(day)}): a slow stretch uses up the slack.`,
+        consequence: `${weekdayName(id)} is close to the 8.5-hour driving limit at ${formatHours(likely)} hours (${rangePhrase(day)}): a slow stretch uses up the slack.`,
       });
     }
     if (day.dark) {
@@ -423,8 +667,46 @@ function flagsFor(built: BuiltDays, input: PlanInput): DayFlag[] {
         dayId: id,
         severity: day.minSoc < SOC_FLOOR ? "fail" : "warn",
         sheet: true,
-        title: "Arrival under 20%",
-        consequence: `Arrives at ${formatPercent(day.minSoc)}: no buffer for a full or slow charger; add a ~${Math.round(day.topUpMin)}-min top-up stop or accept the risk.`,
+        title: day.minSocAt ? "Dips under 20%" : "Arrival under 20%",
+        consequence: day.minSocAt
+          ? `Reaches ${day.minSocAt.replace(/^Supercharger\s+/, "")} at ${formatPercent(day.minSoc)}: no buffer if that charger is full or slow. Leave with more charge, or stop earlier.`
+          : `Arrives at ${formatPercent(day.minSoc)}: no buffer for a full or slow charger; add a ~${Math.round(day.topUpMin)}-min top-up stop or accept the risk.`,
+      });
+    }
+  }
+
+  const work = built.math.THU.workArrive;
+  if (work && work.windowStart != null) {
+    const early = work.windowStart - work.abs;
+    if (early < 0) {
+      push({
+        id: "THU-live-late",
+        ruleId: "LIVE_WINDOW",
+        dayId: "THU",
+        severity: "fail",
+        sheet: false,
+        title: "Late for LIVE",
+        consequence: `Florence arrival is ${formatClock(work.abs)}, ${Math.round(-early)} min after LIVE starts at ${formatClock(work.windowStart)}. Leave the hotel earlier or take the first part of LIVE from the passenger seat.`,
+      });
+    } else if (early < 15) {
+      push({
+        id: "THU-live-tight",
+        ruleId: "LIVE_WINDOW",
+        dayId: "THU",
+        severity: "warn",
+        sheet: false,
+        title: "Tight for LIVE",
+        consequence: `Florence arrival is ${formatClock(work.abs)}, only ${Math.round(early)} min before LIVE at ${formatClock(work.windowStart)}. A slow stretch makes you late; leave a little earlier.`,
+      });
+    } else if (early > 60) {
+      push({
+        id: "THU-live-early",
+        ruleId: "LIVE_WINDOW",
+        dayId: "THU",
+        severity: "info",
+        sheet: false,
+        title: "Early for LIVE",
+        consequence: `Florence arrival is ${formatClock(work.abs)}, ${Math.round(early)} min before LIVE. You could leave the hotel later and sleep in.`,
       });
     }
   }
@@ -555,7 +837,7 @@ function toPlan(input: PlanInput, built: BuiltDays, flags: DayFlag[]): TripPlan 
     };
     const shift = (minutes: number) => math.arriveAbs + (minutes - math.driveMinutes.likely);
     let note: string | null = null;
-    if (id === "FRI") note = BYPASS_NOTE;
+    if (id === "FRI") note = (input.route ?? "I95") === "BYPASS" ? BYPASS_NOTE : I95_NOTE;
     if (id === "TUE") note = TUESDAY_NOTE;
     return {
       id,
@@ -585,10 +867,13 @@ function toPlan(input: PlanInput, built: BuiltDays, flags: DayFlag[]): TripPlan 
       },
       arrivalSoc: math.arrivalSoc,
       minSoc: math.minSoc,
+      minSocAt: math.minSocAt,
       fieldAbs: math.fieldAbs,
       sunrise: math.sunrise,
       sunset: math.sunset,
       restHoursBefore: id === "FRI" ? built.restHours : null,
+      workArrive: math.workArrive,
+      family: math.family,
       stops: math.stops,
       flags: byDay.get(id) ?? [],
       note,
@@ -640,7 +925,7 @@ export function describeDelta(current: TripPlan, alt: TripPlan, dayId: DayId): s
     const hoursChanged = Math.abs(b.driveHours.likely - a.driveHours.likely) >= 0.05;
     const failFlip = (a.driveHours.likely > LIMIT_HOURS) !== (b.driveHours.likely > LIMIT_HOURS);
     if (hoursChanged || failFlip) {
-      parts.push(`${weekdayName(id)} becomes ${formatHours(b.driveHours.likely)} hrs`);
+      parts.push(`${weekdayName(id)} becomes ${formatHours(b.driveHours.likely)} hours`);
     }
   }
   return parts.join(", ");

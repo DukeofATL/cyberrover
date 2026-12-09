@@ -1,0 +1,260 @@
+{
+  "source": "OSRM public demo router (car profile), Dec 6 2026, via point 41.0705,-73.8950 on the Mario Cuomo Bridge. Free-flow times: no traffic. THU_A legs re-routed from the Lamm Rd Hampton.",
+  "via": {
+    "name": "Mario Cuomo (Tappan Zee) Bridge",
+    "lat": 41.0705,
+    "lon": -73.895
+  },
+  "legs": [
+    {
+      "id": "THU_A>DEST",
+      "from": "THU_A",
+      "to": "DEST",
+      "variant": "BYPASS",
+      "miles": 565.6,
+      "base_minutes": 685.7,
+      "i95_miles": 557.6,
+      "i95_base_minutes": 674.7,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 4484,
+            "name": "Woodbridge, VA - Daniel Stuart Sq",
+            "route_mile": 225.6,
+            "arrive_soc": 0.103,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 418.5,
+            "arrive_soc": 0.118,
+            "charge_to_soc": 0.692
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 8864,
+            "name": "Fredericksburg, VA - Falcon Dr",
+            "route_mile": 195.1,
+            "arrive_soc": 0.107,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7875,
+            "name": "Carneys Point, NJ",
+            "route_mile": 360.7,
+            "arrive_soc": 0.127,
+            "charge_to_soc": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "id": "THU_B>DEST",
+      "from": "THU_B",
+      "to": "DEST",
+      "variant": "BYPASS",
+      "miles": 494.5,
+      "base_minutes": 609.9,
+      "i95_miles": 483.8,
+      "i95_base_minutes": 594.1,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5818,
+            "name": "Rosedale, MD - Pulaski Hwy",
+            "route_mile": 223.7,
+            "arrive_soc": 0.109,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 9401,
+            "name": "Greenbelt, MD",
+            "route_mile": 188.8,
+            "arrive_soc": 0.133,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 347.4,
+            "arrive_soc": 0.15,
+            "charge_to_soc": 0.72
+          }
+        ]
+      }
+    },
+    {
+      "id": "THU_C>DEST",
+      "from": "THU_C",
+      "to": "DEST",
+      "variant": "BYPASS",
+      "miles": 447.5,
+      "base_minutes": 565.4,
+      "i95_miles": 436.7,
+      "i95_base_minutes": 549.6,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5783,
+            "name": "Newark, DE - E Chestnut Hill Rd",
+            "route_mile": 225.1,
+            "arrive_soc": 0.104,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 6649,
+            "name": "Bel Air, MD - Tobin Crossing",
+            "route_mile": 192.7,
+            "arrive_soc": 0.117,
+            "charge_to_soc": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEST>THU_A",
+      "from": "DEST",
+      "to": "THU_A",
+      "variant": "BYPASS",
+      "miles": 573.4,
+      "base_minutes": 696.5,
+      "i95_miles": 560.3,
+      "i95_base_minutes": 678.1,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5783,
+            "name": "Newark, DE - E Chestnut Hill Rd",
+            "route_mile": 213.3,
+            "arrive_soc": 0.146,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 400.2,
+            "arrive_soc": 0.14,
+            "charge_to_soc": 0.766
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 7168,
+            "name": "Woolwich Township, NJ",
+            "route_mile": 187,
+            "arrive_soc": 0.14,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 9549,
+            "name": "Fredericksburg, VA - Warrenton Rd",
+            "route_mile": 358.3,
+            "arrive_soc": 0.104,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 510.2,
+            "arrive_soc": 0.183,
+            "charge_to_soc": 0.404
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEST>THU_B",
+      "from": "DEST",
+      "to": "THU_B",
+      "variant": "BYPASS",
+      "miles": 502.2,
+      "base_minutes": 620.8,
+      "i95_miles": 486,
+      "i95_base_minutes": 596.6,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5783,
+            "name": "Newark, DE - E Chestnut Hill Rd",
+            "route_mile": 213.5,
+            "arrive_soc": 0.145,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 400.8,
+            "arrive_soc": 0.138,
+            "charge_to_soc": 0.501
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 7168,
+            "name": "Woolwich Township, NJ",
+            "route_mile": 187,
+            "arrive_soc": 0.14,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 9549,
+            "name": "Fredericksburg, VA - Warrenton Rd",
+            "route_mile": 358.3,
+            "arrive_soc": 0.104,
+            "charge_to_soc": 0.719
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEST>THU_C",
+      "from": "DEST",
+      "to": "THU_C",
+      "variant": "BYPASS",
+      "miles": 455.5,
+      "base_minutes": 577,
+      "i95_miles": 439.2,
+      "i95_base_minutes": 552.8,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5783,
+            "name": "Newark, DE - E Chestnut Hill Rd",
+            "route_mile": 213.5,
+            "arrive_soc": 0.145,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 400.8,
+            "arrive_soc": 0.138,
+            "charge_to_soc": 0.335
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 7168,
+            "name": "Woolwich Township, NJ",
+            "route_mile": 187,
+            "arrive_soc": 0.14,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 9549,
+            "name": "Fredericksburg, VA - Warrenton Rd",
+            "route_mile": 358.3,
+            "arrive_soc": 0.104,
+            "charge_to_soc": 0.529
+          }
+        ]
+      }
+    }
+  ]
+}

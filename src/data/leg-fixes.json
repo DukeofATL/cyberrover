@@ -1,0 +1,452 @@
+{
+  "source": "OSRM public demo router (car profile), Dec 6 2026, after moving four hotels to their verified addresses: Wilson to the Hampton Inn & Suites Wilson I-95 (5606 Lamm Rd), Wednesday B and C to the Home2 Suites, and Pooler to the census-geocoded hotel point. Used by the ROVER model only; the workbook keeps its original legs.",
+  "legs": [
+    {
+      "id": "ORIGIN>WED_B",
+      "from": "ORIGIN",
+      "to": "WED_B",
+      "fixed": true,
+      "miles": 273.2,
+      "base_minutes": 304.6,
+      "workbook_miles": 270.0,
+      "workbook_base_minutes": 307.7,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 2468,
+            "name": "Daytona Beach, FL",
+            "route_mile": 221.1,
+            "arrive_soc": 0.218,
+            "charge_to_soc": 0.392
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3842,
+            "name": "Daytona Beach, FL - Gateway North Dr",
+            "route_mile": 223.7,
+            "arrive_soc": 0.101,
+            "charge_to_soc": 0.402
+          }
+        ]
+      }
+    },
+    {
+      "id": "ORIGIN>WED_C",
+      "from": "ORIGIN",
+      "to": "WED_C",
+      "fixed": true,
+      "miles": 218.3,
+      "base_minutes": 245.8,
+      "workbook_miles": 220.1,
+      "workbook_base_minutes": 251.7,
+      "planned_stops_detail": {
+        "base": [],
+        "cold": []
+      }
+    },
+    {
+      "id": "WED_B>FLORENCE",
+      "from": "WED_B",
+      "to": "FLORENCE",
+      "fixed": true,
+      "miles": 336.8,
+      "base_minutes": 370.5,
+      "workbook_miles": 340.2,
+      "workbook_base_minutes": 379.3,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3580,
+            "name": "Yemassee, SC",
+            "route_mile": 210.6,
+            "arrive_soc": 0.148,
+            "charge_to_soc": 0.653
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 2402,
+            "name": "Hardeeville, SC",
+            "route_mile": 182.7,
+            "arrive_soc": 0.15,
+            "charge_to_soc": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "id": "WED_C>FLORENCE",
+      "from": "WED_C",
+      "to": "FLORENCE",
+      "fixed": true,
+      "miles": 391.8,
+      "base_minutes": 430.9,
+      "workbook_miles": 391.4,
+      "workbook_base_minutes": 435.2,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 7356,
+            "name": "Pooler, GA - Pooler Pkwy",
+            "route_mile": 222.1,
+            "arrive_soc": 0.116,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 2429,
+            "name": "Brunswick, GA",
+            "route_mile": 157.0,
+            "arrive_soc": 0.263,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3602,
+            "name": "St. George, SC",
+            "route_mile": 307.9,
+            "arrive_soc": 0.187,
+            "charge_to_soc": 0.544
+          }
+        ]
+      }
+    },
+    {
+      "id": "FLORENCE>THU_A",
+      "from": "FLORENCE",
+      "to": "THU_A",
+      "fixed": true,
+      "miles": 160.7,
+      "base_minutes": 182.0,
+      "workbook_miles": 161.9,
+      "workbook_base_minutes": 187.0,
+      "planned_stops_detail": {
+        "base": [],
+        "cold": []
+      }
+    },
+    {
+      "id": "THU_A>DEST",
+      "from": "THU_A",
+      "to": "DEST",
+      "fixed": true,
+      "miles": 554.8,
+      "base_minutes": 669.9,
+      "workbook_miles": 557.6,
+      "workbook_base_minutes": 674.7,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 4484,
+            "name": "Woodbridge, VA - Daniel Stuart Sq",
+            "route_mile": 224.5,
+            "arrive_soc": 0.103,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 416.4,
+            "arrive_soc": 0.118,
+            "charge_to_soc": 0.692
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 8864,
+            "name": "Fredericksburg, VA - Falcon Dr",
+            "route_mile": 194.1,
+            "arrive_soc": 0.107,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7875,
+            "name": "Carneys Point, NJ",
+            "route_mile": 358.9,
+            "arrive_soc": 0.127,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 5856,
+            "name": "Fairfield, CT",
+            "route_mile": 527.0,
+            "arrive_soc": 0.113,
+            "charge_to_soc": 0.314
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEST>THU_A",
+      "from": "DEST",
+      "to": "THU_A",
+      "fixed": true,
+      "miles": 557.1,
+      "base_minutes": 672.3,
+      "workbook_miles": 560.3,
+      "workbook_base_minutes": 678.1,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5783,
+            "name": "Newark, DE - E Chestnut Hill Rd",
+            "route_mile": 212.1,
+            "arrive_soc": 0.146,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 397.9,
+            "arrive_soc": 0.14,
+            "charge_to_soc": 0.766
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 7168,
+            "name": "Woolwich Township, NJ",
+            "route_mile": 185.9,
+            "arrive_soc": 0.14,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 9549,
+            "name": "Fredericksburg, VA - Warrenton Rd",
+            "route_mile": 356.3,
+            "arrive_soc": 0.104,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 507.3,
+            "arrive_soc": 0.183,
+            "charge_to_soc": 0.404
+          }
+        ]
+      }
+    },
+    {
+      "id": "THU_A>TUE_A",
+      "from": "THU_A",
+      "to": "TUE_A",
+      "fixed": true,
+      "miles": 161.1,
+      "base_minutes": 182.0,
+      "workbook_miles": 162.6,
+      "workbook_base_minutes": 187.3,
+      "planned_stops_detail": {
+        "base": [],
+        "cold": []
+      }
+    },
+    {
+      "id": "THU_A>TUE_B",
+      "from": "THU_A",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 330.0,
+      "base_minutes": 364.0,
+      "workbook_miles": 332.9,
+      "workbook_base_minutes": 369.9,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3879,
+            "name": "Summerton, SC",
+            "route_mile": 212.1,
+            "arrive_soc": 0.144,
+            "charge_to_soc": 0.621
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3974,
+            "name": "Florence, SC - N Williston Rd",
+            "route_mile": 150.0,
+            "arrive_soc": 0.285,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 2402,
+            "name": "Hardeeville, SC",
+            "route_mile": 314.1,
+            "arrive_soc": 0.127,
+            "charge_to_soc": 0.266
+          }
+        ]
+      }
+    },
+    {
+      "id": "THU_A>TUE_C",
+      "from": "THU_A",
+      "to": "TUE_C",
+      "fixed": true,
+      "miles": 451.4,
+      "base_minutes": 493.5,
+      "workbook_miles": 452.9,
+      "workbook_base_minutes": 498.7,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3879,
+            "name": "Summerton, SC",
+            "route_mile": 213.3,
+            "arrive_soc": 0.144,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 9902,
+            "name": "Brunswick, GA - Warren Mason Blvd",
+            "route_mile": 397.2,
+            "arrive_soc": 0.148,
+            "charge_to_soc": 0.394
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3974,
+            "name": "Florence, SC - N Williston Rd",
+            "route_mile": 150.8,
+            "arrive_soc": 0.285,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 2402,
+            "name": "Hardeeville, SC",
+            "route_mile": 315.9,
+            "arrive_soc": 0.127,
+            "charge_to_soc": 0.755
+          }
+        ]
+      }
+    },
+    {
+      "id": "THU_B>TUE_B",
+      "from": "THU_B",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 401.1,
+      "base_minutes": 440.6,
+      "workbook_miles": 402.5,
+      "workbook_base_minutes": 441.3,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3974,
+            "name": "Florence, SC - N Williston Rd",
+            "route_mile": 220.3,
+            "arrive_soc": 0.118,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 7670,
+            "name": "Lumberton, NC - W 5th St",
+            "route_mile": 175.2,
+            "arrive_soc": 0.185,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 9916,
+            "name": "Walterboro, SC - Cane Branch Rd",
+            "route_mile": 337.1,
+            "arrive_soc": 0.139,
+            "charge_to_soc": 0.462
+          }
+        ]
+      }
+    },
+    {
+      "id": "THU_C>TUE_B",
+      "from": "THU_C",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 443.6,
+      "base_minutes": 487.9,
+      "workbook_miles": 444.9,
+      "workbook_base_minutes": 488.5,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 7670,
+            "name": "Lumberton, NC - W 5th St",
+            "route_mile": 217.7,
+            "arrive_soc": 0.128,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 412.2,
+            "arrive_soc": 0.11,
+            "charge_to_soc": 0.313
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 193.5,
+            "arrive_soc": 0.111,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3602,
+            "name": "St. George, SC",
+            "route_mile": 356.4,
+            "arrive_soc": 0.136,
+            "charge_to_soc": 0.557
+          }
+        ]
+      }
+    },
+    {
+      "id": "TUE_B>ORIGIN",
+      "from": "TUE_B",
+      "to": "ORIGIN",
+      "fixed": true,
+      "miles": 440.9,
+      "base_minutes": 489.7,
+      "workbook_miles": 439.6,
+      "workbook_base_minutes": 488.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 2468,
+            "name": "Daytona Beach, FL",
+            "route_mile": 221.9,
+            "arrive_soc": 0.118,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 6041,
+            "name": "Lantana, FL",
+            "route_mile": 420.1,
+            "arrive_soc": 0.101,
+            "charge_to_soc": 0.277
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3783,
+            "name": "St. Augustine, FL - 2222 FL-16",
+            "route_mile": 166.7,
+            "arrive_soc": 0.225,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 2329,
+            "name": "Vero Beach, FL",
+            "route_mile": 338.0,
+            "arrive_soc": 0.106,
+            "charge_to_soc": 0.621
+          }
+        ]
+      }
+    }
+  ]
+}

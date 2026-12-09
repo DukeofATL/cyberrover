@@ -72,6 +72,16 @@ Named consequences follow the workbook: Brody’s bedtime on Wednesday, an extra
 
 The sample phrase “+66 mi, +1:10” is not one of the routed pairs. From North Jacksonville, Colonial Heights versus Emporia is **+42 mi, +0:38, Thursday becomes 8.53 hrs, Friday becomes 7.5 hrs**. Thursday at 9.4 hours is Wednesday B (St. Augustine) × Thursday C (Colonial Heights).
 
+## Rover v2 (Dec 6 2026)
+
+- **Route:** Friday and Monday cross the Tappan Zee on I-287 by default (`route: "BYPASS"`). `src/data/bypass-legs.json` holds the six legs from OSRM with a via point on the Mario Cuomo Bridge. Free-flow routing can't see Bronx traffic, so live traffic prices both routes and Today shows what the bridge saves.
+- **Engine:** `model: "ROVER"` charges older 150 kW V2 sites at the workbook's V2 rate. Weather efficiency slides from 2.3 mi/kWh at 60°F to 2.0 at 32°F. `tripOdds` runs a seeded PERT simulation on each day's best/likely/worst window. Omitting `route` and `model` keeps the workbook's exact formulas, which the golden tests check.
+- **Screens:** Today (dense, run from the passenger seat), Traverse, Options with odds, Log, drive mode with the screen kept awake, and the pre-departure check.
+- **Family schedule:** `src/rover/schedule.ts` lays out each day stop by stop on the engine's own minutes, with Brody, Nash and Minnie at every stop.
+- **Plan vs actual:** `src/rover/tracking.ts` compares the phone's GPS fix and clock with the plan, offline.
+- **Places:** `src/data/places.json` holds checked food, coffee and throw fields by stop, with hours and sources.
+- **Privacy:** the Bethany street address and exact point are out of the app. They remain in this repo's git history and in older published builds until the repo is made private.
+
 ## Left for later
 
 `src/seams/future.ts` names the integrations this version does not call: Tesla Fleet API live charge, Grok voice, hourly family check-ins, and dog-activity credits. Live traffic, corridor weather, and the re-solve live in `src/conditions`.

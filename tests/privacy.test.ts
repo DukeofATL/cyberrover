@@ -46,3 +46,17 @@ describe("home address privacy", () => {
     expect(hits).toEqual([]);
   });
 });
+
+describe("Bethany address privacy", () => {
+  it("keeps the destination street and exact point out of the source", () => {
+    // The street name and the exact latitude, stored as character codes.
+    const street = String.fromCharCode(68, 97, 121, 116, 111, 110, 32, 82, 100);
+    const lat = String.fromCharCode(52, 49, 46, 52, 49, 54, 51);
+    const scanned = files(join(root, "src")).concat(files(join(root, "tests")));
+    for (const path of scanned) {
+      const text = readFileSync(path, "utf8");
+      expect(text.includes(street), path).toBe(false);
+      expect(text.includes(lat), path).toBe(false);
+    }
+  });
+});

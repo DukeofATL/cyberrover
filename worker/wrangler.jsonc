@@ -1,0 +1,12 @@
+{
+  // Rover's backend. Free Workers plan is enough. The name matches the Worker Nate made in Cloudflare.
+  "name": "cyberrover",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-11-01",
+  "kv_namespaces": [{ "binding": "ROVER_KV" }],
+  "vars": {
+    "ROVER_ORIGIN": "https://dukeofatl.github.io",
+    "ROVER_URL": "https://dukeofatl.github.io/cyberrover/"
+  },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,220 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import App from "../src/App";
+import { APP_DEFAULTS, planTrip } from "../src/engine";
+import { daySchedule } from "../src/rover/schedule";
+import { lowestWords, socPct, townOf } from "../src/ui/BatteryRoute";
+
+function click(el: Element | null | undefined) {
+  if (!el) throw new Error("missing element");
+  act(() => {
+    (el as HTMLElement).click();
+  });
+}
+
+function byText(root: ParentNode, selector: string, text: string): Element | undefined {
+  return Array.from(root.querySelectorAll(selector)).find((el) => el.textContent?.trim().startsWith(text));
+}
+
+describe("every screen renders on every day", () => {
+  it("walks the tabs, sheets and drive mode", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.clear();
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const errors: string[] = [];
+    const origError = console.error;
+    console.error = (...a: unknown[]) => errors.push(String(a[0]));
+    await act(async () => {
+      createRoot(el).render(<App />);
+    });
+    const days = Array.from(el.querySelectorAll(".sols .sol"));
+    expect(days).toHaveLength(6);
+    for (const day of days) {
+      click(day);
+      click(byText(el, ".tabs .tab", "TODAY"));
+      expect(el.textContent).toContain("Battery along the route");
+      expect(el.querySelector(".eta-big .t")?.textContent).toMatch(/^\d{1,2}:\d{2}$/);
+      click(byText(el, ".tabs .tab", "TRAVERSE"));
+      expect(el.querySelectorAll(".map-card").length).toBeGreaterThan(2);
+      click(byText(el, ".toggle button", "Whole trip"));
+      expect(el.textContent).toContain("CHARGE STOPS");
+      click(byText(el, ".toggle button", "Day"));
+      click(byText(el, ".tabs .tab", "OPTIONS"));
+      expect(el.textContent).toContain("Trip odds: every day stays under 8.5 h");
+      click(byText(el, ".tabs .tab", "LOG"));
+      expect(el.textContent).toContain("LIKELY NEXT");
+    }
+
+    // Options: a tap selects, and only the confirm button commits.
+    click(byText(el, ".tabs .tab", "OPTIONS"));
+    const before = el.querySelector(".opt.picked .name")?.textContent;
+    const other = Array.from(el.querySelectorAll(".opt-day")[0].querySelectorAll(".opt")).find((b) => !b.classList.contains("picked"));
+    click(other);
+    expect(el.querySelector(".opt.picked .name")?.textContent).toBe(before);
+    expect(el.querySelector(".confirm-bar")).not.toBeNull();
+    click(byText(el, ".confirm-bar button", "Keep"));
+    expect(el.querySelector(".confirm-bar")).toBeNull();
+    // With no live traffic loaded, nothing claims to be live.
+    expect(el.textContent).not.toContain("Live ETA");
+    // Wednesday's B and C end too far south for Thursday's 1 PM LIVE, and say so; A doesn't.
+    const wedRows = Array.from(el.querySelector('[aria-label="Where Wednesday ends"]')!.querySelectorAll(".opt"));
+    expect(wedRows.map((row) => row.querySelector(".opt-tag")?.textContent?.trim() ?? null)).toEqual([null, "Misses LIVE", "Misses LIVE"]);
+
+    // Log: a tap logs, shows Undo, and Undo removes it.
+    click(byText(el, ".tabs .tab", "LOG"));
+    click(el.querySelector(".ev.fam"));
+    expect(el.querySelector(".toast")?.textContent).toContain("Brody fed logged");
+    expect(el.querySelectorAll(".entry")).toHaveLength(1);
+    click(el.querySelector(".toast .undo"));
+    expect(el.querySelectorAll(".entry")).toHaveLength(0);
+
+    // Pre-Rove and Settings sheets, then Drive mode.
+    click(byText(el, ".tabs .tab", "TODAY"));
+    click(byText(el, ".round", "Pre-Rove"));
+    expect(el.querySelector(".sheet")?.textContent).toContain("of 5 done");
+    click(el.querySelector(".check .box"));
+    expect(el.querySelector(".progress .count")?.textContent).toContain("1of 5 done");
+    click(byText(el, ".sheet .btn", "Done"));
+    click(el.querySelector('[aria-label="Settings"]'));
+    expect(el.querySelector(".sheet")?.textContent).toContain("Departures");
+    expect(el.querySelector(".sheet")?.textContent).toContain("Locked");
+    click(el.querySelector('.sheet [aria-label="Close"]'));
+    click(byText(el, ".round", "Drive"));
+    expect(el.querySelector(".drive")?.textContent).toContain("Plugged in");
+    expect(el.querySelector(".drive")?.textContent).toContain("Brody fed");
+    click(el.querySelector('[aria-label="Leave drive mode"]'));
+    expect(el.querySelector(".drive")).toBeNull();
+
+    // Night mode still flips the theme.
+    click(el.querySelector('[aria-label="Night mode"]'));
+    expect(document.documentElement.dataset.night).toBe("on");
+
+    console.error = origError;
+    expect(errors.filter((e) => /Warning|Error|unique "key"/i.test(e))).toEqual([]);
+  }, 60_000);
+});
+
+describe("screen words", () => {
+  it("names overnight towns plainly", () => {
+    expect(townOf("Hampton Inn Emporia VA")).toBe("Emporia");
+    expect(townOf("Tru by Hilton Jacksonville Airport I-95")).toBe("Jacksonville");
+    expect(townOf("Hampton Inn Petersburg–Southpark Mall (Colonial Heights VA)")).toBe("Colonial Heights");
+    expect(townOf("Bethany CT")).toBe("Bethany");
+    expect(townOf("Home")).toBe("Home");
+  });
+
+  it("shows a decimal only where rounding would hide a line", () => {
+    expect(socPct(0.153, [0.2, 0.1])).toBe("15%");
+    expect(socPct(0.0994, [0.2, 0.1])).toBe("9.9%");
+    expect(socPct(0.1004, [0.2, 0.1])).toBe("10.0%");
+    expect(socPct(0.8)).toBe("80%");
+  });
+
+  it("says where the lowest charge sits against the buffer and floor", () => {
+    const plan = planTrip(APP_DEFAULTS);
+    expect(lowestWords(daySchedule(plan, APP_DEFAULTS, "WED"))).toBe("Lowest 20% at the hotel, above the 20% buffer.");
+    // Leaving at 90% now gets a stop within reach, so the day holds the buffer.
+    const ninety = { ...APP_DEFAULTS, morningSoc: 0.9 };
+    expect(lowestWords(daySchedule(planTrip(ninety), ninety, "WEDR"))).toMatch(/above the 20% buffer/);
+    // A slower drive than planned can still dip under it.
+    const wed = daySchedule(plan, APP_DEFAULTS, "WEDR");
+    const daytona = wed.stops.find((stop) => /^Daytona/.test(stop.name))!;
+    const dipped = { ...wed, soc: { ...wed.soc, lowest: 0.12, lowestStopId: daytona.id } };
+    expect(lowestWords(dipped)).toBe("Lowest 12% at Daytona Beach, under the 20% buffer and above the 10% floor.");
+  });
+});
+
+describe("what-if on Traverse", () => {
+  it("is a layer on the map: tries picks without touching the plan, then makes them the plan and undoes it", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.clear();
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    await act(async () => {
+      createRoot(el).render(<App />);
+    });
+    const plan = () => JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections;
+    const draft = () => JSON.parse(localStorage.getItem("cyberrover-whatif-v1") ?? "null")?.selections;
+    click(el.querySelectorAll(".sols .sol")[0]);
+    click(byText(el, ".tabs .tab", "TRAVERSE"));
+    expect(el.querySelector(".wi-sheet")).toBeNull();
+    click(el.querySelector(".wi-switch"));
+    // It opens slim, so the map has the room; the grab bar pulls up the day.
+    expect(el.querySelector(".wi-sheet.slim")).not.toBeNull();
+    expect(el.querySelector(".trv.sandbox")).not.toBeNull();
+    click(el.querySelector(".wi-grab"));
+    expect(el.querySelector(".wi-sheet.half")).not.toBeNull();
+    // The map sits above the sheet: the switch and the night picker are in the map panel, not under it.
+    expect(el.querySelector(".trv .wi-night")).not.toBeNull();
+    expect(byText(el, ".wi-sheet .btn", "Same as your plan")).toBeTruthy();
+    // The two other places Wednesday could end are rings on the map.
+    expect(el.querySelectorAll(".map-ring")).toHaveLength(2);
+    // The sheet leads with the night being looked at: Jacksonville on the plan, then Daytona once picked.
+    const lead = () => el.querySelector(".wi-nums .big-num .label")?.textContent;
+    expect(lead()).toBe("JACKSONVILLE");
+    expect(el.querySelector(".wi-nums .big-num .wi-shift")?.textContent).toBe("same as plan");
+    click(byText(el, ".wi-night button", "CDaytona"));
+    expect(lead()).toBe("DAYTONA");
+    expect(el.querySelector(".wi-nums .big-num .wi-shift")?.textContent).toMatch(/earlier|later/);
+    expect(el.textContent).toContain("BETHANY FRI");
+    expect(el.querySelector(".wi-home")?.textContent).toContain("Wed 30");
+    expect(el.querySelector(".wi-day .wi-shift")?.textContent).toMatch(/earlier|later|same/);
+    // The plan is untouched until the button.
+    expect(plan().WED).toBe("A");
+    expect(draft().WED).toBe("C");
+    // A ring ends the night there.
+    const ring = Array.from(el.querySelectorAll(".map-ring")).find((b) => b.getAttribute("aria-label")?.includes("St. Augustine"));
+    click(ring);
+    expect(draft().WED).toBe("B");
+    click(byText(el, ".wi-night button", "CDaytona"));
+    // The grab bar steps the sheet: half to slim and back.
+    click(el.querySelector(".wi-grab"));
+    expect(el.querySelector(".wi-sheet.slim")).not.toBeNull();
+    click(el.querySelector(".wi-grab"));
+    expect(el.querySelector(".wi-sheet.half")).not.toBeNull();
+    click(byText(el, ".wi-sheet .btn", "Make this the plan"));
+    expect(plan().WED).toBe("C");
+    expect(el.querySelector(".wi-sheet")).toBeNull();
+    expect(el.textContent).toContain("These picks are now the plan.");
+    click(byText(el, ".wi-applied .btn", "Undo"));
+    expect(plan().WED).toBe("A");
+    // Hiding keeps the picks; the switch shows a dot until it opens again.
+    click(el.querySelector(".wi-switch"));
+    click(byText(el, ".wi-night button", "CDaytona"));
+    click(el.querySelector(".wi-switch"));
+    expect(el.querySelector(".wi-sheet")).toBeNull();
+    expect(el.querySelector(".wi-switch .dot")).not.toBeNull();
+    expect(draft().WED).toBe("C");
+    click(el.querySelector(".wi-switch"));
+    expect(byText(el, ".wi-night button", "C")?.getAttribute("aria-pressed")).toBe("true");
+    click(el.querySelector(".wi-grab"));
+    // Clear drops it.
+    click(byText(el, ".wi-sheet .btn", "All settings"));
+    expect(el.querySelector(".wi-sheet.full")).not.toBeNull();
+    click(byText(el, ".wi-sheet .btn", "Clear the what-if"));
+    expect(el.querySelector(".wi-sheet")).toBeNull();
+    expect(localStorage.getItem("cyberrover-whatif-v1")).toBeNull();
+  });
+
+  it("opens a pick from Options on the map without changing the plan", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.clear();
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    await act(async () => {
+      createRoot(el).render(<App />);
+    });
+    click(byText(el, ".tabs .tab", "OPTIONS"));
+    const thu = Array.from(el.querySelectorAll(".opt-day")).find((p) => p.getAttribute("aria-label") === "Where Thursday ends")!;
+    click(byText(thu, ".opt", "C"));
+    click(thu.querySelector(".try-map"));
+    expect(el.querySelector(".wi-sheet")).not.toBeNull();
+    expect(el.querySelector(".trv.sandbox")).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem("cyberrover-whatif-v1")!).selections.THU).toBe("C");
+    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.THU).not.toBe("C");
+    expect(byText(el, ".wi-night button", "CColonial Heights")?.getAttribute("aria-pressed")).toBe("true");
+  });
+});

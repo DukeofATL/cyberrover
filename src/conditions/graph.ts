@@ -1,5 +1,6 @@
 import graphJson from "../data/trip-graph.json";
-import { choiceNode, type ChoiceDayId, type DayId, type Letter, type PlanInput } from "../engine";
+import { choiceNode, type ChoiceDayId, type DayId, type Letter, type PlanInput, type RouteId } from "../engine";
+import { legBetween } from "../engine/model";
 import type { LatLon } from "./types";
 
 export interface GraphNode {
@@ -8,6 +9,11 @@ export interface GraphNode {
   type: string;
   lat: number;
   lon: number;
+  address?: string;
+  notes?: string;
+  phone?: string;
+  kw?: number;
+  stalls?: number;
 }
 
 export interface StopDetail {
@@ -42,13 +48,20 @@ export function nodeById(id: string): GraphNode {
   return node;
 }
 
+export function maybeNode(id: string | null | undefined): GraphNode | undefined {
+  return id ? nodes.get(id) : undefined;
+}
+
 export function nodePoint(id: string): LatLon {
   const node = nodeById(id);
   return { lat: node.lat, lon: node.lon };
 }
 
-export function legRecord(id: string): GraphLegRecord | undefined {
-  return legs.get(id);
+/** The leg record, swapped for its Tappan Zee version when the route is BYPASS. */
+export function legRecord(id: string, route: RouteId = "I95", fixes = false): GraphLegRecord | undefined {
+  const record = legs.get(id);
+  if (!record || (route === "I95" && !fixes)) return record;
+  return legBetween(record.from, record.to, route, fixes) as GraphLegRecord;
 }
 
 export function chargerNodes(): GraphNode[] {

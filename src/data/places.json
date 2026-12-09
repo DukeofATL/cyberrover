@@ -1,0 +1,1793 @@
+{
+  "checked": "Fields checked Dec 6 2026 against city and county park pages and Google Places. Food and coffee from Google Places hours pulled Dec 6 2026; no holiday hours were posted yet, so recheck Dec 28 to 30 stops the day before. Drive times are estimates from map distance, not routed. Orders for Chick-fil-A, Waffle House, Starbucks and Dunkin' are yours (Dec 7 and 8); the rest are still to come. Jersey Mike's, Panda Express, Bojangles and First Watch added from Google Places Dec 8 2026; all are closed Dec 25 and close early Dec 24 and 31. Dec 8 late: a wider survey added lunch and dinner spots at every food stop and hotel; their distances are straight-line plus 20%, and 'known' is what each place is known for, not your order. Dec 8 afternoon: Greenbelt, Woolwich Township and Fredericksburg added from Google Places for the cold-weather Friday and Monday stops. Hamilton Township added the same way for Friday's second stop.",
+  "orders": {
+    "Chick-fil-A": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce",
+    "Waffle House": "For both of you: All-Star Special with a waffle, hashbrowns covered, eggs scrambled, bacon, and a Coke Zero",
+    "Starbucks": "Two venti iced americanos, 2/3 decaf (or full decaf) with oat milk: one with three pumps of white mocha, one with caramel brûlée",
+    "Dunkin'": "Coffee only, in a pinch: medium iced americano, decaf, caramel swirl, oat milk",
+    "Jersey Mike's": "Mike's Hot Italian, regular, on white with ham, pepperoni, hard salami, lettuce, chipotle mayo and grilled onions (light onions, please). #7 Turkey and Provolone as a wheat wrap with onions, lettuce, tomatoes, red wine vinegar, olive oil blend, oregano, dill pickles and banana peppers",
+    "Panda Express": "Mushroom chicken and orange chicken on lo mein, and the same over white rice",
+    "Bojangles": "Spicy chicken biscuit, bacon egg and cheese biscuit, two Coke Zeros",
+    "First Watch": "Farm Stand Breakfast Tacos, no cheese and no beans, fruit instead of potatoes, with an orange juice and a Coke Zero"
+  },
+  "anchors": {
+    "ORIGIN": {
+      "field": [
+        {
+          "name": "Deerfield Beach local park",
+          "note": "Throw before loading up while it's still light."
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Dunkin'",
+          "address": "1724 W Hillsboro Blvd, Deerfield Beach, FL",
+          "lat": 26.3175,
+          "lon": -80.1273,
+          "miles": 0.2,
+          "minutes": 2,
+          "hours": "Wed 4:30 AM to 8 PM",
+          "verified": true
+        },
+        {
+          "name": "Starbucks",
+          "address": "3349 W Hillsboro Blvd, Deerfield Beach, FL",
+          "lat": 26.3184,
+          "lon": -80.1517,
+          "miles": 1.8,
+          "minutes": 5,
+          "hours": "5 AM to 8:30 PM",
+          "verified": true
+        }
+      ]
+    },
+    "WED_A": {
+      "field": [
+        {
+          "name": "Oceanway Park",
+          "address": "12215 Sago Ave W, Jacksonville, FL 32218",
+          "lat": 30.4591,
+          "lon": -81.632,
+          "miles": 2.5,
+          "minutes": 6,
+          "hours": "6 AM to 6 PM",
+          "verified": true,
+          "source": "https://www.jacksonville.gov/departments/parks-and-recreation/jaxparks/all-parks/oceanway-community-center,-park-and-pool"
+        },
+        {
+          "name": "Tom Marshall Park",
+          "address": "1471 Elmar Rd, Jacksonville, FL 32218",
+          "lat": 30.4749,
+          "lon": -81.5917,
+          "miles": 4.5,
+          "minutes": 9,
+          "hours": "Lot may be locked outside game times",
+          "verified": false
+        }
+      ],
+      "food": [
+        {
+          "name": "Waffle House",
+          "address": "1072 Airport Rd, Jacksonville, FL",
+          "lat": 30.4814,
+          "lon": -81.6466,
+          "miles": 0.3,
+          "minutes": 1,
+          "hours": "24 hours",
+          "note": "Takeout only after 11:30 PM, with a 20% service charge (per a review).",
+          "verified": true
+        },
+        {
+          "name": "Denny's",
+          "address": "1071 Airport Rd, Jacksonville, FL",
+          "lat": 30.4824,
+          "lon": -81.6462,
+          "miles": 0.3,
+          "minutes": 1,
+          "hours": "24 hours",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "12921 Duval Rd, Jacksonville, FL",
+          "lat": 30.4628,
+          "lon": -81.6744,
+          "miles": 2.6,
+          "minutes": 7,
+          "hours": "6 AM to 10 PM",
+          "verified": true
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Starbucks",
+          "address": "780 Nautica Dr, Jacksonville, FL",
+          "lat": 30.48,
+          "lon": -81.6382,
+          "miles": 0.8,
+          "minutes": 3,
+          "hours": "Opens 4:30 AM",
+          "verified": true
+        },
+        {
+          "name": "Chick-fil-A (breakfast)",
+          "address": "14020 Lunar Dr, Jacksonville, FL",
+          "lat": 30.4793,
+          "lon": -81.6351,
+          "miles": 1.0,
+          "minutes": 3,
+          "hours": "Opens 6 AM",
+          "dish": "Breakfast order to come. Nuggets start at 10:30 AM.",
+          "verified": true
+        }
+      ]
+    },
+    "WED_B": {
+      "field": [
+        {
+          "name": "Mill Creek Park",
+          "address": "4881 SR-16, St. Augustine, FL 32092",
+          "lat": 29.9579,
+          "lon": -81.4759,
+          "miles": 5.8,
+          "minutes": 8,
+          "hours": "Not posted",
+          "verified": true,
+          "source": "https://www.sjcfl.us/?p=23941",
+          "note": "Just past the seven-minute rule. Nothing verified is closer."
+        },
+        {
+          "name": "Collier-Blocker-Puryear Park",
+          "address": "10 N Holmes Blvd, St. Augustine, FL 32084",
+          "lat": 29.8879,
+          "lon": -81.3537,
+          "miles": 5,
+          "minutes": 10,
+          "hours": "Dawn to dusk",
+          "verified": true,
+          "source": "https://sjcfl.us/parks_trails/collier-blocker-puryear-park"
+        }
+      ]
+    },
+    "WED_C": {
+      "field": [
+        {
+          "name": "Robert Strickland Park",
+          "address": "1670 Strickland Range Rd, Holly Hill, FL 32117",
+          "lat": 29.2385,
+          "lon": -81.0858,
+          "miles": 2,
+          "minutes": 5,
+          "hours": "Sunrise to sunset",
+          "verified": true,
+          "source": "https://www.volusia.org/services/community-services/parks-recreation-and-culture/parks-and-trails/park-facilities-and-locations/multipurpose-athletic-parks/robert-strickland-park.stml"
+        },
+        {
+          "name": "Derbyshire Park",
+          "address": "849 Derbyshire Rd, Daytona Beach, FL 32117",
+          "lat": 29.2217,
+          "lon": -81.0565,
+          "miles": 3.5,
+          "minutes": 8,
+          "hours": "Sunrise to sunset",
+          "verified": true,
+          "source": "https://daytonabeach.gov/1192/Derbyshire-Sports-Complex"
+        }
+      ]
+    },
+    "FLORENCE": {
+      "field": [
+        {
+          "name": "McLeod Park",
+          "address": "920 S Santiago Dr, Florence, SC 29501",
+          "lat": 34.178,
+          "lon": -79.8178,
+          "miles": 1.6,
+          "minutes": 5,
+          "hours": "An hour before sunrise to an hour after sunset",
+          "verified": true,
+          "source": "https://www.cityofflorencesc.gov/parks-recreation-sports-tourism/athletics-sports-tourism/athletic-facilities/mcleod-park-baseball"
+        },
+        {
+          "name": "Florence Veterans Park",
+          "address": "842 Woody Jones Blvd, Florence, SC 29501",
+          "lat": 34.185,
+          "lon": -79.8344,
+          "miles": 0.5,
+          "minutes": 2,
+          "hours": "Not posted",
+          "verified": false,
+          "note": "Landscaped park, open lawn not confirmed."
+        }
+      ],
+      "food": [
+        {
+          "name": "Chick-fil-A",
+          "address": "2705 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1903,
+          "lon": -79.8357,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "Thu 6:30 AM to 10 PM",
+          "note": "Long drive-thru waits reported: order in the app.",
+          "verified": true
+        },
+        {
+          "name": "Chipotle",
+          "address": "2617 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1895,
+          "lon": -79.8304,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "Opens 10:45 AM",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "2661 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1895,
+          "lon": -79.8315,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "10 AM to 9:30 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "110 Woody Jones Blvd, Florence, SC",
+          "lat": 34.1865,
+          "lon": -79.823,
+          "miles": 1.0,
+          "minutes": 3,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "1224 Celebration Blvd, Florence, SC",
+          "lat": 34.1741,
+          "lon": -79.8337,
+          "miles": 1.4,
+          "minutes": 4,
+          "hours": "5:30 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Magnolia Wok",
+          "address": "2701 David H McLeod Blvd (mall food court), Florence, SC",
+          "lat": 34.1909417,
+          "lon": -79.8327053,
+          "miles": 0.0,
+          "hours": "Thu 11 AM to 8 PM",
+          "known": "Chinese, big portions, inside the mall",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Percy & Willie's",
+          "address": "130 Dunbarton Dr, Florence, SC",
+          "lat": 34.191132,
+          "lon": -79.8383216,
+          "miles": 0.4,
+          "hours": "Thu 11 AM to 9 PM",
+          "known": "Sit-down American, shrimp and grits, steak salad",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Red Bowl Asian Bistro",
+          "address": "2417 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1891667,
+          "lon": -79.8258333,
+          "miles": 0.5,
+          "hours": "Thu 11 AM to 10 PM",
+          "known": "Pan-Asian, bento boxes, sushi and stir-fry",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Panera Bread",
+          "address": "100 Woody Jones Blvd, Florence, SC",
+          "lat": 34.1873308,
+          "lon": -79.82428,
+          "miles": 0.7,
+          "hours": "Thu 6 AM to 9 PM",
+          "known": "Soups, salads and sandwiches, drive-through",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Green Leaf Cafe",
+          "address": "2437 Willwood Dr (inside McLeod Fitness Center), Florence, SC",
+          "lat": 34.1862775,
+          "lon": -79.8196941,
+          "miles": 1.0,
+          "hours": "Thu 8 AM to 7 PM",
+          "known": "Healthy bowls, wraps and juices",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Mi Tierra San Jose",
+          "address": "1280 Celebration Blvd, Florence, SC",
+          "lat": 34.1721608,
+          "lon": -79.8322856,
+          "miles": 1.6,
+          "hours": "Thu 11 AM to 9 PM",
+          "known": "Mexican, fajita taco salads and burritos",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Groucho's Deli",
+          "address": "1725A W Palmetto St, Florence, SC",
+          "lat": 34.1902263,
+          "lon": -79.8018796,
+          "miles": 2.1,
+          "hours": "Thu 10:30 AM to 9 PM",
+          "known": "Deli subs and salads with its 45 dressing",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Starbucks",
+          "address": "2791 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1934,
+          "lon": -79.8377,
+          "miles": 0.3,
+          "minutes": 1,
+          "hours": "8 AM to 8 PM",
+          "verified": true
+        }
+      ]
+    },
+    "TUE_A": {
+      "field": [
+        {
+          "name": "McLeod Park",
+          "address": "920 S Santiago Dr, Florence, SC 29501",
+          "lat": 34.178,
+          "lon": -79.8178,
+          "miles": 1.2,
+          "minutes": 4,
+          "hours": "An hour before sunrise to an hour after sunset",
+          "verified": true,
+          "source": "https://www.cityofflorencesc.gov/parks-recreation-sports-tourism/athletics-sports-tourism/athletic-facilities/mcleod-park-baseball"
+        }
+      ]
+    },
+    "THU_A": {
+      "field": [
+        {
+          "name": "Belle Meade Park",
+          "address": "2504 Airport Blvd NW, Wilson, NC 27896",
+          "lat": 35.7497,
+          "lon": -77.9617,
+          "miles": 3.7,
+          "minutes": 7,
+          "verified": true,
+          "source": "https://www.wilsonnc.org/residents/all-departments/parks-recreation/parks-shelters",
+          "note": "City park, open lawn not confirmed. Point from the US Census geocoder."
+        },
+        {
+          "name": "Westwood Park",
+          "address": "2216 Woodcroft Dr W, Wilson, NC",
+          "lat": 35.7286,
+          "lon": -77.9465,
+          "miles": 5.5,
+          "minutes": 10,
+          "hours": "7 AM to 9 PM",
+          "verified": true,
+          "source": "https://www.wilsonnc.org/residents/all-departments/parks-recreation/parks-shelters",
+          "note": "Open space confirmed by reviews."
+        }
+      ]
+    },
+    "THU_B": {
+      "field": [
+        {
+          "name": "Veterans Memorial Park",
+          "address": "201 S Main St, Emporia, VA 23847",
+          "lat": 36.6882,
+          "lon": -77.5409,
+          "miles": 1.7,
+          "minutes": 5,
+          "hours": "Open daily",
+          "verified": true,
+          "source": "https://dwr.virginia.gov/vbwt/sites/veterans-memorial-park/"
+        },
+        {
+          "name": "Meherrin River Park",
+          "address": "1001 Meherrin Park Rd, Emporia, VA 23847",
+          "lat": 36.6824,
+          "lon": -77.5322,
+          "miles": 2.5,
+          "minutes": 6,
+          "verified": false
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Starbucks",
+          "address": "105 E Cloverleaf Dr, Emporia, VA",
+          "lat": 36.7034,
+          "lon": -77.5425,
+          "miles": 0.7,
+          "minutes": 2,
+          "hours": "Opens 5 AM",
+          "verified": true
+        },
+        {
+          "name": "Dunkin'",
+          "address": "908 Market Dr, Emporia, VA",
+          "lat": 36.7002,
+          "lon": -77.5433,
+          "miles": 0.6,
+          "minutes": 2,
+          "hours": "Opens 6 AM",
+          "verified": true
+        }
+      ],
+      "food": [
+        {
+          "name": "Bojangles",
+          "address": "931 W Atlantic St, Emporia, VA",
+          "lat": 36.7039,
+          "lon": -77.5543,
+          "miles": 0.8,
+          "minutes": 3,
+          "hours": "5:30 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Pino's Pizza & Italian",
+          "address": "923 W Atlantic St, Emporia, VA",
+          "lat": 36.7036111,
+          "lon": -77.5533333,
+          "miles": 0.1,
+          "hours": "Thu 11 AM to 9:30 PM",
+          "known": "Pizza, chicken parm heroes and calzones",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Hermie Sadler's Fosho Grille",
+          "address": "Emporia, VA (by the hotel)",
+          "lat": 36.7042853,
+          "lon": -77.5523364,
+          "miles": 0.2,
+          "hours": "Thu 11 AM to 10 PM",
+          "known": "Wings, ribs and salads, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Latin Bar Grill",
+          "address": "301 Market Dr, Emporia, VA",
+          "lat": 36.7060197,
+          "lon": -77.5465816,
+          "miles": 0.6,
+          "hours": "Thu 11 AM to 9 PM",
+          "known": "Charcoal chicken and birria tacos",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "The Twisted Crab",
+          "address": "105 Sadler Ln, Emporia, VA",
+          "lat": 36.7019814,
+          "lon": -77.5429092,
+          "miles": 0.8,
+          "hours": "Thu noon to 10 PM",
+          "known": "Cajun seafood boils and wings",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ]
+    },
+    "THU_C": {
+      "field": [
+        {
+          "name": "Colonial Heights Soccer Complex",
+          "address": "1000 Yacht Basin Dr, Colonial Heights, VA 23834",
+          "lat": 37.2644,
+          "lon": -77.3887,
+          "miles": 2,
+          "minutes": 5,
+          "hours": "8 AM to 8 PM, lit",
+          "verified": true,
+          "source": "https://www.colonialheightsva.gov/777/Soccer-Complex"
+        },
+        {
+          "name": "Flora Hill Park",
+          "address": "300 Richmond Ave, Colonial Heights, VA 23834",
+          "lat": 37.249,
+          "lon": -77.4069,
+          "miles": 1.6,
+          "minutes": 5,
+          "hours": "7 AM to 5 PM, Nov to Mar",
+          "verified": true,
+          "source": "https://www.colonialheightsva.gov/771/Flora-Hill-Park"
+        }
+      ],
+      "food": [
+        {
+          "name": "Chick-fil-A",
+          "address": "661 Southpark Blvd, Colonial Heights, VA",
+          "lat": 37.2456,
+          "lon": -77.3893,
+          "miles": 0.3,
+          "minutes": 1,
+          "hours": "Until 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Wingstop",
+          "address": "648 Southpark Blvd, Colonial Heights, VA",
+          "lat": 37.2463,
+          "lon": -77.3903,
+          "miles": 0.3,
+          "minutes": 1,
+          "hours": "Until 1 AM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "2011 Boulevard, Colonial Heights, VA",
+          "lat": 37.2587,
+          "lon": -77.4108,
+          "miles": 1.9,
+          "minutes": 5,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Zito's Mexican",
+          "address": "241 Charles H Dimmock Pkwy, Colonial Heights, VA",
+          "lat": 37.247611,
+          "lon": -77.38456,
+          "miles": 0.5,
+          "hours": "Mon 11 AM to 9:30 PM",
+          "known": "Mexican, burritos and fajitas",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Chicken Fiesta",
+          "address": "458 Charles H Dimmock Pkwy, Colonial Heights, VA",
+          "lat": 37.2526885,
+          "lon": -77.3848378,
+          "miles": 0.9,
+          "hours": "10:30 AM to 9:30 PM",
+          "known": "Rotisserie chicken plates with two sides",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Milk & Honey",
+          "address": "168 Southgate Sq, Colonial Heights, VA",
+          "lat": 37.2482728,
+          "lon": -77.3911604,
+          "miles": 0.6,
+          "hours": "8 AM to 8 PM",
+          "known": "Southern, shrimp and grits, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Sedona Taphouse",
+          "address": "435 Charles H Dimmock Pkwy, Colonial Heights, VA",
+          "lat": 37.2522951,
+          "lon": -77.3831976,
+          "miles": 0.9,
+          "hours": "Mon 11 AM to 9 PM",
+          "known": "Steaks, seafood and burgers, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Starbucks",
+          "address": "790 Southpark Blvd, Colonial Heights, VA",
+          "lat": 37.2495,
+          "lon": -77.3895,
+          "miles": 0.5,
+          "minutes": 2,
+          "hours": "Opens 5 AM",
+          "verified": true
+        }
+      ]
+    },
+    "TUE_B": {
+      "field": [
+        {
+          "name": "Pooler Park",
+          "address": "900 S Rogers St, Pooler, GA 31322",
+          "lat": 32.107,
+          "lon": -81.2506,
+          "miles": 2.8,
+          "minutes": 7,
+          "verified": true,
+          "source": "https://www.pooler-ga.gov/departments/recreation/facilties/"
+        },
+        {
+          "name": "Tom Triplett Community Park",
+          "address": "100 Tom Triplett Rd, Pooler, GA 31322",
+          "lat": 32.0938,
+          "lon": -81.213,
+          "miles": 4.5,
+          "minutes": 8,
+          "hours": "8 AM to 10 PM",
+          "verified": true,
+          "source": "https://parks.chathamcountyga.gov/parks/park/tom-triplett-park"
+        }
+      ],
+      "food": [
+        {
+          "name": "Chick-fil-A",
+          "address": "180 Pooler Pkwy, Pooler, GA",
+          "lat": 32.1414,
+          "lon": -81.2457,
+          "miles": 2.3,
+          "minutes": 6,
+          "hours": "Tue 6 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Flat Top Grill",
+          "address": "125 Foxfield Way, Pooler, GA",
+          "lat": 32.1439,
+          "lon": -81.2483,
+          "miles": 2.5,
+          "minutes": 7,
+          "hours": "Tue 4 PM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "First Watch",
+          "address": "400 Pooler Pkwy, Pooler, GA",
+          "lat": 32.1379,
+          "lon": -81.2541,
+          "miles": 0.7,
+          "minutes": 3,
+          "hours": "7 AM to 2:30 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "246 Pooler Pkwy, Pooler, GA",
+          "lat": 32.1423,
+          "lon": -81.249,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "100 Tanger Outlets Blvd, Pooler, GA",
+          "lat": 32.1372,
+          "lon": -81.2463,
+          "miles": 0.4,
+          "minutes": 2,
+          "hours": "10 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "1021 US-80, Pooler, GA",
+          "lat": 32.1096,
+          "lon": -81.233,
+          "miles": 2.9,
+          "minutes": 7,
+          "hours": "5 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "La Parrilla Mexican",
+          "address": "140 Tanger Outlets Blvd, Pooler, GA",
+          "lat": 32.1360083,
+          "lon": -81.245647,
+          "miles": 0.5,
+          "hours": "Tue 11 AM to 10 PM",
+          "known": "Mexican, carne asada and chimichangas",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Cocina Mexican",
+          "address": "405 Pooler Pkwy, Pooler, GA",
+          "lat": 32.1375817,
+          "lon": -81.2520612,
+          "miles": 0.9,
+          "hours": "Tue 11 AM to 10 PM",
+          "known": "Mexican, steak enchiladas and street tacos",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Del Sur Taqueria",
+          "address": "1 N Godley Station Blvd, Pooler, GA",
+          "lat": 32.1356676,
+          "lon": -81.2570175,
+          "miles": 1.2,
+          "hours": "Tue 11 AM to 10 PM",
+          "known": "Fusion tacos and bowls",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "WildGinger",
+          "address": "1 N Godley Station Blvd, Pooler, GA",
+          "lat": 32.1357903,
+          "lon": -81.2565688,
+          "miles": 1.2,
+          "hours": "Tue dinner 5 PM to 9 PM",
+          "known": "Pan-Asian, pad thai and Mongolian chicken, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Stir Coffee Co.",
+          "address": "505 US-80, Pooler, GA",
+          "lat": 32.1177,
+          "lon": -81.2567,
+          "miles": 1.5,
+          "minutes": 5,
+          "hours": "Wed opens 7 AM",
+          "note": "Local shop: higher holiday-closure risk.",
+          "verified": true
+        },
+        {
+          "name": "Starbucks",
+          "address": "405 Pooler Pkwy, Pooler, GA",
+          "lat": 32.1377,
+          "lon": -81.252,
+          "miles": 2.2,
+          "minutes": 6,
+          "hours": "Usually 4 AM to 9 PM",
+          "note": "Special short hours posted Dec 7 to 12: recheck.",
+          "verified": true
+        }
+      ]
+    },
+    "TUE_C": {
+      "sameAs": "WED_A"
+    },
+    "SC_2276": {
+      "food": [
+        {
+          "name": "Chick-fil-A",
+          "address": "5865 FL-100, Palm Coast, FL",
+          "lat": 29.475,
+          "lon": -81.1959,
+          "miles": 0.6,
+          "minutes": 2,
+          "hours": "Wed 6:30 AM to 10 PM",
+          "note": "Reviews report 20 to 35 min drive-thru waits: order in the app and walk in.",
+          "verified": true
+        },
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "5600 FL-100 E, Palm Coast, FL",
+          "lat": 29.4764,
+          "lon": -81.2064,
+          "miles": 0,
+          "minutes": 0,
+          "hours": "24 hours",
+          "verified": true
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Dunkin'",
+          "address": "5290 FL-100, Palm Coast, FL",
+          "lat": 29.4762,
+          "lon": -81.214,
+          "miles": 0.5,
+          "minutes": 2,
+          "hours": "Wed until 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "5600 FL-100 E, Palm Coast, FL",
+          "lat": 29.4764,
+          "lon": -81.2064,
+          "miles": 0,
+          "minutes": 0,
+          "hours": "24 hours",
+          "verified": true
+        }
+      ]
+    },
+    "SC_3602": {
+      "coffee": [
+        {
+          "name": "Dunkin'",
+          "address": "5992 W Jim Bilton Blvd, St. George, SC",
+          "lat": 33.1954,
+          "lon": -80.6004,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "Thu 5 AM to 7 PM",
+          "verified": true
+        },
+        {
+          "name": "Nannie's Kitchen",
+          "address": "307 N Parler Ave, St. George, SC",
+          "lat": 33.1866,
+          "lon": -80.5731,
+          "miles": 1.6,
+          "minutes": 4,
+          "hours": "Thu 6 AM to 6 PM",
+          "verified": true
+        }
+      ]
+    },
+    "SC_WILSON": {
+      "food": [
+        {
+          "name": "Chick-fil-A",
+          "address": "5100 Raleigh Rd Pkwy W, Wilson, NC",
+          "lat": 35.7643,
+          "lon": -78.0097,
+          "miles": 0.6,
+          "minutes": 2,
+          "hours": "Thu 6 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Waffle House",
+          "address": "4930 Raleigh Rd Pkwy W, Wilson, NC",
+          "lat": 35.7631,
+          "lon": -77.999,
+          "miles": 0,
+          "minutes": 1,
+          "hours": "24 hours",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "5033 Raleigh Rd Pkwy W, Wilson, NC",
+          "lat": 35.7633,
+          "lon": -78.0088,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "5:30 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "5021 Raleigh Rd Pkwy W, Wilson, NC",
+          "lat": 35.7632,
+          "lon": -78.0083,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        }
+      ]
+    },
+    "SC_5818": {
+      "food": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "8731 Pulaski Hwy, Rosedale, MD",
+          "lat": 39.336,
+          "lon": -76.4818,
+          "miles": 0,
+          "minutes": 0,
+          "hours": "24 hours",
+          "verified": true
+        },
+        {
+          "name": "Chick-fil-A",
+          "address": "1202 Martin Blvd, Middle River, MD",
+          "lat": 39.334,
+          "lon": -76.4504,
+          "miles": 1.7,
+          "minutes": 5,
+          "hours": "Opens 6 AM",
+          "dish": "For both of you: grilled nuggets, large fry, large Coke Zero and Chick-fil-A sauce (from 10:30 AM). Breakfast order to come.",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "6419 Petrie Way Rd, Rosedale, MD",
+          "lat": 39.3361,
+          "lon": -76.4902,
+          "miles": 0.6,
+          "minutes": 2,
+          "hours": "9:30 AM to 11 PM",
+          "verified": true
+        },
+        {
+          "name": "Panera Bread",
+          "address": "8640 Pulaski Hwy, Rosedale, MD",
+          "lat": 39.334629,
+          "lon": -76.486757,
+          "miles": 0.4,
+          "hours": "Fri 6 AM to 9 PM",
+          "known": "Bagels, breakfast sandwiches, soups and salads",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Farmacy Cafe",
+          "address": "9106 Philadelphia Rd, Rosedale, MD",
+          "lat": 39.347335,
+          "lon": -76.473314,
+          "miles": 1.1,
+          "hours": "Fri 7 AM to 3 PM",
+          "known": "Scratch breakfast sandwiches and pit beef",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Pastore's of Rosedale",
+          "address": "8442 Philadelphia Rd, Baltimore, MD",
+          "lat": 39.3306541,
+          "lon": -76.5009308,
+          "miles": 1.3,
+          "hours": "Fri 10 AM to 3 PM",
+          "known": "Old-school Italian deli subs",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Silver Moon Diner",
+          "address": "9605 Pulaski Hwy, Middle River, MD",
+          "lat": 39.3532099,
+          "lon": -76.4533547,
+          "miles": 2.3,
+          "hours": "Fri 7 AM to 11 PM",
+          "known": "Diner breakfast, crab soup, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "8731 Pulaski Hwy, Rosedale, MD",
+          "lat": 39.336,
+          "lon": -76.4818,
+          "miles": 0,
+          "minutes": 0,
+          "hours": "24 hours",
+          "verified": true
+        }
+      ],
+      "field": [
+        {
+          "name": "Rosedale Park",
+          "address": "1246 Kendrick Rd, Rosedale, MD 21237",
+          "lat": 39.3302,
+          "lon": -76.4961,
+          "miles": 1.3,
+          "minutes": 4,
+          "hours": "Google: 6 AM to 7 PM",
+          "source": "https://www.baltimorecountymd.gov/departments/recreation/parks-directory/rosedale-park",
+          "verified": true
+        },
+        {
+          "name": "Rosedale Park (Old Philadelphia Rd)",
+          "address": "8200 Old Philadelphia Rd, Baltimore, MD 21237",
+          "lat": 39.324,
+          "lon": -76.5048,
+          "miles": 2,
+          "minutes": 6,
+          "hours": "Weekdays 7 AM to 4 PM",
+          "verified": false
+        }
+      ]
+    },
+    "DEST": {
+      "coffee": [
+        {
+          "name": "Starbucks",
+          "address": "1660 Litchfield Tpke, Woodbridge, CT",
+          "lat": 41.3402,
+          "lon": -72.9778,
+          "hours": "Opens 5 AM",
+          "note": "Near the Route 15 Litchfield Tpke exit. Holiday week: recheck.",
+          "verified": true
+        },
+        {
+          "name": "Dunkin'",
+          "address": "1350 Whalley Ave, New Haven, CT",
+          "lat": 41.3319,
+          "lon": -72.9747,
+          "hours": "Opens 5 AM",
+          "verified": true
+        }
+      ]
+    },
+    "SC_5783": {
+      "food": [
+        {
+          "name": "Currito",
+          "address": "511 Grove Ln, Newark, DE",
+          "lat": 39.6815,
+          "lon": -75.734,
+          "miles": 1.3,
+          "minutes": 4,
+          "hours": "Mon 11 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "274 E Chestnut Hill Rd, Newark, DE",
+          "lat": 39.6623,
+          "lon": -75.7355,
+          "miles": 0,
+          "minutes": 0,
+          "hours": "24 hours",
+          "verified": true
+        },
+        {
+          "name": "First Watch",
+          "address": "145 Grove Ln, Newark, DE",
+          "lat": 39.6792,
+          "lon": -75.7353,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "7 AM to 2:30 PM",
+          "verified": true
+        },
+        {
+          "name": "Tony's Bistro",
+          "address": "29 Chestnut Hill Plaza, Newark, DE",
+          "lat": 39.661803,
+          "lon": -75.723417,
+          "miles": 0.8,
+          "hours": "Mon 10 AM to 10 PM",
+          "known": "NY-style pizza, strombolis and subs",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Malin's Deli",
+          "address": "812 S College Ave, Newark, DE",
+          "lat": 39.6547557,
+          "lon": -75.7515061,
+          "miles": 1.2,
+          "hours": "Mon 7 AM to 8 PM",
+          "known": "Cheesesteaks and Italian subs",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Bonchon",
+          "address": "250 Grove Ln, Newark, DE",
+          "lat": 39.683001,
+          "lon": -75.7340562,
+          "miles": 1.7,
+          "hours": "Mon 11 AM to 9:30 PM",
+          "known": "Korean fried chicken and bulgogi",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Wonder (The Grove)",
+          "address": "540 Grove Ln, Newark, DE",
+          "lat": 39.6821227,
+          "lon": -75.7335655,
+          "miles": 1.7,
+          "hours": "10:30 AM to 2 AM",
+          "known": "Food hall: pizza, burgers, wings, salads, one order",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "274 E Chestnut Hill Rd, Newark, DE",
+          "lat": 39.6623,
+          "lon": -75.7355,
+          "miles": 0,
+          "minutes": 0,
+          "hours": "24 hours",
+          "verified": true
+        }
+      ],
+      "field": [
+        {
+          "name": "Kells Park",
+          "address": "201 Kells Ave, Newark, DE 19711",
+          "lat": 39.6729,
+          "lon": -75.7462,
+          "miles": 1.3,
+          "minutes": 5,
+          "hours": "Google: 24 hours",
+          "note": "City-listed active park with fields. Reviews say the grass runs tall and bumpy.",
+          "verified": true,
+          "source": "https://newarkde.gov/DocumentCenter/View/16681/10-CDP-Ch-8-Parks-and-Rec20-Adopted"
+        },
+        {
+          "name": "Glasgow Regional Park",
+          "address": "2275 Pulaski Hwy, Newark, DE 19702",
+          "lat": 39.6082,
+          "lon": -75.7377,
+          "miles": 4.5,
+          "minutes": 9,
+          "hours": "Weekdays 7 AM to 8 PM",
+          "verified": false
+        }
+      ]
+    },
+    "SC_3719": {
+      "coffee": [
+        {
+          "name": "Starbucks",
+          "address": "704 England St, Ashland, VA",
+          "lat": 37.7589,
+          "lon": -77.47,
+          "miles": 0.9,
+          "minutes": 3,
+          "hours": "Until 9 PM",
+          "note": "20-plus minute waits reported on holidays.",
+          "verified": true
+        },
+        {
+          "name": "7 Brew",
+          "address": "709 England St, Ashland, VA",
+          "lat": 37.7579,
+          "lon": -77.4686,
+          "miles": 0.9,
+          "minutes": 3,
+          "hours": "Until 10 PM",
+          "verified": true
+        }
+      ],
+      "food": [
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "708 England St, Ashland, VA",
+          "lat": 37.7588,
+          "lon": -77.4684,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "809 England St, Ashland, VA",
+          "lat": 37.7579,
+          "lon": -77.4652,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "10 AM to 10 PM",
+          "verified": true
+        }
+      ]
+    },
+    "SC_7670": {
+      "food": [
+        {
+          "name": "Burrito Loco",
+          "address": "2901 W 5th St, Lumberton, NC",
+          "lat": 34.6224,
+          "lon": -79.0478,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "Opens 10:30 AM (after you arrive)",
+          "verified": true
+        },
+        {
+          "name": "Bojangles",
+          "address": "2453 N Roberts Ave, Lumberton, NC",
+          "lat": 34.6398,
+          "lon": -79.0058,
+          "miles": 3.3,
+          "minutes": 8,
+          "hours": "5 AM to 10 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "3000 N Elm St, Lumberton, NC",
+          "lat": 34.6396,
+          "lon": -79.0076,
+          "miles": 3.2,
+          "minutes": 8,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "Express Diner 2",
+          "address": "2207 W 5th St, Lumberton, NC",
+          "lat": 34.625871,
+          "lon": -79.0374011,
+          "miles": 0.9,
+          "hours": "Tue 5:30 AM to 4 PM",
+          "known": "Diner breakfast platters and lunch specials",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Cook Out",
+          "address": "2712 N Roberts Ave, Lumberton, NC",
+          "lat": 34.6445356,
+          "lon": -79.0108825,
+          "miles": 3.2,
+          "hours": "10:30 AM to 3 AM",
+          "known": "Burgers, BBQ trays and milkshakes, drive-through only",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Dunkin'",
+          "address": "2181 N Roberts Ave, Lumberton, NC",
+          "lat": 34.6381,
+          "lon": -79.0005,
+          "miles": 3,
+          "minutes": 7,
+          "hours": "Opens 5:30 AM",
+          "note": "Sits near where I-95 crosses N Roberts Ave, about 3 mi before the charger heading south (estimated, not routed). Grab it on the way in.",
+          "verified": true
+        },
+        {
+          "name": "Legal Grounds",
+          "address": "219 N Elm St, Lumberton, NC",
+          "lat": 34.6184,
+          "lon": -79.0087,
+          "miles": 2.3,
+          "minutes": 6,
+          "hours": "Tue opens 8 AM",
+          "verified": true
+        }
+      ],
+      "field": [
+        {
+          "name": "Luther Britt Park",
+          "address": "671 Branch St, Lumberton, NC 28358",
+          "lat": 34.6288,
+          "lon": -79.0286,
+          "miles": 1.8,
+          "minutes": 5,
+          "hours": "Google: 8 AM to 6 PM",
+          "source": "https://lumbertonnc.gov/438",
+          "verified": true
+        },
+        {
+          "name": "Jerry Giles Park",
+          "address": "2300 N Walnut St, Lumberton, NC 28358",
+          "lat": 34.6402,
+          "lon": -79.0044,
+          "miles": 3.8,
+          "minutes": 8,
+          "hours": "8 AM to 8 PM",
+          "verified": false
+        }
+      ]
+    },
+    "SC_8727": {
+      "coffee": [
+        {
+          "name": "Under the Oaks And Co (coffee bar)",
+          "address": "10092 S Jacob Smart Blvd, Ridgeland, SC",
+          "lat": 32.4714,
+          "lon": -80.9853,
+          "miles": 0.8,
+          "minutes": 3,
+          "hours": "Tue 8 AM to 5:30 PM",
+          "verified": true
+        },
+        {
+          "name": "McDonald's",
+          "address": "8548 Grahamville Rd, Ridgeland, SC",
+          "lat": 32.4763,
+          "lon": -80.969,
+          "miles": 0.4,
+          "minutes": 2,
+          "hours": "Until 11 PM",
+          "verified": true
+        }
+      ]
+    },
+    "SC_2468": {
+      "food": [
+        {
+          "name": "Chick-fil-A",
+          "address": "100 N Williamson Blvd, Daytona Beach, FL",
+          "lat": 29.1816,
+          "lon": -81.0801,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "Until 10 PM",
+          "verified": true
+        },
+        {
+          "name": "CAVA",
+          "address": "2475 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1792,
+          "lon": -81.0799,
+          "miles": 0.3,
+          "minutes": 1,
+          "hours": "Opens 10:30 AM",
+          "verified": true
+        },
+        {
+          "name": "Panda Express",
+          "address": "2310 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1845,
+          "lon": -81.0786,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "9:30 AM to 11 PM",
+          "verified": true
+        },
+        {
+          "name": "Jersey Mike's Subs",
+          "address": "1808 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1939,
+          "lon": -81.0691,
+          "miles": 1.3,
+          "minutes": 4,
+          "hours": "10 AM to 9 PM",
+          "verified": true
+        },
+        {
+          "name": "First Watch",
+          "address": "1808 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1929,
+          "lon": -81.0686,
+          "miles": 1.3,
+          "minutes": 4,
+          "hours": "7 AM to 2:30 PM",
+          "verified": true
+        },
+        {
+          "name": "Tijuana Flats",
+          "address": "2280 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1849921,
+          "lon": -81.0783463,
+          "miles": 0.1,
+          "hours": "Wed 11 AM to 10 PM",
+          "known": "Tex-Mex burritos, tacos and bowls, with a hot sauce bar",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Raising Cane's",
+          "address": "2451 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1809958,
+          "lon": -81.0785715,
+          "miles": 0.2,
+          "hours": "10 AM to 3 AM",
+          "known": "Chicken fingers, crinkle fries and Texas toast",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Mama's Phở",
+          "address": "2200 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1869516,
+          "lon": -81.077561,
+          "miles": 0.3,
+          "hours": "Wed 11 AM to 9 PM",
+          "known": "Pho, vermicelli bowls and spring rolls, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Firehouse Subs",
+          "address": "2525 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.177797,
+          "lon": -81.0805,
+          "miles": 0.5,
+          "hours": "Wed 10 AM to 9 PM",
+          "known": "Hot subs like steak and cheese or meatball",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Taqueria La Calentana",
+          "address": "2655 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.175134,
+          "lon": -81.0818894,
+          "miles": 0.7,
+          "hours": "Wed 9 AM to 7:30 PM",
+          "known": "Street tacos, small and fast",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Cheddar's Scratch Kitchen",
+          "address": "1770 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.194477,
+          "lon": -81.0653122,
+          "miles": 1.4,
+          "hours": "Wed 11 AM to 10 PM",
+          "known": "Sit-down American, honey butter croissants",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Houligan's",
+          "address": "1725 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1939965,
+          "lon": -81.0613696,
+          "miles": 1.5,
+          "hours": "Wed 11 AM to 10 PM, takeout until 9 PM",
+          "known": "Wings, Philly cheesesteaks, sit-down sports bar",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Pollo Tropical",
+          "address": "1446 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1964786,
+          "lon": -81.0585425,
+          "miles": 1.8,
+          "hours": "10:30 AM to midnight",
+          "known": "Grilled chicken with rice, beans and plantains",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Metro Diner",
+          "address": "1702 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1961751,
+          "lon": -81.0609395,
+          "miles": 1.7,
+          "hours": "8 AM to 8 PM",
+          "known": "Chicken and waffles, comfort food, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Starbucks (at the Supercharger)",
+          "address": "2380 W International Speedway Blvd, Daytona Beach, FL",
+          "lat": 29.1835,
+          "lon": -81.0797,
+          "miles": 0,
+          "minutes": 0,
+          "hours": "8 AM to 8 PM",
+          "verified": true
+        }
+      ]
+    },
+    "SC_9401": {
+      "food": [
+        {
+          "name": "Silver Diner",
+          "address": "6040 Greenbelt Rd, Greenbelt, MD",
+          "lat": 38.9981162,
+          "lon": -76.9100275,
+          "miles": 1.2,
+          "hours": "Fri 7 AM to 12 AM",
+          "known": "Breakfast all day, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "IHOP",
+          "address": "7405 Greenbelt Rd, Greenbelt, MD",
+          "lat": 38.9937587,
+          "lon": -76.8798192,
+          "miles": 0.8,
+          "hours": "6 AM to 10 PM",
+          "known": "Pancakes and breakfast plates",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Greenbelt Deli",
+          "address": "6000 Greenbelt Rd #1112, Greenbelt, MD",
+          "lat": 38.9995236,
+          "lon": -76.9099301,
+          "miles": 1.2,
+          "hours": "Fri 7 AM to 7 PM",
+          "known": "Breakfast sandwiches and scrapple",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Colette's Cafe",
+          "address": "6411 Ivy Ln Ste 114, Greenbelt, MD",
+          "lat": 39.0080555,
+          "lon": -76.8941603,
+          "miles": 0.9,
+          "hours": "Fri 7:30 AM to 3 PM",
+          "known": "Breakfast burritos and coffee",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Chipotle",
+          "address": "5506 Cherrywood Ln, Greenbelt, MD",
+          "lat": 38.9986163,
+          "lon": -76.9121508,
+          "miles": 1.3,
+          "hours": "10 AM to 11 PM",
+          "known": "Build-your-own bowls and burritos",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Bubbakoo's Burritos",
+          "address": "6098 Greenbelt Rd, Greenbelt, MD",
+          "lat": 38.9992296,
+          "lon": -76.9082464,
+          "miles": 1.0,
+          "hours": "Fri 10 AM to 10 PM",
+          "known": "Burritos and taco salads",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "CAVA",
+          "address": "7350 Baltimore Ave, College Park, MD",
+          "lat": 38.980751,
+          "lon": -76.9390756,
+          "miles": 3.3,
+          "hours": "10:30 AM to 10 PM",
+          "known": "Mediterranean bowls and pitas",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Starbucks",
+          "address": "7541 Greenbelt Rd Space 16, Greenbelt, MD",
+          "lat": 38.9921839,
+          "lon": -76.8782402,
+          "miles": 1.0,
+          "hours": "5 AM to 8 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "field": [
+        {
+          "name": "Buddy Attick Lake Park",
+          "address": "555 Crescent Rd, Greenbelt, MD",
+          "lat": 39.0045746,
+          "lon": -76.8879845,
+          "miles": 0.7,
+          "hours": "5 AM to 11 PM",
+          "known": "Wide open grass around the lake; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Greenbelt Park",
+          "address": "6565 Greenbelt Rd, Greenbelt, MD",
+          "lat": 38.982649,
+          "lon": -76.8975474,
+          "miles": 1.2,
+          "hours": "8 AM to 4 PM",
+          "known": "National park with an open grassy area; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ]
+    },
+    "SC_7168": {
+      "food": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "123 Paulsboro Rd, Woolwich Township, NJ",
+          "lat": 39.7605985,
+          "lon": -75.3042043,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "The Juice Pod",
+          "address": "10 Village Center Dr, Swedesboro, NJ",
+          "lat": 39.7568866,
+          "lon": -75.3535284,
+          "miles": 3.2,
+          "hours": "Mon 9 AM to 7 PM",
+          "known": "Acai bowls, wraps and paninis",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "The Village Pub",
+          "address": "5 Village Center Dr, Swedesboro, NJ",
+          "lat": 39.7572663,
+          "lon": -75.3538252,
+          "miles": 3.2,
+          "hours": "Mon 11 AM to 11 PM",
+          "known": "Gastropub, sit-down",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "123 Paulsboro Rd, Woolwich Township, NJ",
+          "lat": 39.7605985,
+          "lon": -75.3042043,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Starbucks",
+          "address": "1619 Center Square Rd, Logan Township, NJ",
+          "lat": 39.75578,
+          "lon": -75.35405,
+          "miles": 3.3,
+          "hours": "6 AM to 8 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "field": [
+        {
+          "name": "Swedesboro Auction Park",
+          "address": "Locke Ave and Fow Ave, Swedesboro, NJ",
+          "lat": 39.7534544,
+          "lon": -75.316402,
+          "miles": 1.0,
+          "hours": "6 AM to 10 PM",
+          "known": "Open grass field; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "High Hill Park",
+          "address": "162 County Rd 662, Woolwich Township, NJ",
+          "lat": 39.7463566,
+          "lon": -75.3247738,
+          "miles": 1.8,
+          "hours": "6 AM to 8 PM",
+          "known": "Ball field and picnic area; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ]
+    },
+    "SC_9549": {
+      "food": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "830 Warrenton Rd, Fredericksburg, VA",
+          "lat": 38.355531,
+          "lon": -77.510314,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Chick-fil-A",
+          "address": "1094 International Pkwy, Fredericksburg, VA",
+          "lat": 38.3595085,
+          "lon": -77.5176846,
+          "miles": 0.6,
+          "hours": "Mon 6 AM to 10 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "830 Warrenton Rd, Fredericksburg, VA",
+          "lat": 38.355531,
+          "lon": -77.510314,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Starbucks",
+          "address": "821 Warrenton Rd, Fredericksburg, VA",
+          "lat": 38.3544585,
+          "lon": -77.5111167,
+          "miles": 0.1,
+          "hours": "5 AM to 9 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ]
+    },
+    "SC_8860": {
+      "food": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "3817 Crosswicks Hamilton Square Rd, Hamilton Township, NJ",
+          "lat": 40.192127,
+          "lon": -74.64659,
+          "miles": 0,
+          "hours": "24 hours",
+          "known": "Hoagies, coffee and snacks",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Deerpath Bagels & Burgers",
+          "address": "3813 Crosswicks Hamilton Square Rd, Hamilton Township, NJ",
+          "lat": 40.1910455,
+          "lon": -74.6471279,
+          "miles": 0.1,
+          "hours": "6 AM to 8 PM",
+          "known": "Bagels, burgers, cheesesteaks and hoagies; fast counter service",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Panera Bread",
+          "address": "375 Marketplace Blvd, Hamilton Township, NJ",
+          "lat": 40.1948026,
+          "lon": -74.6416589,
+          "miles": 0.4,
+          "hours": "Fri 7 AM to 10 PM",
+          "known": "Soups, sandwiches and salads; drive-through",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "Wawa (at the Supercharger)",
+          "address": "3817 Crosswicks Hamilton Square Rd, Hamilton Township, NJ",
+          "lat": 40.192127,
+          "lon": -74.64659,
+          "miles": 0,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Panera Bread",
+          "address": "375 Marketplace Blvd, Hamilton Township, NJ",
+          "lat": 40.1948026,
+          "lon": -74.6416589,
+          "miles": 0.4,
+          "hours": "Fri 7 AM to 10 PM",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ],
+      "field": [
+        {
+          "name": "Apollo Park",
+          "address": "390 Yardville Hamilton Square Rd, Hamilton Township, NJ",
+          "lat": 40.1858334,
+          "lon": -74.6713032,
+          "miles": 1.6,
+          "hours": "6 AM to 9 PM",
+          "known": "Open fields and playground; dogs allowed",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        },
+        {
+          "name": "Switlik Park",
+          "address": "Fisher Pl, Hamilton Township, NJ",
+          "lat": 40.1821539,
+          "lon": -74.678743,
+          "miles": 2.2,
+          "hours": "Dawn to dusk",
+          "known": "Open fields; a spot to walk dogs and play ball",
+          "verified": true,
+          "source": "Google Places, Dec 8"
+        }
+      ]
+    }
+  }
+}

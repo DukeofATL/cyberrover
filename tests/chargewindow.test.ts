@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { APP_DEFAULTS, planTrip } from "../src/engine";
+import { daySchedule } from "../src/rover/schedule";
+
+const plan = planTrip(APP_DEFAULTS);
+const roverDays = plan.days.filter((d) => d.family);
+
+describe("family time fits inside each charge", () => {
+  it("plans every non-windowed rover day around its charges", () => {
+    expect(roverDays.map((d) => d.id)).toEqual(["WED", "FRI", "MON", "TUE", "WEDR"]);
+  });
+
+  it("uses the engine's own minutes at every charge stop", () => {
+    for (const day of roverDays) {
+      const s = daySchedule(plan, APP_DEFAULTS, day.id);
+      const middle = s.stops.filter((st) => st.kind === "charge" || st.kind === "work");
+      middle.forEach((st, i) => expect(st.chargeMin).toBeCloseTo(day.family!.stopMinutes[i], 3));
+    }
+  });
+
+  it("puts the food run and the throw at one long charge with no extra wait when the charge covers them", () => {
+    for (const id of ["FRI", "MON", "TUE"] as const) {
+      const s = daySchedule(plan, APP_DEFAULTS, id);
+      const stop = s.stops.find((st) => st.food && st.field)!;
+      expect(stop).toBeTruthy();
+      expect(stop.minutes).toBeCloseTo(stop.chargeMin, 3);
+      expect(stop.tasks[1].text).toMatch(/food run .* while the other takes Nash for his throw/);
+    }
+  });
+
+  it("gives every charge stop a line on what fills the time", () => {
+    for (const day of roverDays) {
+      const s = daySchedule(plan, APP_DEFAULTS, day.id);
+      for (const st of s.stops.filter((x) => x.kind === "charge")) {
+        expect(st.tasks.some((t) => t.who === "Everyone" && /min on the charger/.test(t.text))).toBe(true);
+      }
+    }
+  });
+
+  it("suggests dinner during an early evening hotel charge", () => {
+    const mon = daySchedule(plan, APP_DEFAULTS, "MON");
+    const last = mon.stops[mon.stops.length - 1];
+    expect(last.tasks.some((t) => /Pick up dinner near the charger/.test(t.text))).toBe(true);
+  });
+});
+
+import { orderFor, placesFor } from "../src/rover/places";
+describe("your orders", () => {
+  it("matches a chain by the start of the spot's name", () => {
+    expect(orderFor("Wawa (at the Supercharger)")).toBeUndefined();
+    expect(orderFor("Starbucks (at the Supercharger)")).toMatch(/white mocha/);
+    expect(orderFor("First Watch")).toMatch(/orange juice/);
+  });
+  it("fills spots without their own line, and marks unknown food as to come", () => {
+    const wed = placesFor("WED_A");
+    expect(wed.food!.find((p) => p.name === "Waffle House")!.dish).toMatch(/All-Star/);
+    expect(wed.food!.find((p) => p.name === "Denny's")!.dish).toBe("Order to come");
+  });
+});

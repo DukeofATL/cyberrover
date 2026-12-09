@@ -44,9 +44,14 @@ export function formatDurationRange(range: TimeRange): string {
   return `${formatDuration(range.best)}–${formatDuration(range.worst)} · likely ${formatDuration(range.likely)}`;
 }
 
+/** Hours to one decimal everywhere ("8.6"). Which side of 8.5 a day falls is shown by its color and glyph, not extra digits. */
 export function formatHours(hours: number): string {
-  if (Math.abs(hours - 8.5) < 0.15) return hours.toFixed(2);
   return (Math.round(hours * 10) / 10).toFixed(1);
+}
+
+/** Hours with the unit, as shown in the app: "8.6 h". */
+export function formatHoursUnit(hours: number): string {
+  return `${formatHours(hours)} h`;
 }
 
 export function formatSignedMiles(miles: number): string {
