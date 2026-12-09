@@ -111,21 +111,39 @@ export function AppliedBar(props: { onUndo: () => void; onShare: () => void; onC
 }
 
 /** Publishes the sheet's height as --sheet-h, so the page and the map leave room for it. */
-function useSheetHeight() {
+/**
+ * Publishes the sheet's height for the page's bottom padding. While the sheet is slim it also reports
+ * how far its top edge sits from the bottom of the screen, which is the line the day map stops at.
+ */
+function useSheetHeight(slim = false, onSlimGap?: (gap: number) => void) {
   const ref = useRef<HTMLElement | null>(null);
+  const latest = useRef({ slim, onSlimGap });
+  latest.current = { slim, onSlimGap };
+  const publishRef = useRef<() => void>(() => {});
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const root = document.documentElement;
-    const publish = () => root.style.setProperty("--sheet-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    const publish = () => {
+      const r = el.getBoundingClientRect();
+      root.style.setProperty("--sheet-h", `${Math.round(r.height)}px`);
+      const { slim: isSlim, onSlimGap: report } = latest.current;
+      if (isSlim && report && r.height > 0) report(Math.round(window.innerHeight - r.top));
+    };
+    publishRef.current = publish;
     publish();
     const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
     watch?.observe(el);
+    window.addEventListener("resize", publish);
     return () => {
       watch?.disconnect();
+      window.removeEventListener("resize", publish);
       root.style.removeProperty("--sheet-h");
     };
   }, []);
+  useLayoutEffect(() => {
+    if (slim) publishRef.current();
+  }, [slim]);
   return ref;
 }
 
@@ -165,9 +183,11 @@ export function WhatIfSheet(props: {
   /** Drops the picks. */
   onClear: () => void;
   onShare: () => void;
+  /** Reports the slim sheet's top edge, as pixels from the bottom of the screen. */
+  onSlimGap?: (gap: number) => void;
 }) {
   const { sandbox, schedules, planSchedules, odds, snap } = props;
-  const ref = useSheetHeight();
+  const ref = useSheetHeight(snap === "slim", props.onSlimGap);
   const [timeNote, setTimeNote] = useState<string | null>(null);
   const grabFrom = useRef<number | null>(null);
   const swiped = useRef(false);
@@ -295,7 +315,7 @@ export function WhatIfSheet(props: {
         <span className="pill wi-tag">
           <Icon name="split" size={13} /> WHAT-IF
         </span>
-        <span className="grow">Typical traffic, not your plan yet</span>
+        <span className="grow">Typical traffic</span>
         <button
           className="icon-btn"
           onClick={(e) => {

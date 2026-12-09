@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { BYPASS_VIA, DAY_ORDER, SHORT_PLACE, choiceNode, formatClock, formatHours, formatHoursUnit, type ChoiceDayId, type DayId, type Letter } from "../engine";
 import { nodePoint } from "../conditions/graph";
 import { CHOICE_DAYS } from "../state/whatIf";
@@ -181,22 +181,22 @@ export function Traverse(props: {
   /** True while the map shows the what-if instead of the plan. */
   sandbox?: boolean;
   whatIf?: WhatIfLayer;
+  /** Pixels from the slim sheet's top edge to the bottom of the screen, so the day map can stop above it. */
+  sheetGap?: number | null;
 }) {
   const [mode, setMode] = useState<"day" | "trip">("day");
   const s = props.schedules[props.dayId];
   const wi = props.whatIf;
   const sandbox = Boolean(props.sandbox && wi);
   const night = sandbox && wi && mode === "day" && isChoiceDay(props.dayId) ? props.dayId : null;
-  const ratio = mode === "day" ? W / DAY_H : W / TRIP_H;
-  // Turning the what-if on brings the map to the top of the screen, so it shows above the sheet.
-  const panel = useRef<HTMLElement | null>(null);
+  // The day map is sized to fit above the sheet from the top of the page, so turning the what-if on
+  // brings the page back to the top if it was scrolled.
   useEffect(() => {
-    if (sandbox) panel.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    if (sandbox && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [sandbox]);
   const mapProps = {
     ...props,
     sandbox,
-    ratio,
     onPickDay: (id: DayId) => {
       // In the what-if, a tap on a route opens its day on this map instead of leaving for Today.
       if (sandbox) setMode("day");
@@ -205,7 +205,7 @@ export function Traverse(props: {
   };
   return (
     <div className="screen">
-      <section ref={panel} className={`panel trv ${sandbox ? "sandbox" : ""}`} aria-label={sandbox ? "What-if map" : "Traverse map"}>
+      <section className={`panel trv ${sandbox ? "sandbox" : ""}`} aria-label={sandbox ? "What-if map" : "Traverse map"}>
         <div className="trv-head">
           <span className="label">
             {s.day.weekday.slice(0, 3)} {Number(s.day.date.slice(8))}
@@ -257,7 +257,7 @@ export function Traverse(props: {
       <p className="note" style={{ padding: "0 4px" }}>
         {sandbox
           ? mode === "day"
-            ? `Rose is the what-if and gray dashes are your plan.${night && !wi?.driven.has(night) ? " Tap a dashed ring to end the night there." : ""}`
+            ? `Rose is the what-if, and gray dashes show your plan where it differs.${night && !wi?.driven.has(night) ? " Tap a dashed ring to end the night there." : ""}`
             : "Rose is the what-if and gray is your plan. Tap a route to open its day."
           : `Routes trace the planned stops, not road geometry. ${mode === "day" ? "Tap a stop to open it on Today." : "Tap a route to open its day."}`}
       </p>
@@ -286,15 +286,52 @@ interface MapProps {
   route: "I95" | "BYPASS";
   onPickDay: (day: DayId) => void;
   sandbox: boolean;
-  /** Width over height, so the what-if can fit the map above its sheet. */
-  ratio: number;
   whatIf?: WhatIfLayer;
+  sheetGap?: number | null;
+}
+
+/** Same route, point for point. */
+function sameLine(a: LatLon[], b: LatLon[]): boolean {
+  return a.length === b.length && a.every((p, i) => Math.abs(p.lat - b[i].lat) < 1e-6 && Math.abs(p.lon - b[i].lon) < 1e-6);
+}
+
+/**
+ * In the what-if, the day map fills the room between its picker and the slim sheet, measured on the
+ * page at rest, so nothing sits under the sheet. Returns the frame's height in map units and pixels.
+ */
+function useFitAboveSheet(on: boolean, gap: number | null | undefined, remeasure: unknown) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const [fit, setFit] = useState<{ h: number; px: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!on || !el) {
+      setFit(null);
+      return;
+    }
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width < 120) return;
+      const panel = el.closest(".trv");
+      const below = panel ? Math.max(0, panel.getBoundingClientRect().bottom - r.bottom) : 8;
+      const top = r.top + window.scrollY;
+      const px = Math.max(260, Math.round(window.innerHeight - top - (gap ?? 230) - below - 8));
+      const h = Math.round((W * px) / r.width);
+      setFit((f) => (f && f.px === px && f.h === h ? f : { h, px }));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [on, gap, remeasure]);
+  return { box, fit };
 }
 
 function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   const s = props.schedules[props.dayId];
-  const H = DAY_H;
-  const plan = props.sandbox ? props.planSchedules?.[props.dayId] ?? null : null;
+  const { box, fit } = useFitAboveSheet(props.sandbox, props.sheetGap, props.night);
+  const H = fit?.h ?? DAY_H;
+  // The plan's line shows only where the what-if leaves it; drawn under an identical route it reads as a second road.
+  const planDay = props.sandbox ? props.planSchedules?.[props.dayId] ?? null : null;
+  const plan = planDay && !sameLine(planDay.line, s.line) ? planDay : null;
   // The other places this night could end, as rings to tap.
   const night = props.night;
   const rings = night && props.whatIf
@@ -314,7 +351,8 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   const xy = projector(bounds, { x: 44, y: 36, w: W * 0.46 - 50, h: H - 72 });
   const cardX = W * 0.51;
   const inDay = (p: LatLon) => p.lat >= bounds.minLat && p.lat <= bounds.maxLat && p.lon >= bounds.minLon && p.lon <= bounds.maxLon;
-  const rover = props.gpsPoint && inDay(props.gpsPoint) ? roverBox(xy(props.gpsPoint)) : null;
+  // The what-if is a plan, not the drive, so the truck's live spot stays on the plan's map.
+  const rover = !props.sandbox && props.gpsPoint && inDay(props.gpsPoint) ? roverBox(xy(props.gpsPoint)) : null;
 
   const cards: CardSpec[] = [];
   s.stops.forEach((stop, index) => {
@@ -352,7 +390,8 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   });
 
   // Each card sits level with its stop, nudged apart so none overlap.
-  const GAP = 62;
+  // Cards keep 62 units apart, closing up to 50 when a shorter frame has to hold them all.
+  const GAP = cards.length > 1 ? Math.max(50, Math.min(62, (H - 68) / (cards.length - 1))) : 62;
   const placed = cards.map((c) => ({ ...c, y: xy(c.point)[1] })).sort((a, b) => a.y - b.y);
   const ys = placed.map((c) => Math.max(34, Math.min(H - 34, c.y)));
   for (let i = 1; i < ys.length; i += 1) ys[i] = Math.max(ys[i], ys[i - 1] + GAP);
@@ -403,7 +442,8 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
     return { ...r, px, py, x: onStop ? Math.max(14, px - 30) : px, y: py };
   });
   const tracking = props.activeDay === props.dayId && props.reading?.onRoute ? props.reading : null;
-  const others = DAY_ORDER.filter((id) => id !== props.dayId);
+  // The other days' routes give the plan its context; in the what-if they read as more plans, so they drop out.
+  const others = props.sandbox ? [] : DAY_ORDER.filter((id) => id !== props.dayId);
   const nodes: ReactNode[] = placed.map((c, i) => {
     const [x, y] = xy(c.point);
     const color = c.kind === "charge" ? "var(--charge)" : c.kind === "opt" ? "var(--text-2)" : "var(--text-1)";
@@ -431,7 +471,7 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   });
 
   return (
-    <div className="map" style={{ aspectRatio: `${W} / ${H}`, ["--ratio" as string]: props.ratio }}>
+    <div ref={box} className={`map ${fit ? "fit" : ""}`} style={fit ? { height: `${fit.px}px` } : { aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${SOL[props.dayId]} ${props.sandbox ? "what-if " : ""}route with its stops`}>
         <Land xy={xy} />
         {oceanY != null && (
@@ -515,7 +555,7 @@ function TripMap(props: MapProps) {
   const tracking = props.reading?.onRoute ? props.reading : null;
   const rover = props.gpsPoint ? roverBox(xy(props.gpsPoint)) : null;
   return (
-    <div className="map" style={{ aspectRatio: `${W} / ${H}`, ["--ratio" as string]: props.ratio }}>
+    <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route from home to Bethany and back, with overnight stops">
         <Land xy={xy} />
         {plan &&

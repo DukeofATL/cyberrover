@@ -2711,10 +2711,17 @@ input[type="range"] {
   margin-left: 6px;
   color: var(--text-3);
 }
+/* Each pick keeps to one line: the letter rides in the corner, matching the rings on the map, and the
+   name gets the button's full width. */
 .wi-night .seg button {
+  position: relative;
   min-height: 44px;
-  font-size: 13px;
-  padding: 0 4px;
+  min-width: 0;
+  font-size: min(13px, 3.1vw);
+  padding: 0 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wi-night .seg button.on {
   color: var(--whatif);
@@ -2723,18 +2730,10 @@ input[type="range"] {
 .wi-night .seg button:disabled {
   opacity: 0.5;
 }
-/* The map fits the room left above the sheet, never narrower than 280 px. */
-.trv.sandbox {
-  scroll-margin-top: calc(env(safe-area-inset-top) + 8px);
-}
-/* The map fits the room above the slim sheet, never narrower than 320 px. A taller sheet
-   covers the bottom of the map instead of resizing it, so the map holds still. */
-.trv.sandbox .map {
-  width: min(
-    calc(100% - 16px),
-    max(320px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 350px) * var(--ratio)))
-  );
-  margin: 0 auto 8px;
+/* In the what-if, the day map is measured to end just above the slim sheet, at full width. A taller
+   sheet covers the map instead of resizing it, so the map holds still. */
+.map.fit svg {
+  height: 100%;
 }
 .trv.sandbox .map-card .ic-chev {
   display: none;
@@ -2855,8 +2854,21 @@ input[type="range"] {
   font-size: var(--fs-m);
 }
 .wi-night .seg button small {
-  margin-right: 5px;
-  font-size: 11px;
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  margin: 0;
+  font-size: 10px;
+  line-height: 1;
   font-weight: 700;
   opacity: 0.75;
+}
+
+/* When the what-if matches the plan there's nothing to apply, so the button goes quiet instead of
+   reading as a filled button to press. */
+.wi-sheet .btn.solid:disabled {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--text-3);
+  opacity: 1;
 }

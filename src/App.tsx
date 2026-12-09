@@ -90,6 +90,8 @@ export default function App() {
   // The what-if is a layer on the Traverse map. Hiding it keeps the picks for later.
   const [wiShown, setWiShown] = useState<boolean>(() => whatIf != null);
   const [snap, setSnap] = useState<SheetSnap>("slim");
+  // How far the slim sheet's top sits from the bottom of the screen, so the day map can stop above it.
+  const [sheetGap, setSheetGap] = useState<number | null>(null);
   const baseSchedules = useMemo(() => {
     const out = {} as Record<DayId, DaySchedule>;
     for (const id of DAY_ORDER) out[id] = daySchedule(baseline, input, id);
@@ -235,6 +237,7 @@ export default function App() {
         )}
         {tab === "traverse" && (
           <Traverse
+            sheetGap={sheetGap}
             schedules={showSandbox && sandboxSchedules ? sandboxSchedules : schedules}
             planSchedules={baseSchedules}
             sandbox={showSandbox}
@@ -338,6 +341,7 @@ export default function App() {
           dayId={dayId}
           snap={snap}
           onSnap={setSnap}
+          onSlimGap={setSheetGap}
           onChange={(next) => {
             setWhatIf(next);
             setShareNote(null);
