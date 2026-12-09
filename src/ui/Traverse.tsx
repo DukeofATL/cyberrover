@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BYPASS_VIA, DAY_ORDER, SHORT_PLACE, choiceNode, formatClock, formatHours, formatHoursUnit, type ChoiceDayId, type DayId, type Letter } from "../engine";
 import { nodePoint } from "../conditions/graph";
 import { CHOICE_DAYS } from "../state/whatIf";
@@ -189,11 +189,20 @@ export function Traverse(props: {
   const wi = props.whatIf;
   const sandbox = Boolean(props.sandbox && wi);
   const night = sandbox && wi && mode === "day" && isChoiceDay(props.dayId) ? props.dayId : null;
-  // The day map is sized to fit above the sheet from the top of the page, so turning the what-if on
-  // brings the page back to the top if it was scrolled.
+  // The day map is sized to fill the screen between this panel's top and the sheet. Opening the tab
+  // lands there at once; turning the what-if on or picking another day glides back to it.
+  const panel = useRef<HTMLElement | null>(null);
+  const landed = useRef(false);
   useEffect(() => {
-    if (sandbox && window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [sandbox]);
+    if (!sandbox) {
+      landed.current = false;
+      return;
+    }
+    const behavior: ScrollBehavior = landed.current ? "smooth" : "auto";
+    landed.current = true;
+    const frame = requestAnimationFrame(() => panel.current?.scrollIntoView?.({ block: "start", behavior }));
+    return () => cancelAnimationFrame(frame);
+  }, [sandbox, props.dayId, mode]);
   const mapProps = {
     ...props,
     sandbox,
@@ -205,7 +214,7 @@ export function Traverse(props: {
   };
   return (
     <div className="screen">
-      <section className={`panel trv ${sandbox ? "sandbox" : ""}`} aria-label={sandbox ? "What-if map" : "Traverse map"}>
+      <section ref={panel} className={`panel trv ${sandbox ? "sandbox" : ""}`} aria-label={sandbox ? "What-if map" : "Traverse map"}>
         <div className="trv-head">
           <span className="label">
             {s.day.weekday.slice(0, 3)} {Number(s.day.date.slice(8))}
@@ -296,32 +305,42 @@ function sameLine(a: LatLon[], b: LatLon[]): boolean {
 }
 
 /**
- * In the what-if, the day map fills the room between its picker and the slim sheet, measured on the
- * page at rest, so nothing sits under the sheet. Returns the frame's height in map units and pixels.
+ * In the what-if, the day map fills the room between its picker and the slim sheet, with the panel at
+ * the top of the screen, so nothing sits under the sheet. The page measures where the map sits in its
+ * panel; CSS turns that into a height, and the map's frame follows the height it gets.
  */
 function useFitAboveSheet(on: boolean, gap: number | null | undefined, remeasure: unknown) {
   const box = useRef<HTMLDivElement | null>(null);
-  const [fit, setFit] = useState<{ h: number; px: number } | null>(null);
+  const [spot, setSpot] = useState<{ off: number; below: number } | null>(null);
+  const [h, setH] = useState<number | null>(null);
   useLayoutEffect(() => {
     const el = box.current;
-    if (!on || !el) {
-      setFit(null);
+    const panel = el?.closest(".trv");
+    if (!on || !el || !panel) {
+      setSpot(null);
+      setH(null);
       return;
     }
     const measure = () => {
       const r = el.getBoundingClientRect();
+      const p = panel.getBoundingClientRect();
       if (r.width < 120) return;
-      const panel = el.closest(".trv");
-      const below = panel ? Math.max(0, panel.getBoundingClientRect().bottom - r.bottom) : 8;
-      const top = r.top + window.scrollY;
-      const px = Math.max(260, Math.round(window.innerHeight - top - (gap ?? 230) - below - 8));
-      const h = Math.round((W * px) / r.width);
-      setFit((f) => (f && f.px === px && f.h === h ? f : { h, px }));
+      const off = Math.round(r.top - p.top);
+      const below = Math.max(0, Math.round(p.bottom - r.bottom));
+      setSpot((v) => (v && v.off === off && v.below === below ? v : { off, below }));
+      const next = Math.round((W * r.height) / r.width);
+      if (next > 0) setH((x) => (x === next ? x : next));
     };
     measure();
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    watch?.observe(el);
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [on, gap, remeasure]);
+    return () => {
+      watch?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [on, remeasure]);
+  const fit = on && spot ? { h, vars: { "--map-off": `${spot.off}px`, "--map-below": `${spot.below}px`, "--sheet-gap": `${gap ?? 230}px` } } : null;
   return { box, fit };
 }
 
@@ -471,7 +490,7 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   });
 
   return (
-    <div ref={box} className={`map ${fit ? "fit" : ""}`} style={fit ? { height: `${fit.px}px` } : { aspectRatio: `${W} / ${H}` }}>
+    <div ref={box} className={`map ${fit ? "fit" : ""}`} style={fit ? (fit.vars as CSSProperties) : { aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${SOL[props.dayId]} ${props.sandbox ? "what-if " : ""}route with its stops`}>
         <Land xy={xy} />
         {oceanY != null && (

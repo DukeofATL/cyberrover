@@ -2730,8 +2730,17 @@ input[type="range"] {
 .wi-night .seg button:disabled {
   opacity: 0.5;
 }
-/* In the what-if, the day map is measured to end just above the slim sheet, at full width. A taller
-   sheet covers the map instead of resizing it, so the map holds still. */
+/* In the what-if, the day map runs full width and ends just above the slim sheet when its panel sits at
+   the top of the screen. A taller sheet covers the map instead of resizing it, so the map holds still. */
+.trv.sandbox {
+  scroll-margin-top: calc(env(safe-area-inset-top) + 8px);
+}
+.map.fit {
+  height: max(
+    300px,
+    calc(100dvh - env(safe-area-inset-top) - 8px - var(--map-off) - var(--map-below) - var(--sheet-gap) - 8px)
+  );
+}
 .map.fit svg {
   height: 100%;
 }
