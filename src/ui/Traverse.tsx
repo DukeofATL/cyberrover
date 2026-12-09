@@ -392,6 +392,16 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   }
   if (oceanRoom < 44) oceanY = null;
 
+  // A ring that lands on a stop (Daytona is both a charge stop and a place to sleep) steps left of it,
+  // with a short tie back to the spot, so both stay visible and tappable.
+  const ringSpots = rings.map((r) => {
+    const [px, py] = xy(r.point);
+    const onStop = placed.some((c) => {
+      const [cx, cy] = xy(c.point);
+      return Math.hypot(cx - px, cy - py) < 24;
+    });
+    return { ...r, px, py, x: onStop ? Math.max(14, px - 30) : px, y: py };
+  });
   const tracking = props.activeDay === props.dayId && props.reading?.onRoute ? props.reading : null;
   const others = DAY_ORDER.filter((id) => id !== props.dayId);
   const nodes: ReactNode[] = placed.map((c, i) => {
@@ -451,19 +461,17 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
           strokeLinejoin="round"
         />
         {tracking && <Driven xy={xy} schedule={s} reading={tracking} />}
-        {rings.map((r) => {
-          const [x, y] = xy(r.point);
-          return (
-            <g key={r.letter} className="wi-ring">
-              <circle cx={x} cy={y} r={12} fill="var(--bg-0)" stroke="var(--whatif)" strokeWidth={2} strokeDasharray="4 3" />
-              <text x={x} y={y + 4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--whatif)">
-                {r.letter}
-              </text>
-            </g>
-          );
-        })}
         <Bridge xy={xy} route={props.route} />
         {nodes}
+        {ringSpots.map((r) => (
+          <g key={r.letter} className="wi-ring">
+            {r.x !== r.px && <line x1={r.x + 12} y1={r.y} x2={r.px - 10} y2={r.py} stroke="var(--whatif)" strokeWidth={1.5} strokeDasharray="2 2" />}
+            <circle cx={r.x} cy={r.y} r={12} fill="var(--bg-0)" stroke="var(--whatif)" strokeWidth={2} strokeDasharray="4 3" />
+            <text x={r.x} y={r.y + 4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--whatif)">
+              {r.letter}
+            </text>
+          </g>
+        ))}
         {rover && props.gpsPoint && <Rover xy={xy} point={props.gpsPoint} />}
       </svg>
       {placed.map((c, i) => (
@@ -482,13 +490,12 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
       {night &&
         props.whatIf &&
         !props.whatIf.driven.has(night) &&
-        rings.map((r) => {
-          const [x, y] = xy(r.point);
+        ringSpots.map((r) => {
           return (
             <button
               key={r.letter}
               className="map-ring"
-              style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` }}
+              style={{ left: `${(r.x / W) * 100}%`, top: `${(r.y / H) * 100}%` }}
               onClick={() => props.whatIf!.onPick(night, r.letter)}
               aria-label={`End ${s.day.weekday} at ${SHORT_PLACE[night][r.letter]}`}
               title={SHORT_PLACE[night][r.letter]}
