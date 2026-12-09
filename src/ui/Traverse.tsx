@@ -387,20 +387,22 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
         kind: "opt",
       });
     }
-    if (!stop.point) return;
+    // A stop the truck's own planner picks has no site yet, so it sits on the line at its mile.
+    const point = stop.point ?? (stop.kind === "charge" ? pointAtMile(s, stop.mile) : null);
+    if (!point) return;
     const first = s.stops[0];
     if (stop.kind === "depart") {
       const roll = first.minutes > 0 ? ` · roll ${clockParts(first.departAbs).t}` : "";
-      cards.push({ key: stop.id, mile: 0, point: stop.point, name: townOf(stop.name), sub: `${formatClock(s.day.departAbs)}${roll}`, icon: null, kind: "start" });
+      cards.push({ key: stop.id, mile: 0, point, name: townOf(stop.name), sub: `${formatClock(s.day.departAbs)}${roll}`, icon: null, kind: "start" });
     } else if (stop.kind === "arrive") {
       const node = shortStop(stop) === "Hotel" ? townOf(stop.name) : shortStop(stop);
-      cards.push({ key: stop.id, mile: stop.mile, point: stop.point, name: node, sub: `${formatClock(stop.arriveAbs)} · mile ${Math.round(stop.mile)}`, icon: stop.nodeId === "ORIGIN" ? "home" : "bed", kind: "end" });
+      cards.push({ key: stop.id, mile: stop.mile, point, name: node, sub: `${formatClock(stop.arriveAbs)} · mile ${Math.round(stop.mile)}`, icon: stop.nodeId === "ORIGIN" ? "home" : "bed", kind: "end" });
     } else {
       cards.push({
         key: stop.id,
         mile: stop.mile,
-        point: stop.point,
-        name: shortStop(stop),
+        point,
+        name: stop.point ? shortStop(stop) : "Truck's charger",
         sub: `${formatClock(stop.arriveAbs)} · ${Math.round(stop.minutes)} min${stop.kind === "work" ? " · LIVE" : ""}`,
         icon: stop.kind === "work" ? "live" : "bolt",
         kind: "charge",
@@ -612,9 +614,9 @@ function TripMap(props: MapProps) {
                 transform={`translate(${shift},0)`}
               />
               {s.stops
-                .filter((stop) => (stop.kind === "charge" || stop.kind === "work") && stop.point)
+                .filter((stop) => stop.kind === "charge" || (stop.kind === "work" && stop.point))
                 .map((stop) => {
-                  const [x, y] = xy(stop.point!);
+                  const [x, y] = xy(stop.point ?? pointAtMile(s, stop.mile));
                   return <circle key={stop.id} cx={x + shift} cy={y} r={3} fill="var(--charge)" stroke="var(--bg-0)" strokeWidth={1.2} />;
                 })}
             </g>

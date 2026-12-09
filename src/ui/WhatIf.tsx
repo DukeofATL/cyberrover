@@ -206,6 +206,22 @@ export function WhatIfSheet(props: {
   const friShift = fri - arriveOf(planSchedules.FRI);
   const homeShift = home - arriveOf(planSchedules.WEDR);
   const returnOdds = Math.min(odds.days.MON.underLimit, odds.days.TUE.underLimit, odds.days.WEDR.underLimit);
+  const planReturnOdds = Math.min(props.planOdds.days.MON.underLimit, props.planOdds.days.TUE.underLimit, props.planOdds.days.WEDR.underLimit);
+  // The sheet leads with the night being looked at, so a tap on another ring moves the first number.
+  const viewed = schedules[props.dayId];
+  const viewedAt = arriveOf(viewed);
+  const viewedShift = viewedAt - arriveOf(planSchedules[props.dayId]);
+  const viewedLabel = props.dayId === "FRI" ? "BETHANY FRI" : props.dayId === "WEDR" ? "HOME WED 30" : SHORT_PLACE[props.dayId][sandbox.selections[props.dayId]].toUpperCase();
+  const northbound = props.dayId === "MON" || props.dayId === "TUE" || props.dayId === "WEDR";
+  // Beside it: the other end of this half of the trip, then the odds for this half.
+  const second =
+    props.dayId === "FRI" || props.dayId === "MON" || props.dayId === "TUE"
+      ? { at: home, shift: homeShift, label: "HOME WED 30" }
+      : { at: fri, shift: friShift, label: "BETHANY FRI" };
+  const holds = northbound
+    ? { share: returnOdds, plan: planReturnOdds, label: "RETURN HOLDS" }
+    : { share: odds.northbound, plan: props.planOdds.northbound, label: "NORTH HOLDS" };
+  const homeShown = props.dayId === "WEDR" || second.label === "HOME WED 30";
   const driveTotal = DAY_ORDER.reduce((sum, id) => sum + schedules[id].day.driveMinutes.likely, 0);
   const planDriveTotal = DAY_ORDER.reduce((sum, id) => sum + planSchedules[id].day.driveMinutes.likely, 0);
 
@@ -333,25 +349,25 @@ export function WhatIfSheet(props: {
       <div className="wi-nums" onClick={snap === "slim" ? () => props.onSnap("half") : undefined}>
         <div className="big-num">
           <span className="v">
-            <Clock abs={fri} />
+            <Clock abs={viewedAt} />
           </span>
-          <span className="label">BETHANY FRI</span>
-          <span className={`wi-shift ${shiftTone(friShift)}`}>{shiftWords(friShift)}</span>
+          <span className="label">{viewedLabel}</span>
+          <span className={`wi-shift ${shiftTone(viewedShift)}`}>{shiftWords(viewedShift)}</span>
         </div>
         <div className="big-num">
           <span className="v">
-            <Clock abs={home} />
+            <Clock abs={second.at} />
           </span>
-          <span className="label">HOME WED 30</span>
-          <span className={`wi-shift ${shiftTone(homeShift)}`}>{shiftWords(homeShift)}</span>
+          <span className="label">{second.label}</span>
+          <span className={`wi-shift ${shiftTone(second.shift)}`}>{shiftWords(second.shift)}</span>
         </div>
         <div className="big-num">
-          <span className={`v tone-${oddsTone(odds.northbound)}`}>
-            {Math.round(odds.northbound * 100)}
+          <span className={`v tone-${oddsTone(holds.share)}`}>
+            {Math.round(holds.share * 100)}
             <small>%</small>
           </span>
-          <span className="label">NORTH HOLDS</span>
-          <span className="wi-shift">plan {Math.round(props.planOdds.northbound * 100)}%</span>
+          <span className="label">{holds.label}</span>
+          <span className="wi-shift">plan {Math.round(holds.plan * 100)}%</span>
         </div>
       </div>
 
@@ -360,6 +376,15 @@ export function WhatIfSheet(props: {
       {snap === "half" && (
         <>
           <ul className="wi-today">{dayRow(props.dayId, true)}</ul>
+          {!homeShown && (
+            <p className="wi-home">
+              <span>
+                Home <b>Wed 30</b>
+              </span>
+              <span className="t">{formatClock(home)}</span>
+              <span className={`wi-shift ${shiftTone(homeShift)}`}>{shiftWords(homeShift)}</span>
+            </p>
+          )}
           {timeNote && <p className="note alert-text">{timeNote}</p>}
           <div className="btn-row">
             {applyButton}

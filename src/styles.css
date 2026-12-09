@@ -2820,6 +2820,23 @@ input[type="range"] {
   padding: 0;
   border-top: 1px solid var(--line);
 }
+.wi-home {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: -4px 0 10px 30px;
+  font-size: var(--fs-s);
+  color: var(--text-2);
+}
+.wi-home .t {
+  margin-left: auto;
+  color: var(--text-1);
+  font-variant-numeric: tabular-nums;
+}
+.wi-sheet .wi-nums .label {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
 .dep.wi-leave {
   display: flex;
   border-bottom: 0;

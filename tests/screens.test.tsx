@@ -146,8 +146,15 @@ describe("what-if on Traverse", () => {
     expect(byText(el, ".wi-sheet .btn", "Same as your plan")).toBeTruthy();
     // The two other places Wednesday could end are rings on the map.
     expect(el.querySelectorAll(".map-ring")).toHaveLength(2);
+    // The sheet leads with the night being looked at: Jacksonville on the plan, then Daytona once picked.
+    const lead = () => el.querySelector(".wi-nums .big-num .label")?.textContent;
+    expect(lead()).toBe("JACKSONVILLE");
+    expect(el.querySelector(".wi-nums .big-num .wi-shift")?.textContent).toBe("same as plan");
     click(byText(el, ".wi-night button", "CDaytona"));
+    expect(lead()).toBe("DAYTONA");
+    expect(el.querySelector(".wi-nums .big-num .wi-shift")?.textContent).toMatch(/earlier|later/);
     expect(el.textContent).toContain("BETHANY FRI");
+    expect(el.querySelector(".wi-home")?.textContent).toContain("Wed 30");
     expect(el.querySelector(".wi-day .wi-shift")?.textContent).toMatch(/earlier|later|same/);
     // The plan is untouched until the button.
     expect(plan().WED).toBe("A");
