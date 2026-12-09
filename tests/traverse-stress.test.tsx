@@ -52,7 +52,15 @@ function check(el: HTMLElement, tag: string, scale: number) {
     if (n.length > 17 || s.length > 22) longNames.add(`${n} | ${s}`);
   }
   // Stop circles and rings
-  const stopCircles = Array.from(svg.querySelectorAll(":scope > g > circle")).filter((c) => !c.closest(".wi-ring")).map((c) => ({ x: +c.getAttribute("cx")!, y: +c.getAttribute("cy")!, r: +c.getAttribute("r")! }));
+  const stopCircles = Array.from(svg.querySelectorAll(":scope > g > circle:not(.stop-spot)"))
+    .filter((c) => !c.closest(".wi-ring") && +c.getAttribute("r")! >= 9)
+    .map((c) => ({ x: +c.getAttribute("cx")!, y: +c.getAttribute("cy")!, r: +c.getAttribute("r")! }));
+  for (let i = 0; i < stopCircles.length; i += 1)
+    for (let j = i + 1; j < stopCircles.length; j += 1) {
+      const a = stopCircles[i];
+      const b = stopCircles[j];
+      if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r) issues.push(`${tag}: stop circles overlap`);
+    }
   for (const c of stopCircles) if (c.x - c.r < 0 || c.y - c.r < 0 || c.y + c.r > H || c.x + c.r > W * 0.51) issues.push(`${tag}: stop circle off map at ${c.x.toFixed(0)},${c.y.toFixed(0)}`);
   const rings = Array.from(svg.querySelectorAll(".wi-ring circle:not(.wi-ring-spot)")).map((c) => ({ x: +c.getAttribute("cx")!, y: +c.getAttribute("cy")! }));
   for (const r of rings) {
@@ -68,6 +76,19 @@ function check(el: HTMLElement, tag: string, scale: number) {
       const d = Math.hypot(rings[i].x - rings[j].x, rings[i].y - rings[j].y);
       if (d < 24) issues.push(`${tag}: rings overlap (${d.toFixed(0)})`);
     }
+  // The bridge label keeps clear of stop circles and rings.
+  const bridge = Array.from(svg.querySelectorAll("text")).find((t) => t.textContent === "TAPPAN ZEE");
+  if (bridge) {
+    const tx = +bridge.getAttribute("x")!;
+    const ty = +bridge.getAttribute("y")!;
+    const x0 = bridge.getAttribute("text-anchor") === "end" ? tx - 68 : tx;
+    const box = { x0, x1: x0 + 68, y0: ty - 8, y1: ty + 2 };
+    for (const c of [...stopCircles, ...rings.map((r) => ({ ...r, r: 12 }))]) {
+      const nx = Math.max(box.x0, Math.min(c.x, box.x1));
+      const ny = Math.max(box.y0, Math.min(c.y, box.y1));
+      if (Math.hypot(c.x - nx, c.y - ny) < c.r) issues.push(`${tag}: bridge label under a circle`);
+    }
+  }
   // Ring tap targets (44 px) vs each other
   const ringBtns = Array.from(el.querySelectorAll<HTMLElement>(".map-ring")).map((b) => ({ x: (parseFloat(b.style.left) / 100) * W, y: (parseFloat(b.style.top) / 100) * H }));
   for (let i = 0; i < ringBtns.length; i += 1)

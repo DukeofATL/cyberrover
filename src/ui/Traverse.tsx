@@ -124,15 +124,46 @@ function Rover({ xy, point }: { xy: Proj; point: LatLon }) {
   );
 }
 
-function Bridge({ xy, route }: { xy: Proj; route: "I95" | "BYPASS" }) {
+type Spot = { x: number; y: number; r: number };
+
+/**
+ * The Tappan Zee marker. Its label takes the first corner that keeps clear of the stop circles and
+ * rings in `avoid` and stays left of `maxX`; with no clear corner it drops out and the marker stays.
+ */
+function Bridge({ xy, route, avoid = [], maxX = W }: { xy: Proj; route: "I95" | "BYPASS"; avoid?: Spot[]; maxX?: number }) {
   if (route !== "BYPASS") return null;
   const [x, y] = xy({ lat: BYPASS_VIA.lat, lon: BYPASS_VIA.lon });
+  const width = 68;
+  // [text x, baseline y, anchor]: below left first, as it always sat, then the other corners and sides.
+  const spots: [number, number, "end" | "start"][] = [
+    [x - 9, y + 16, "end"],
+    [x + 9, y + 16, "start"],
+    [x - 9, y - 8, "end"],
+    [x + 9, y - 8, "start"],
+    [x - 11, y + 4, "end"],
+    [x + 11, y + 4, "start"],
+  ];
+  const clear = ([tx, ty, anchor]: [number, number, "end" | "start"]) => {
+    const x0 = anchor === "end" ? tx - width : tx;
+    const x1 = x0 + width;
+    const y0 = ty - 8;
+    const y1 = ty + 2;
+    if (x0 < 2 || x1 > maxX) return false;
+    return avoid.every((c) => {
+      const nx = Math.max(x0, Math.min(c.x, x1));
+      const ny = Math.max(y0, Math.min(c.y, y1));
+      return Math.hypot(c.x - nx, c.y - ny) > c.r + 2;
+    });
+  };
+  const label = avoid.length === 0 ? spots[0] : spots.find(clear);
   return (
     <g>
       <rect x={x - 4} y={y - 4} width={8} height={8} rx={1.5} fill="var(--bg-0)" stroke="var(--charge)" strokeWidth={1.5} transform={`rotate(45 ${x} ${y})`} />
-      <text x={x - 9} y={y + 16} fontSize={10} fill="var(--charge)" fontFamily="var(--font-mono)" textAnchor="end" letterSpacing="0.08em" paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
-        TAPPAN ZEE
-      </text>
+      {label && (
+        <text x={label[0]} y={label[1]} fontSize={10} fill="var(--charge)" fontFamily="var(--font-mono)" textAnchor={label[2]} letterSpacing="0.08em" paintOrder="stroke" stroke="var(--bg-0)" strokeWidth={3}>
+          TAPPAN ZEE
+        </text>
+      )}
     </g>
   );
 }
@@ -482,10 +513,32 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
 
   // A ring keeps clear of the stops and of the other ring. One that would land on a stop (Daytona is both
   // a charge stop and a place to sleep) or crowd its neighbor steps aside, with a short tie back to its spot.
+  // Two stops a few miles apart (Ridgeland's charger and the Pooler hotel) would draw one circle over
+  // the other, so each pair that touches eases apart along the line between them until both read.
   const stopSpots = placed.map((c) => {
     const [x, y] = xy(c.point);
     return { x, y, r: c.kind === "charge" ? 14 : c.kind === "start" ? 9 : 13 };
   });
+  for (let pass = 0; pass < 4; pass += 1)
+    for (let i = 0; i < stopSpots.length; i += 1)
+      for (let j = i + 1; j < stopSpots.length; j += 1) {
+        const a = stopSpots[i];
+        const b = stopSpots[j];
+        const need = a.r + b.r + 3;
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        if (d >= need) continue;
+        const ux = d > 0.5 ? (b.x - a.x) / d : 0;
+        const uy = d > 0.5 ? (b.y - a.y) / d : 1;
+        const push = (need - d) / 2;
+        a.x -= ux * push;
+        a.y -= uy * push;
+        b.x += ux * push;
+        b.y += uy * push;
+      }
+  for (const c of stopSpots) {
+    c.x = Math.max(c.r + 2, Math.min(cardX - c.r - 4, c.x));
+    c.y = Math.max(c.r + 2, Math.min(H - c.r - 2, c.y));
+  }
   const ringGap = RING_STEP / scale;
   const SIDE: [number, number][] = [[0, 0], [-30, 0], [30, 0], [-44, 0], [44, 0], [-30, -24], [-30, 24], [30, -24], [30, 24], [-58, 0], [58, 0]];
   const ringSpots: { letter: Letter; point: LatLon; px: number; py: number; x: number; y: number; onStop: boolean }[] = [];
@@ -514,7 +567,8 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   // The other days' routes give the plan its context; in the what-if they read as more plans, so they drop out.
   const others = props.sandbox ? [] : DAY_ORDER.filter((id) => id !== props.dayId);
   const nodes: ReactNode[] = placed.map((c, i) => {
-    const [x, y] = xy(c.point);
+    const [tx, ty] = xy(c.point);
+    const { x, y } = stopSpots[i];
     const color = c.kind === "charge" ? "var(--charge)" : c.kind === "opt" ? "var(--text-2)" : "var(--text-1)";
     const r = c.kind === "charge" ? 14 : c.kind === "start" ? 9 : 13;
     return (
@@ -528,6 +582,8 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
           strokeWidth={1.2}
           strokeDasharray={c.kind === "opt" ? "3 3" : undefined}
         />
+        {/* A stop eased off its spot keeps a dot on the route where it really is. */}
+        {Math.hypot(x - tx, y - ty) > r && <circle className="stop-spot" cx={tx} cy={ty} r={2.5} fill={color} />}
         <circle cx={x} cy={y} r={r} fill="var(--bg-0)" stroke={color} strokeWidth={2} strokeDasharray={c.kind === "opt" ? "3 2.5" : undefined} />
         {c.kind === "start" && <circle cx={x} cy={y} r={4} fill="var(--text-1)" />}
         {c.icon && (
@@ -570,7 +626,7 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
           strokeLinejoin="round"
         />
         {tracking && <Driven xy={xy} schedule={s} reading={tracking} />}
-        <Bridge xy={xy} route={props.route} />
+        <Bridge xy={xy} route={props.route} avoid={[...stopSpots, ...ringSpots.map((r) => ({ x: r.x, y: r.y, r: 12 }))]} maxX={cardX - 4} />
         {nodes}
         {ringSpots.map((r) => {
           const moved = Math.hypot(r.x - r.px, r.y - r.py) > 0.5;
