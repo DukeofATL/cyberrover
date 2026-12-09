@@ -213,11 +213,15 @@ export function WhatIfSheet(props: {
   const viewedShift = viewedAt - arriveOf(planSchedules[props.dayId]);
   const viewedLabel = props.dayId === "FRI" ? "BETHANY FRI" : props.dayId === "WEDR" ? "HOME WED 30" : SHORT_PLACE[props.dayId][sandbox.selections[props.dayId]].toUpperCase();
   const northbound = props.dayId === "MON" || props.dayId === "TUE" || props.dayId === "WEDR";
-  // Beside it: the other end of this half of the trip, then the odds for this half.
+  // Beside it: the other end of this half of the trip, then the odds for this half. On the drive home
+  // itself, the night before stands in, since that's the pick that moves the drive home.
+  const tueAt = arriveOf(schedules.TUE);
   const second =
-    props.dayId === "FRI" || props.dayId === "MON" || props.dayId === "TUE"
-      ? { at: home, shift: homeShift, label: "HOME WED 30" }
-      : { at: fri, shift: friShift, label: "BETHANY FRI" };
+    props.dayId === "WEDR"
+      ? { at: tueAt, shift: tueAt - arriveOf(planSchedules.TUE), label: `${SHORT_PLACE.TUE[sandbox.selections.TUE].toUpperCase()} TUE` }
+      : props.dayId === "FRI" || props.dayId === "MON" || props.dayId === "TUE"
+        ? { at: home, shift: homeShift, label: "HOME WED 30" }
+        : { at: fri, shift: friShift, label: "BETHANY FRI" };
   const holds = northbound
     ? { share: returnOdds, plan: planReturnOdds, label: "RETURN HOLDS" }
     : { share: odds.northbound, plan: props.planOdds.northbound, label: "NORTH HOLDS" };

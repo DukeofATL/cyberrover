@@ -14,6 +14,10 @@ const DAY_H = 520;
 const TRIP_H = 720;
 const NORTH: DayId[] = ["WED", "THU", "FRI"];
 const RETURN_SHIFT = 7;
+/** Screen pixels from one stop card to the next: a card stands about 48 px tall, plus a gap. */
+const CARD_STEP = 54;
+/** Screen pixels between the centers of two what-if rings, so their 44 px tap targets stay apart. */
+const RING_STEP = 42;
 const WHOLE = { minLat: 25.9, maxLat: 41.9, minLon: -81.6, maxLon: -72.4 };
 
 /**
@@ -309,22 +313,27 @@ function sameLine(a: LatLon[], b: LatLon[]): boolean {
  * the top of the screen, so nothing sits under the sheet. The page measures where the map sits in its
  * panel; CSS turns that into a height, and the map's frame follows the height it gets.
  */
-function useFitAboveSheet(on: boolean, gap: number | null | undefined, remeasure: unknown) {
+function useFitAboveSheet(on: boolean, gap: number | null | undefined, remeasure: unknown, cards: number) {
   const box = useRef<HTMLDivElement | null>(null);
   const [spot, setSpot] = useState<{ off: number; below: number } | null>(null);
   const [h, setH] = useState<number | null>(null);
+  // Screen pixels per map unit, so the cards (a fixed size on screen) can be spaced in map units.
+  const [scale, setScale] = useState(1);
   useLayoutEffect(() => {
     const el = box.current;
-    const panel = el?.closest(".trv");
-    if (!on || !el || !panel) {
+    if (!el) return;
+    const panel = el.closest(".trv");
+    if (!on) {
       setSpot(null);
       setH(null);
-      return;
     }
     const measure = () => {
       const r = el.getBoundingClientRect();
-      const p = panel.getBoundingClientRect();
       if (r.width < 120) return;
+      const k = r.width / W;
+      setScale((v) => (Math.abs(v - k) < 0.005 ? v : k));
+      if (!on || !panel) return;
+      const p = panel.getBoundingClientRect();
       const off = Math.round(r.top - p.top);
       const below = Math.max(0, Math.round(p.bottom - r.bottom));
       setSpot((v) => (v && v.off === off && v.below === below ? v : { off, below }));
@@ -340,13 +349,68 @@ function useFitAboveSheet(on: boolean, gap: number | null | undefined, remeasure
       window.removeEventListener("resize", measure);
     };
   }, [on, remeasure]);
-  const fit = on && spot ? { h, vars: { "--map-off": `${spot.off}px`, "--map-below": `${spot.below}px`, "--sheet-gap": `${gap ?? 230}px` } } : null;
-  return { box, fit };
+  // A short screen still gets a map tall enough to stack every card without overlap; the page scrolls for the rest.
+  const minPx = Math.max(300, Math.ceil((cards - 1) * CARD_STEP + 72 * scale));
+  const fit = on && spot
+    ? { h, vars: { "--map-off": `${spot.off}px`, "--map-below": `${spot.below}px`, "--sheet-gap": `${gap ?? 230}px`, "--map-min": `${minPx}px` } }
+    : null;
+  return { box, fit, scale };
+}
+
+/** A break spot's name, short enough for its card: "Brevard rest area", or the place alone when that runs long. */
+function breakName(name: string): string {
+  const place = name.replace(/\s+(County\s+)?(rest area|welcome center|visitor center|service plaza|service area|travel plaza).*$/i, "").replace(/,.*$/, "");
+  const full = `${place} rest area`;
+  return full.length <= 18 ? full : place;
+}
+
+/** The stop cards for a day, before they're placed. Cards don't depend on the frame, so the frame can size itself to them. */
+function dayCards(s: DaySchedule): CardSpec[] {
+  const cards: CardSpec[] = [];
+  s.stops.forEach((stop, index) => {
+    const brk = s.breaks.find((b) => b.beforeStop === index)?.suggestion;
+    if (brk && brk.spot.lat != null && brk.spot.lon != null) {
+      cards.push({
+        key: `${stop.id}-break`,
+        mile: brk.mile,
+        point: { lat: brk.spot.lat, lon: brk.spot.lon },
+        name: breakName(brk.spot.name),
+        sub: `${formatClock(brk.atAbs)} · optional`,
+        icon: "baby",
+        kind: "opt",
+      });
+    }
+    // A stop the truck's own planner picks has no site yet, so it sits on the line at its mile.
+    const point = stop.point ?? (stop.kind === "charge" ? pointAtMile(s, stop.mile) : null);
+    if (!point) return;
+    const first = s.stops[0];
+    if (stop.kind === "depart") {
+      const roll = first.minutes > 0 ? ` · roll ${clockParts(first.departAbs).t}` : "";
+      cards.push({ key: stop.id, mile: 0, point, name: townOf(stop.name), sub: `${formatClock(s.day.departAbs)}${roll}`, icon: null, kind: "start" });
+    } else if (stop.kind === "arrive") {
+      const node = shortStop(stop) === "Hotel" ? townOf(stop.name) : shortStop(stop);
+      cards.push({ key: stop.id, mile: stop.mile, point, name: node, sub: `${formatClock(stop.arriveAbs)} · mile ${Math.round(stop.mile)}`, icon: stop.nodeId === "ORIGIN" ? "home" : "bed", kind: "end" });
+    } else {
+      // LIVE rides in the name, so the time and minutes fit on a phone-width card.
+      const name = stop.point ? shortStop(stop) : "Truck's charger";
+      cards.push({
+        key: stop.id,
+        mile: stop.mile,
+        point,
+        name: stop.kind === "work" ? `${name} · LIVE` : name,
+        sub: `${formatClock(stop.arriveAbs)} · ${Math.round(stop.minutes)} min`,
+        icon: stop.kind === "work" ? "live" : "bolt",
+        kind: "charge",
+      });
+    }
+  });
+  return cards;
 }
 
 function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   const s = props.schedules[props.dayId];
-  const { box, fit } = useFitAboveSheet(props.sandbox, props.sheetGap, props.night);
+  const cards = dayCards(s);
+  const { box, fit, scale } = useFitAboveSheet(props.sandbox, props.sheetGap, props.night, cards.length);
   const H = fit?.h ?? DAY_H;
   // The plan's line shows only where the what-if leaves it; drawn under an identical route it reads as a second road.
   const planDay = props.sandbox ? props.planSchedules?.[props.dayId] ?? null : null;
@@ -373,46 +437,10 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   // The what-if is a plan, not the drive, so the truck's live spot stays on the plan's map.
   const rover = !props.sandbox && props.gpsPoint && inDay(props.gpsPoint) ? roverBox(xy(props.gpsPoint)) : null;
 
-  const cards: CardSpec[] = [];
-  s.stops.forEach((stop, index) => {
-    const brk = s.breaks.find((b) => b.beforeStop === index)?.suggestion;
-    if (brk && brk.spot.lat != null && brk.spot.lon != null) {
-      cards.push({
-        key: `${stop.id}-break`,
-        mile: brk.mile,
-        point: { lat: brk.spot.lat, lon: brk.spot.lon },
-        name: brk.spot.name.replace(/\s+(County\s+)?(rest area|welcome center|service plaza|travel plaza).*$/i, " rest area"),
-        sub: `${formatClock(brk.atAbs)} · optional`,
-        icon: "baby",
-        kind: "opt",
-      });
-    }
-    // A stop the truck's own planner picks has no site yet, so it sits on the line at its mile.
-    const point = stop.point ?? (stop.kind === "charge" ? pointAtMile(s, stop.mile) : null);
-    if (!point) return;
-    const first = s.stops[0];
-    if (stop.kind === "depart") {
-      const roll = first.minutes > 0 ? ` · roll ${clockParts(first.departAbs).t}` : "";
-      cards.push({ key: stop.id, mile: 0, point, name: townOf(stop.name), sub: `${formatClock(s.day.departAbs)}${roll}`, icon: null, kind: "start" });
-    } else if (stop.kind === "arrive") {
-      const node = shortStop(stop) === "Hotel" ? townOf(stop.name) : shortStop(stop);
-      cards.push({ key: stop.id, mile: stop.mile, point, name: node, sub: `${formatClock(stop.arriveAbs)} · mile ${Math.round(stop.mile)}`, icon: stop.nodeId === "ORIGIN" ? "home" : "bed", kind: "end" });
-    } else {
-      cards.push({
-        key: stop.id,
-        mile: stop.mile,
-        point,
-        name: stop.point ? shortStop(stop) : "Truck's charger",
-        sub: `${formatClock(stop.arriveAbs)} · ${Math.round(stop.minutes)} min${stop.kind === "work" ? " · LIVE" : ""}`,
-        icon: stop.kind === "work" ? "live" : "bolt",
-        kind: "charge",
-      });
-    }
-  });
-
-  // Each card sits level with its stop, nudged apart so none overlap.
-  // Cards keep 62 units apart, closing up to 50 when a shorter frame has to hold them all.
-  const GAP = cards.length > 1 ? Math.max(50, Math.min(62, (H - 68) / (cards.length - 1))) : 62;
+  // Each card sits level with its stop, nudged apart so none overlap. Cards keep 62 units apart, closing
+  // up when a shorter frame has to hold them all, but never closer than a card's own height on screen.
+  const floor = CARD_STEP / scale;
+  const GAP = cards.length > 1 ? Math.max(floor, Math.min(Math.max(62, floor), (H - 68) / (cards.length - 1))) : 62;
   const placed = cards.map((c) => ({ ...c, y: xy(c.point)[1] })).sort((a, b) => a.y - b.y);
   const ys = placed.map((c) => Math.max(34, Math.min(H - 34, c.y)));
   for (let i = 1; i < ys.length; i += 1) ys[i] = Math.max(ys[i], ys[i - 1] + GAP);
@@ -452,16 +480,36 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   }
   if (oceanRoom < 44) oceanY = null;
 
-  // A ring that lands on a stop (Daytona is both a charge stop and a place to sleep) steps left of it,
-  // with a short tie back to the spot, so both stay visible and tappable.
-  const ringSpots = rings.map((r) => {
-    const [px, py] = xy(r.point);
-    const onStop = placed.some((c) => {
-      const [cx, cy] = xy(c.point);
-      return Math.hypot(cx - px, cy - py) < 24;
-    });
-    return { ...r, px, py, x: onStop ? Math.max(14, px - 30) : px, y: py };
+  // A ring keeps clear of the stops and of the other ring. One that would land on a stop (Daytona is both
+  // a charge stop and a place to sleep) or crowd its neighbor steps aside, with a short tie back to its spot.
+  const stopSpots = placed.map((c) => {
+    const [x, y] = xy(c.point);
+    return { x, y, r: c.kind === "charge" ? 14 : c.kind === "start" ? 9 : 13 };
   });
+  const ringGap = RING_STEP / scale;
+  const SIDE: [number, number][] = [[0, 0], [-30, 0], [30, 0], [-44, 0], [44, 0], [-30, -24], [-30, 24], [30, -24], [30, 24], [-58, 0], [58, 0]];
+  const ringSpots: { letter: Letter; point: LatLon; px: number; py: number; x: number; y: number; onStop: boolean }[] = [];
+  for (const r of rings) {
+    const [px, py] = xy(r.point);
+    const onStop = stopSpots.some((c) => Math.hypot(c.x - px, c.y - py) < c.r + 14);
+    let best = { x: Math.max(14, px - 30), y: py, room: -Infinity };
+    for (const [dx, dy] of SIDE) {
+      const x = px + dx;
+      const y = py + dy;
+      if (x < 14 || x > cardX - 16 || y < 14 || y > H - 14) continue;
+      const room = Math.min(
+        ...stopSpots.map((c) => Math.hypot(c.x - x, c.y - y) - (c.r + 15)),
+        ...ringSpots.map((o) => Math.hypot(o.x - x, o.y - y) - ringGap),
+        Infinity,
+      );
+      if (room >= 0) {
+        best = { x, y, room };
+        break;
+      }
+      if (room > best.room) best = { x, y, room };
+    }
+    ringSpots.push({ ...r, px, py, x: best.x, y: best.y, onStop });
+  }
   const tracking = props.activeDay === props.dayId && props.reading?.onRoute ? props.reading : null;
   // The other days' routes give the plan its context; in the what-if they read as more plans, so they drop out.
   const others = props.sandbox ? [] : DAY_ORDER.filter((id) => id !== props.dayId);
@@ -524,15 +572,26 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
         {tracking && <Driven xy={xy} schedule={s} reading={tracking} />}
         <Bridge xy={xy} route={props.route} />
         {nodes}
-        {ringSpots.map((r) => (
-          <g key={r.letter} className="wi-ring">
-            {r.x !== r.px && <line x1={r.x + 12} y1={r.y} x2={r.px - 10} y2={r.py} stroke="var(--whatif)" strokeWidth={1.5} strokeDasharray="2 2" />}
-            <circle cx={r.x} cy={r.y} r={12} fill="var(--bg-0)" stroke="var(--whatif)" strokeWidth={2} strokeDasharray="4 3" />
-            <text x={r.x} y={r.y + 4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--whatif)">
-              {r.letter}
-            </text>
-          </g>
-        ))}
+        {ringSpots.map((r) => {
+          const moved = Math.hypot(r.x - r.px, r.y - r.py) > 0.5;
+          const d = Math.hypot(r.x - r.px, r.y - r.py) || 1;
+          const ux = (r.px - r.x) / d;
+          const uy = (r.py - r.y) / d;
+          // The tie stops at the stop's edge when the spot is a stop, and at a small dot when it isn't.
+          const end = r.onStop ? 15 : 3;
+          return (
+            <g key={r.letter} className="wi-ring">
+              {moved && d > 12 + end && (
+                <line x1={r.x + ux * 12} y1={r.y + uy * 12} x2={r.px - ux * end} y2={r.py - uy * end} stroke="var(--whatif)" strokeWidth={1.5} strokeDasharray="2 2" />
+              )}
+              {moved && !r.onStop && <circle className="wi-ring-spot" cx={r.px} cy={r.py} r={2.5} fill="var(--whatif)" />}
+              <circle cx={r.x} cy={r.y} r={12} fill="var(--bg-0)" stroke="var(--whatif)" strokeWidth={2} strokeDasharray="4 3" />
+              <text x={r.x} y={r.y + 4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--whatif)">
+                {r.letter}
+              </text>
+            </g>
+          );
+        })}
         {rover && props.gpsPoint && <Rover xy={xy} point={props.gpsPoint} />}
       </svg>
       {placed.map((c, i) => (
@@ -574,7 +633,9 @@ function TripMap(props: MapProps) {
   const xy = projector(WHOLE, { x: 20, y: 20, w: W - 40, h: H - 40 });
   const activeIndex = DAY_ORDER.indexOf(props.activeDay);
   const tracking = props.reading?.onRoute ? props.reading : null;
-  const rover = props.gpsPoint ? roverBox(xy(props.gpsPoint)) : null;
+  // As on the day map, the what-if is a plan, so the truck's live spot stays on the plan's map.
+  const gps = props.sandbox ? null : props.gpsPoint;
+  const rover = gps ? roverBox(xy(gps)) : null;
   return (
     <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route from home to Bethany and back, with overnight stops">
@@ -660,7 +721,7 @@ function TripMap(props: MapProps) {
             );
           });
         })}
-        {props.gpsPoint && <Rover xy={xy} point={props.gpsPoint} />}
+        {gps && <Rover xy={xy} point={gps} />}
       </svg>
     </div>
   );

@@ -2711,17 +2711,16 @@ input[type="range"] {
   margin-left: 6px;
   color: var(--text-3);
 }
-/* Each pick keeps to one line: the letter rides in the corner, matching the rings on the map, and the
-   name gets the button's full width. */
+/* The letter rides in the corner, matching the rings on the map. A long name such as Colonial Heights
+   wraps to two lines on a narrow phone instead of being cut off. */
 .wi-night .seg button {
   position: relative;
   min-height: 44px;
   min-width: 0;
   font-size: min(13px, 3.1vw);
-  padding: 0 5px;
-  white-space: nowrap;
+  line-height: 1.15;
+  padding: 0 12px;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 .wi-night .seg button.on {
   color: var(--whatif);
@@ -2737,7 +2736,7 @@ input[type="range"] {
 }
 .map.fit {
   height: max(
-    300px,
+    var(--map-min, 300px),
     calc(100dvh - env(safe-area-inset-top) - 8px - var(--map-off) - var(--map-below) - var(--sheet-gap) - 8px)
   );
 }
