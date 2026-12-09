@@ -136,14 +136,17 @@ describe("what-if on Traverse", () => {
     click(byText(el, ".tabs .tab", "TRAVERSE"));
     expect(el.querySelector(".wi-sheet")).toBeNull();
     click(el.querySelector(".wi-switch"));
-    expect(el.querySelector(".wi-sheet.half")).not.toBeNull();
+    // It opens slim, so the map has the room; the grab bar pulls up the day.
+    expect(el.querySelector(".wi-sheet.slim")).not.toBeNull();
     expect(el.querySelector(".trv.sandbox")).not.toBeNull();
+    click(el.querySelector(".wi-grab"));
+    expect(el.querySelector(".wi-sheet.half")).not.toBeNull();
     // The map sits above the sheet: the switch and the night picker are in the map panel, not under it.
     expect(el.querySelector(".trv .wi-night")).not.toBeNull();
     expect(byText(el, ".wi-sheet .btn", "Same as your plan")).toBeTruthy();
     // The two other places Wednesday could end are rings on the map.
     expect(el.querySelectorAll(".map-ring")).toHaveLength(2);
-    click(byText(el, ".wi-night button", "Daytona"));
+    click(byText(el, ".wi-night button", "CDaytona"));
     expect(el.textContent).toContain("BETHANY FRI");
     expect(el.querySelector(".wi-day .wi-shift")?.textContent).toMatch(/earlier|later|same/);
     // The plan is untouched until the button.
@@ -153,7 +156,7 @@ describe("what-if on Traverse", () => {
     const ring = Array.from(el.querySelectorAll(".map-ring")).find((b) => b.getAttribute("aria-label")?.includes("St. Augustine"));
     click(ring);
     expect(draft().WED).toBe("B");
-    click(byText(el, ".wi-night button", "Daytona"));
+    click(byText(el, ".wi-night button", "CDaytona"));
     // The grab bar steps the sheet: half to slim and back.
     click(el.querySelector(".wi-grab"));
     expect(el.querySelector(".wi-sheet.slim")).not.toBeNull();
@@ -167,13 +170,14 @@ describe("what-if on Traverse", () => {
     expect(plan().WED).toBe("A");
     // Hiding keeps the picks; the switch shows a dot until it opens again.
     click(el.querySelector(".wi-switch"));
-    click(byText(el, ".wi-night button", "Daytona"));
+    click(byText(el, ".wi-night button", "CDaytona"));
     click(el.querySelector(".wi-switch"));
     expect(el.querySelector(".wi-sheet")).toBeNull();
     expect(el.querySelector(".wi-switch .dot")).not.toBeNull();
     expect(draft().WED).toBe("C");
     click(el.querySelector(".wi-switch"));
-    expect(byText(el, ".wi-night button", "Daytona")?.getAttribute("aria-pressed")).toBe("true");
+    expect(byText(el, ".wi-night button", "C")?.getAttribute("aria-pressed")).toBe("true");
+    click(el.querySelector(".wi-grab"));
     // Clear drops it.
     click(byText(el, ".wi-sheet .btn", "All settings"));
     expect(el.querySelector(".wi-sheet.full")).not.toBeNull();
@@ -198,6 +202,6 @@ describe("what-if on Traverse", () => {
     expect(el.querySelector(".trv.sandbox")).not.toBeNull();
     expect(JSON.parse(localStorage.getItem("cyberrover-whatif-v1")!).selections.THU).toBe("C");
     expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.THU).not.toBe("C");
-    expect(byText(el, ".wi-night button", "Colonial Heights")?.getAttribute("aria-pressed")).toBe("true");
+    expect(byText(el, ".wi-night button", "CColonial Heights")?.getAttribute("aria-pressed")).toBe("true");
   });
 });

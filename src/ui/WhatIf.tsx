@@ -291,12 +291,20 @@ export function WhatIfSheet(props: {
       >
         <span className="bar" />
       </button>
-      <div className="wi-head">
+      <div className="wi-head" onClick={snap === "slim" ? () => props.onSnap("half") : undefined}>
         <span className="pill wi-tag">
           <Icon name="split" size={13} /> WHAT-IF
         </span>
-        <span className="grow">Not your plan yet · typical traffic</span>
-        <button className="icon-btn" onClick={props.onHide} aria-label="Hide the what-if" title="Hide the what-if">
+        <span className="grow">Typical traffic, not your plan yet</span>
+        <button
+          className="icon-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            props.onHide();
+          }}
+          aria-label="Hide the what-if"
+          title="Hide the what-if"
+        >
           <Icon name="x" size={18} />
         </button>
       </div>
@@ -326,6 +334,8 @@ export function WhatIfSheet(props: {
           <span className="wi-shift">plan {Math.round(props.planOdds.northbound * 100)}%</span>
         </div>
       </div>
+
+      {snap === "slim" && props.changed && <div className="btn-row wi-slim-apply">{applyButton}</div>}
 
       {snap === "half" && (
         <>

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BYPASS_VIA, DAY_ORDER, SHORT_PLACE, choiceNode, formatClock, formatHours, formatHoursUnit, type ChoiceDayId, type DayId, type Letter } from "../engine";
 import { nodePoint } from "../conditions/graph";
 import { CHOICE_DAYS } from "../state/whatIf";
@@ -188,6 +188,11 @@ export function Traverse(props: {
   const sandbox = Boolean(props.sandbox && wi);
   const night = sandbox && wi && mode === "day" && isChoiceDay(props.dayId) ? props.dayId : null;
   const ratio = mode === "day" ? W / DAY_H : W / TRIP_H;
+  // Turning the what-if on brings the map to the top of the screen, so it shows above the sheet.
+  const panel = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (sandbox) panel.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [sandbox]);
   const mapProps = {
     ...props,
     sandbox,
@@ -200,7 +205,7 @@ export function Traverse(props: {
   };
   return (
     <div className="screen">
-      <section className={`panel trv ${sandbox ? "sandbox" : ""}`} aria-label={sandbox ? "What-if map" : "Traverse map"}>
+      <section ref={panel} className={`panel trv ${sandbox ? "sandbox" : ""}`} aria-label={sandbox ? "What-if map" : "Traverse map"}>
         <div className="trv-head">
           <span className="label">
             {s.day.weekday.slice(0, 3)} {Number(s.day.date.slice(8))}
@@ -239,6 +244,7 @@ export function Traverse(props: {
                   disabled={wi.driven.has(night)}
                   onClick={() => wi.onPick(night, letter)}
                 >
+                  <small>{letter}</small>
                   {SHORT_PLACE[night][letter]}
                 </button>
               ))}

@@ -89,7 +89,7 @@ export default function App() {
   const [shareNote, setShareNote] = useState<string | null>(null);
   // The what-if is a layer on the Traverse map. Hiding it keeps the picks for later.
   const [wiShown, setWiShown] = useState<boolean>(() => whatIf != null);
-  const [snap, setSnap] = useState<SheetSnap>("half");
+  const [snap, setSnap] = useState<SheetSnap>("slim");
   const baseSchedules = useMemo(() => {
     const out = {} as Record<DayId, DaySchedule>;
     for (const id of DAY_ORDER) out[id] = daySchedule(baseline, input, id);
@@ -118,7 +118,7 @@ export default function App() {
     if (shared) {
       setWhatIf({ ...input, ...picksOf(shared) });
       setWiShown(true);
-      setSnap("half");
+      setSnap("slim");
       setSharedIn(true);
       setTab("traverse");
     }
@@ -248,7 +248,7 @@ export default function App() {
                 }
                 if (!whatIf) setWhatIf(input);
                 setWiShown(true);
-                setSnap("half");
+                setSnap("slim");
                 setUndo(null);
                 setShareNote(null);
               },
@@ -284,7 +284,7 @@ export default function App() {
             onTry={(day, letter) => {
               setWhatIf(withChoice(sandbox ?? input, day, letter));
               setWiShown(true);
-              setSnap("half");
+              setSnap("slim");
               setUndo(null);
               setShareNote(null);
               setDayId(day);
