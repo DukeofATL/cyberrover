@@ -2690,8 +2690,7 @@ input[type="range"] {
 }
 .wi-switch.on {
   border-style: solid;
-  background: var(--whatif);
-  color: var(--bg-0);
+  background: var(--bg-2);
 }
 .wi-switch .dot {
   position: absolute;
@@ -2718,8 +2717,7 @@ input[type="range"] {
   padding: 0 4px;
 }
 .wi-night .seg button.on {
-  background: var(--whatif);
-  color: var(--bg-0);
+  color: var(--whatif);
   border-color: var(--whatif);
 }
 .wi-night .seg button:disabled {
@@ -2773,9 +2771,8 @@ input[type="range"] {
   background: var(--panel);
   border: 1px solid var(--whatif);
   border-bottom: 0;
-  border-radius: 18px 18px 0 0;
+  border-radius: 16px 16px 0 0;
   padding: 0 var(--pad) 12px;
-  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.35);
 }
 .wi-applied {
   border-color: var(--line-hi);
