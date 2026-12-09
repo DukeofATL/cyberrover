@@ -47,6 +47,8 @@ export function Options(props: {
   /** The day picked in the strip above, shown first when it has a choice. */
   dayId: DayId;
   onPick: (day: ChoiceDayId, letter: Letter) => void;
+  /** Opens the pick on the Traverse map as a what-if, without changing the plan. */
+  onTry: (day: ChoiceDayId, letter: Letter) => void;
 }) {
   const { input, livePlan, schedules } = props;
   const [showKey, setShowKey] = useState(false);
@@ -181,6 +183,10 @@ export function Options(props: {
                 </button>
               </div>
             )}
+            <button className="btn ghost wide try-map" onClick={() => props.onTry(d.id, choice)}>
+              <Icon name="split" size={18} />
+              {choice === picked ? "Try on the map" : `Try ${SHORT_PLACE[d.id][choice]} on the map`}
+            </button>
           </section>
         );
       })}

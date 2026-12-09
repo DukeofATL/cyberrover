@@ -122,7 +122,7 @@ describe("screen words", () => {
 });
 
 describe("what-if on Traverse", () => {
-  it("tries picks without touching the plan, then makes them the plan and undoes it", async () => {
+  it("is a layer on the map: tries picks without touching the plan, then makes them the plan and undoes it", async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     localStorage.clear();
     const el = document.createElement("div");
@@ -130,26 +130,74 @@ describe("what-if on Traverse", () => {
     await act(async () => {
       createRoot(el).render(<App />);
     });
+    const plan = () => JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections;
+    const draft = () => JSON.parse(localStorage.getItem("cyberrover-whatif-v1") ?? "null")?.selections;
+    click(el.querySelectorAll(".sols .sol")[0]);
     click(byText(el, ".tabs .tab", "TRAVERSE"));
-    click(el.querySelector(".wi-start"));
-    expect(el.querySelector(".wi")).not.toBeNull();
+    expect(el.querySelector(".wi-sheet")).toBeNull();
+    click(el.querySelector(".wi-switch"));
+    expect(el.querySelector(".wi-sheet.half")).not.toBeNull();
     expect(el.querySelector(".trv.sandbox")).not.toBeNull();
-    expect(byText(el, ".wi-days .btn", "Same as your plan")).toBeTruthy();
-    const wedRow = el.querySelectorAll(".wi-pick")[0];
-    click(byText(wedRow, "button", "Daytona"));
+    // The map sits above the sheet: the switch and the night picker are in the map panel, not under it.
+    expect(el.querySelector(".trv .wi-night")).not.toBeNull();
+    expect(byText(el, ".wi-sheet .btn", "Same as your plan")).toBeTruthy();
+    // The two other places Wednesday could end are rings on the map.
+    expect(el.querySelectorAll(".map-ring")).toHaveLength(2);
+    click(byText(el, ".wi-night button", "Daytona"));
     expect(el.textContent).toContain("BETHANY FRI");
     expect(el.querySelector(".wi-day .wi-shift")?.textContent).toMatch(/earlier|later|same/);
     // The plan is untouched until the button.
-    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("A");
-    click(byText(el, ".wi-days .btn", "Make this the plan"));
-    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("C");
+    expect(plan().WED).toBe("A");
+    expect(draft().WED).toBe("C");
+    // A ring ends the night there.
+    const ring = Array.from(el.querySelectorAll(".map-ring")).find((b) => b.getAttribute("aria-label")?.includes("St. Augustine"));
+    click(ring);
+    expect(draft().WED).toBe("B");
+    click(byText(el, ".wi-night button", "Daytona"));
+    // The grab bar steps the sheet: half to slim and back.
+    click(el.querySelector(".wi-grab"));
+    expect(el.querySelector(".wi-sheet.slim")).not.toBeNull();
+    click(el.querySelector(".wi-grab"));
+    expect(el.querySelector(".wi-sheet.half")).not.toBeNull();
+    click(byText(el, ".wi-sheet .btn", "Make this the plan"));
+    expect(plan().WED).toBe("C");
+    expect(el.querySelector(".wi-sheet")).toBeNull();
     expect(el.textContent).toContain("These picks are now the plan.");
-    click(byText(el, ".wi-done .btn", "Undo"));
-    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("A");
-    // Back to plan drops the sandbox.
-    click(el.querySelector(".wi-start"));
-    click(byText(el, ".wi-days .btn", "Back to plan"));
-    expect(el.querySelector(".wi")).toBeNull();
+    click(byText(el, ".wi-applied .btn", "Undo"));
+    expect(plan().WED).toBe("A");
+    // Hiding keeps the picks; the switch shows a dot until it opens again.
+    click(el.querySelector(".wi-switch"));
+    click(byText(el, ".wi-night button", "Daytona"));
+    click(el.querySelector(".wi-switch"));
+    expect(el.querySelector(".wi-sheet")).toBeNull();
+    expect(el.querySelector(".wi-switch .dot")).not.toBeNull();
+    expect(draft().WED).toBe("C");
+    click(el.querySelector(".wi-switch"));
+    expect(byText(el, ".wi-night button", "Daytona")?.getAttribute("aria-pressed")).toBe("true");
+    // Clear drops it.
+    click(byText(el, ".wi-sheet .btn", "All settings"));
+    expect(el.querySelector(".wi-sheet.full")).not.toBeNull();
+    click(byText(el, ".wi-sheet .btn", "Clear the what-if"));
+    expect(el.querySelector(".wi-sheet")).toBeNull();
     expect(localStorage.getItem("cyberrover-whatif-v1")).toBeNull();
+  });
+
+  it("opens a pick from Options on the map without changing the plan", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    localStorage.clear();
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    await act(async () => {
+      createRoot(el).render(<App />);
+    });
+    click(byText(el, ".tabs .tab", "OPTIONS"));
+    const thu = Array.from(el.querySelectorAll(".opt-day")).find((p) => p.getAttribute("aria-label") === "Where Thursday ends")!;
+    click(byText(thu, ".opt", "C"));
+    click(thu.querySelector(".try-map"));
+    expect(el.querySelector(".wi-sheet")).not.toBeNull();
+    expect(el.querySelector(".trv.sandbox")).not.toBeNull();
+    expect(JSON.parse(localStorage.getItem("cyberrover-whatif-v1")!).selections.THU).toBe("C");
+    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.THU).not.toBe("C");
+    expect(byText(el, ".wi-night button", "Colonial Heights")?.getAttribute("aria-pressed")).toBe("true");
   });
 });

@@ -5,7 +5,7 @@ import { tripAbs } from "./conditions/time";
 import { userNotes } from "./conditions/live";
 import { useTripState } from "./state/useTripState";
 import { lockDriven, samePlan, shareUrl, takeSharedPicks, useWhatIfState } from "./state/whatIf";
-import { WhatIfPanel, WhatIfStart } from "./ui/WhatIf";
+import { AppliedBar, WhatIfSheet, type SheetSnap } from "./ui/WhatIf";
 import type { PlanInput } from "./engine";
 import { daySchedule, scheduleTone, type DaySchedule } from "./rover/schedule";
 import { activeDay, readTrack } from "./rover/tracking";
@@ -87,6 +87,9 @@ export default function App() {
   const [sharedIn, setSharedIn] = useState(false);
   const [undo, setUndo] = useState<PlanInput | null>(null);
   const [shareNote, setShareNote] = useState<string | null>(null);
+  // The what-if is a layer on the Traverse map. Hiding it keeps the picks for later.
+  const [wiShown, setWiShown] = useState<boolean>(() => whatIf != null);
+  const [snap, setSnap] = useState<SheetSnap>("half");
   const baseSchedules = useMemo(() => {
     const out = {} as Record<DayId, DaySchedule>;
     for (const id of DAY_ORDER) out[id] = daySchedule(baseline, input, id);
@@ -100,7 +103,7 @@ export default function App() {
     [baseSchedules, Math.floor(nowAbs)],
   );
   const sandbox = useMemo(() => (whatIf ? lockDriven(whatIf, input, driven) : null), [whatIf, input, driven]);
-  const sandboxPlan = useMemo(() => (sandbox && tab === "traverse" ? planTrip(sandbox) : null), [sandbox, tab]);
+  const sandboxPlan = useMemo(() => (sandbox && wiShown && tab === "traverse" ? planTrip(sandbox) : null), [sandbox, wiShown, tab]);
   const sandboxSchedules = useMemo(() => {
     if (!sandbox || !sandboxPlan) return null;
     const out = {} as Record<DayId, DaySchedule>;
@@ -108,11 +111,14 @@ export default function App() {
     return out;
   }, [sandbox, sandboxPlan]);
   const sandboxOdds = useMemo(() => (sandbox && sandboxPlan ? tripOdds(sandbox, 400) : null), [sandbox, sandboxPlan]);
+  const showSandbox = wiShown && sandbox != null;
 
   useEffect(() => {
     const shared = takeSharedPicks();
     if (shared) {
       setWhatIf({ ...input, ...picksOf(shared) });
+      setWiShown(true);
+      setSnap("half");
       setSharedIn(true);
       setTab("traverse");
     }
@@ -166,7 +172,7 @@ export default function App() {
 
   return (
     <TruckProvider value={truck}>
-    <div className="app">
+    <div className={`app ${tab === "traverse" && (showSandbox || undo) ? "with-sheet" : ""}`}>
       <header className="topbar">
         <h1 className="brand">
           <Patch key={spin} master="large" orbit={spin ? 1 : undefined} />
@@ -229,69 +235,41 @@ export default function App() {
         )}
         {tab === "traverse" && (
           <Traverse
-            schedules={sandboxSchedules ?? schedules}
-            sandbox={sandboxSchedules != null}
-            top={
-              sandbox && sandboxSchedules && sandboxOdds ? (
-                <WhatIfPanel
-                  sandbox={sandbox}
-                  driven={driven}
-                  schedules={sandboxSchedules}
-                  planSchedules={baseSchedules}
-                  odds={sandboxOdds}
-                  planOdds={odds}
-                  changed={!samePlan(sandbox, input)}
-                  shared={sharedIn}
-                  shareNote={shareNote}
-                  onChange={(next) => {
-                    setWhatIf(next);
-                    setShareNote(null);
-                  }}
-                  onApply={() => {
-                    setUndo(input);
-                    setInput({ ...input, ...picksOf(sandbox) });
-                    setWhatIf(null);
-                    setSharedIn(false);
-                    setShareNote(null);
-                  }}
-                  onExit={() => {
-                    setWhatIf(null);
-                    setSharedIn(false);
-                    setShareNote(null);
-                  }}
-                  onShare={() => void sharePicks(sandbox)}
-                />
-              ) : (
-                <WhatIfStart
-                  onStart={() => {
-                    setWhatIf(input);
-                    setUndo(null);
-                    setShareNote(null);
-                  }}
-                  applied={
-                    undo
-                      ? {
-                          onUndo: () => {
-                            setInput(undo);
-                            setUndo(null);
-                            setShareNote(null);
-                          },
-                          onShare: () => void sharePicks(input),
-                          note: shareNote,
-                        }
-                      : null
-                  }
-                />
-              )
-            }
+            schedules={showSandbox && sandboxSchedules ? sandboxSchedules : schedules}
+            planSchedules={baseSchedules}
+            sandbox={showSandbox}
+            whatIf={{
+              on: wiShown,
+              saved: whatIf != null && !samePlan(whatIf, input),
+              onToggle: () => {
+                if (wiShown) {
+                  setWiShown(false);
+                  return;
+                }
+                if (!whatIf) setWhatIf(input);
+                setWiShown(true);
+                setSnap("half");
+                setUndo(null);
+                setShareNote(null);
+              },
+              picks: (sandbox ?? input).selections,
+              driven,
+              onPick: (day, letter) => {
+                if (!sandbox) return;
+                setWhatIf(withChoice(sandbox, day, letter));
+                setShareNote(null);
+              },
+              onOpenDay: () => setSnap((s) => (s === "slim" ? "half" : s)),
+            }}
             dayId={dayId}
             activeDay={tracking}
             reading={reading}
             gpsPoint={fix?.point ?? null}
-            route={input.route ?? "I95"}
+            route={(showSandbox && sandbox ? sandbox.route : input.route) ?? "I95"}
             onPickDay={(id) => {
               setDayId(id);
-              setTab("today");
+              // With the what-if open, a picked day stays on the map.
+              if (!showSandbox) setTab("today");
             }}
           />
         )}
@@ -303,6 +281,15 @@ export default function App() {
             schedules={schedules}
             dayId={dayId}
             onPick={(day, letter) => setInput(withChoice(input, day, letter))}
+            onTry={(day, letter) => {
+              setWhatIf(withChoice(sandbox ?? input, day, letter));
+              setWiShown(true);
+              setSnap("half");
+              setUndo(null);
+              setShareNote(null);
+              setDayId(day);
+              setTab("traverse");
+            }}
           />
         )}
         {tab === "log" && (
@@ -336,6 +323,58 @@ export default function App() {
           </div>
         </div>}
       </main>
+
+      {tab === "traverse" && showSandbox && sandbox && sandboxSchedules && sandboxOdds && (
+        <WhatIfSheet
+          sandbox={sandbox}
+          driven={driven}
+          schedules={sandboxSchedules}
+          planSchedules={baseSchedules}
+          odds={sandboxOdds}
+          planOdds={odds}
+          changed={!samePlan(sandbox, input)}
+          shared={sharedIn}
+          shareNote={shareNote}
+          dayId={dayId}
+          snap={snap}
+          onSnap={setSnap}
+          onChange={(next) => {
+            setWhatIf(next);
+            setShareNote(null);
+          }}
+          onApply={() => {
+            setUndo(input);
+            setInput({ ...input, ...picksOf(sandbox) });
+            setWhatIf(null);
+            setWiShown(false);
+            setSharedIn(false);
+            setShareNote(null);
+          }}
+          onHide={() => setWiShown(false)}
+          onClear={() => {
+            setWhatIf(null);
+            setWiShown(false);
+            setSharedIn(false);
+            setShareNote(null);
+          }}
+          onShare={() => void sharePicks(sandbox)}
+        />
+      )}
+      {tab === "traverse" && !showSandbox && undo && (
+        <AppliedBar
+          onUndo={() => {
+            setInput(undo);
+            setUndo(null);
+            setShareNote(null);
+          }}
+          onShare={() => void sharePicks(input)}
+          onClose={() => {
+            setUndo(null);
+            setShareNote(null);
+          }}
+          note={shareNote}
+        />
+      )}
 
       <nav className="tabs" aria-label="Sections">
         {(["today", "traverse", "options", "log"] as const).map((name) => (

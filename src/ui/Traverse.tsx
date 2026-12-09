@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { BYPASS_VIA, DAY_ORDER, formatClock, formatHours, formatHoursUnit, type DayId } from "../engine";
+import { BYPASS_VIA, DAY_ORDER, SHORT_PLACE, choiceNode, formatClock, formatHours, formatHoursUnit, type ChoiceDayId, type DayId, type Letter } from "../engine";
+import { nodePoint } from "../conditions/graph";
+import { CHOICE_DAYS } from "../state/whatIf";
 import type { LatLon } from "../conditions/types";
 import { scheduleTone, type DaySchedule } from "../rover/schedule";
 import type { TrackReading } from "../rover/tracking";
@@ -8,6 +10,8 @@ import { shortStop, townOf } from "./BatteryRoute";
 import { clockParts } from "./Today";
 
 const W = 340;
+const DAY_H = 520;
+const TRIP_H = 720;
 const NORTH: DayId[] = ["WED", "THU", "FRI"];
 const RETURN_SHIFT = 7;
 const WHOLE = { minLat: 25.9, maxLat: 41.9, minLon: -81.6, maxLon: -72.4 };
@@ -141,8 +145,31 @@ function Driven({ xy, schedule, reading }: { xy: Proj; schedule: DaySchedule; re
   );
 }
 
+/** The what-if layer's controls on the map. */
+export interface WhatIfLayer {
+  /** True while the map shows the what-if. */
+  on: boolean;
+  /** True when a what-if that differs from the plan is saved but hidden. */
+  saved: boolean;
+  onToggle: () => void;
+  /** Where each night ends in the what-if. */
+  picks: Record<ChoiceDayId, Letter>;
+  driven: ReadonlySet<DayId>;
+  onPick: (day: ChoiceDayId, letter: Letter) => void;
+  /** A stop card was tapped: show that day in the sheet. */
+  onOpenDay: () => void;
+}
+
+const LETTERS: Letter[] = ["A", "B", "C"];
+
+function isChoiceDay(id: DayId): id is ChoiceDayId {
+  return (CHOICE_DAYS as DayId[]).includes(id);
+}
+
 export function Traverse(props: {
   schedules: Record<DayId, DaySchedule>;
+  /** The plan's own schedules, drawn faint under the what-if. */
+  planSchedules?: Record<DayId, DaySchedule>;
   /** The day the strip above has picked. */
   dayId: DayId;
   /** The day tracking is reading. */
@@ -151,38 +178,84 @@ export function Traverse(props: {
   gpsPoint: LatLon | null;
   route: "I95" | "BYPASS";
   onPickDay: (day: DayId) => void;
-  /** The what-if panel, or the button that opens it. */
-  top?: ReactNode;
   /** True while the map shows the what-if instead of the plan. */
   sandbox?: boolean;
+  whatIf?: WhatIfLayer;
 }) {
   const [mode, setMode] = useState<"day" | "trip">("day");
   const s = props.schedules[props.dayId];
+  const wi = props.whatIf;
+  const sandbox = Boolean(props.sandbox && wi);
+  const night = sandbox && wi && mode === "day" && isChoiceDay(props.dayId) ? props.dayId : null;
+  const ratio = mode === "day" ? W / DAY_H : W / TRIP_H;
+  const mapProps = {
+    ...props,
+    sandbox,
+    ratio,
+    onPickDay: (id: DayId) => {
+      // In the what-if, a tap on a route opens its day on this map instead of leaving for Today.
+      if (sandbox) setMode("day");
+      props.onPickDay(id);
+    },
+  };
   return (
     <div className="screen">
-      {props.top}
-      <section className={`panel trv ${props.sandbox ? "sandbox" : ""}`} aria-label={props.sandbox ? "What-if map" : "Traverse map"}>
+      <section className={`panel trv ${sandbox ? "sandbox" : ""}`} aria-label={sandbox ? "What-if map" : "Traverse map"}>
         <div className="trv-head">
           <span className="label">
-            {s.day.weekday.slice(0, 3)} {Number(s.day.date.slice(8))} · {SOL[props.dayId]}
+            {s.day.weekday.slice(0, 3)} {Number(s.day.date.slice(8))}
+            <span className="wide-only"> · {SOL[props.dayId]}</span>
           </span>
-          <div className="toggle" role="group" aria-label="Map view">
-            <button className={mode === "day" ? "on" : ""} aria-pressed={mode === "day"} onClick={() => setMode("day")}>
-              Day
-            </button>
-            <button className={mode === "trip" ? "on" : ""} aria-pressed={mode === "trip"} onClick={() => setMode("trip")}>
-              Whole trip
-            </button>
+          <div className="trv-tools">
+            <div className="toggle" role="group" aria-label="Map view">
+              <button className={mode === "day" ? "on" : ""} aria-pressed={mode === "day"} onClick={() => setMode("day")}>
+                Day
+              </button>
+              <button className={mode === "trip" ? "on" : ""} aria-pressed={mode === "trip"} onClick={() => setMode("trip")}>
+                Whole trip
+              </button>
+            </div>
+            {wi && (
+              <button className={`wi-switch ${wi.on ? "on" : ""}`} aria-pressed={wi.on} onClick={wi.onToggle}>
+                <Icon name="split" size={15} />
+                What if
+                {wi.saved && !wi.on && <i className="dot" aria-label="saved" />}
+              </button>
+            )}
           </div>
         </div>
-        {mode === "day" ? <DayMap {...props} /> : <TripMap {...props} />}
+        {night && wi && (
+          <div className="wi-night">
+            <span className="label">
+              {s.day.weekday} ends at
+              {wi.driven.has(night) && <small>Driven</small>}
+            </span>
+            <div className="seg" role="group" aria-label={`Where ${s.day.weekday} ends`}>
+              {LETTERS.map((letter) => (
+                <button
+                  key={letter}
+                  className={wi.picks[night] === letter ? "on" : ""}
+                  aria-pressed={wi.picks[night] === letter}
+                  disabled={wi.driven.has(night)}
+                  onClick={() => wi.onPick(night, letter)}
+                >
+                  {SHORT_PLACE[night][letter]}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {mode === "day" ? <DayMap {...mapProps} night={night} /> : <TripMap {...mapProps} />}
       </section>
-      {!props.sandbox && (mode === "day" ? <DaySummary schedule={s} /> : <TripSummary schedules={props.schedules} />)}
+      {!sandbox && (mode === "day" ? <DaySummary schedule={s} /> : <TripSummary schedules={props.schedules} />)}
       <p className="note" style={{ padding: "0 4px" }}>
-        Routes trace the {props.sandbox ? "what-if" : "planned"} stops, not road geometry.{" "}
-        {props.sandbox ? "Tap a stop or route to switch days." : mode === "day" ? "Tap a stop to open it on Today." : "Tap a route to open its day."}
+        {sandbox
+          ? mode === "day"
+            ? `Rose is the what-if and gray dashes are your plan.${night && !wi?.driven.has(night) ? " Tap a dashed ring to end the night there." : ""}`
+            : "Rose is the what-if and gray is your plan. Tap a route to open its day."
+          : `Routes trace the planned stops, not road geometry. ${mode === "day" ? "Tap a stop to open it on Today." : "Tap a route to open its day."}`}
       </p>
-      {!props.sandbox && <RoverRing />}
+      {!sandbox && <RoverRing />}
     </div>
   );
 }
@@ -197,19 +270,32 @@ interface CardSpec {
   kind: "start" | "charge" | "opt" | "end";
 }
 
-function DayMap(props: {
+interface MapProps {
   schedules: Record<DayId, DaySchedule>;
+  planSchedules?: Record<DayId, DaySchedule>;
   dayId: DayId;
   activeDay: DayId;
   reading: TrackReading | null;
   gpsPoint: LatLon | null;
   route: "I95" | "BYPASS";
   onPickDay: (day: DayId) => void;
-}) {
+  sandbox: boolean;
+  /** Width over height, so the what-if can fit the map above its sheet. */
+  ratio: number;
+  whatIf?: WhatIfLayer;
+}
+
+function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   const s = props.schedules[props.dayId];
-  const H = 520;
-  const lats = s.line.map((p) => p.lat);
-  const lons = s.line.map((p) => p.lon);
+  const H = DAY_H;
+  const plan = props.sandbox ? props.planSchedules?.[props.dayId] ?? null : null;
+  // The other places this night could end, as rings to tap.
+  const night = props.night;
+  const rings = night && props.whatIf
+    ? LETTERS.filter((letter) => letter !== props.whatIf!.picks[night]).map((letter) => ({ letter, point: nodePoint(choiceNode(night, letter)) }))
+    : [];
+  const lats = [...s.line.map((p) => p.lat), ...rings.map((r) => r.point.lat), ...(plan ? plan.line.map((p) => p.lat) : [])];
+  const lons = [...s.line.map((p) => p.lon), ...rings.map((r) => r.point.lon), ...(plan ? plan.line.map((p) => p.lon) : [])];
   const pad = 0.12;
   const bounds = {
     minLat: Math.min(...lats) - pad,
@@ -329,8 +415,8 @@ function DayMap(props: {
   });
 
   return (
-    <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${SOL[props.dayId]} route with its stops`}>
+    <div className="map" style={{ aspectRatio: `${W} / ${H}`, ["--ratio" as string]: props.ratio }}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${SOL[props.dayId]} ${props.sandbox ? "what-if " : ""}route with its stops`}>
         <Land xy={xy} />
         {oceanY != null && (
           <text x={W * 0.75} y={oceanY + 4} fontSize={11} fill="var(--text-3)" fillOpacity={0.6} fontFamily="var(--font-mono)" letterSpacing="0.3em" textAnchor="middle">
@@ -349,8 +435,27 @@ function DayMap(props: {
             transform={NORTH.includes(id) ? undefined : `translate(${RETURN_SHIFT},0)`}
           />
         ))}
-        <path d={pathOf(s.line, xy)} fill="none" stroke="var(--text-1)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+        {plan && <path d={pathOf(plan.line, xy)} fill="none" stroke="var(--text-2)" strokeOpacity={0.7} strokeWidth={2} strokeDasharray="5 5" strokeLinecap="round" />}
+        <path
+          d={pathOf(s.line, xy)}
+          fill="none"
+          stroke={props.sandbox ? "var(--whatif)" : "var(--text-1)"}
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
         {tracking && <Driven xy={xy} schedule={s} reading={tracking} />}
+        {rings.map((r) => {
+          const [x, y] = xy(r.point);
+          return (
+            <g key={r.letter} className="wi-ring">
+              <circle cx={x} cy={y} r={12} fill="var(--bg-0)" stroke="var(--whatif)" strokeWidth={2} strokeDasharray="4 3" />
+              <text x={x} y={y + 4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--whatif)">
+                {r.letter}
+              </text>
+            </g>
+          );
+        })}
         <Bridge xy={xy} route={props.route} />
         {nodes}
         {rover && props.gpsPoint && <Rover xy={xy} point={props.gpsPoint} />}
@@ -360,37 +465,59 @@ function DayMap(props: {
           key={c.key}
           className={`map-card ${c.kind === "charge" ? "charge" : c.kind === "opt" ? "opt" : ""}`}
           style={{ top: `${(ys[i] / H) * 100}%` }}
-          onClick={() => props.onPickDay(props.dayId)}
-          aria-label={`${c.name}, ${c.sub}. Open on Today.`}
+          onClick={() => (props.sandbox && props.whatIf ? props.whatIf.onOpenDay() : props.onPickDay(props.dayId))}
+          aria-label={`${c.name}, ${c.sub}. ${props.sandbox ? "Show this day." : "Open on Today."}`}
         >
           <span className="n">{c.name}</span>
           <span className="s">{c.sub}</span>
           <Icon name="chev" size={16} />
         </button>
       ))}
+      {night &&
+        props.whatIf &&
+        !props.whatIf.driven.has(night) &&
+        rings.map((r) => {
+          const [x, y] = xy(r.point);
+          return (
+            <button
+              key={r.letter}
+              className="map-ring"
+              style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` }}
+              onClick={() => props.whatIf!.onPick(night, r.letter)}
+              aria-label={`End ${s.day.weekday} at ${SHORT_PLACE[night][r.letter]}`}
+              title={SHORT_PLACE[night][r.letter]}
+            />
+          );
+        })}
     </div>
   );
 }
 
-function TripMap(props: {
-  schedules: Record<DayId, DaySchedule>;
-  dayId: DayId;
-  activeDay: DayId;
-  reading: TrackReading | null;
-  gpsPoint: LatLon | null;
-  route: "I95" | "BYPASS";
-  onPickDay: (day: DayId) => void;
-}) {
+function TripMap(props: MapProps) {
   const { schedules } = props;
-  const H = 720;
+  const H = TRIP_H;
+  const plan = props.sandbox ? props.planSchedules ?? null : null;
   const xy = projector(WHOLE, { x: 20, y: 20, w: W - 40, h: H - 40 });
   const activeIndex = DAY_ORDER.indexOf(props.activeDay);
   const tracking = props.reading?.onRoute ? props.reading : null;
   const rover = props.gpsPoint ? roverBox(xy(props.gpsPoint)) : null;
   return (
-    <div className="map" style={{ aspectRatio: `${W} / ${H}` }}>
+    <div className="map" style={{ aspectRatio: `${W} / ${H}`, ["--ratio" as string]: props.ratio }}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route from home to Bethany and back, with overnight stops">
         <Land xy={xy} />
+        {plan &&
+          DAY_ORDER.map((id) => (
+            <path
+              key={`plan-${id}`}
+              d={pathOf(plan[id].line, xy)}
+              fill="none"
+              stroke="var(--text-2)"
+              strokeOpacity={0.6}
+              strokeWidth={1.6}
+              strokeDasharray="4 4"
+              transform={NORTH.includes(id) ? undefined : `translate(${RETURN_SHIFT},0)`}
+            />
+          ))}
         {DAY_ORDER.map((id) => {
           const s = schedules[id];
           const north = NORTH.includes(id);
@@ -404,7 +531,7 @@ function TripMap(props: {
               <path
                 d={pathOf(s.line, xy)}
                 fill="none"
-                stroke={picked || done ? "var(--text-1)" : north ? "var(--text-2)" : "var(--text-3)"}
+                stroke={props.sandbox ? "var(--whatif)" : picked || done ? "var(--text-1)" : north ? "var(--text-2)" : "var(--text-3)"}
                 strokeOpacity={picked || done ? 1 : north ? 0.9 : 0.7}
                 strokeWidth={picked ? 3.4 : done ? 3 : north ? 2.2 : 1.8}
                 strokeDasharray={picked || done || north ? undefined : "5 5"}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WEATHER_WORDS, weatherCase, weatherPatch } from "./weather";
 import {
   DAY_ORDER,
@@ -79,41 +79,71 @@ function oddsTone(share: number): Tone {
   return share >= 0.7 ? "ok" : share >= 0.4 ? "warn" : "fail";
 }
 
-export function WhatIfStart(props: { onStart: () => void; applied: { onUndo: () => void; onShare: () => void; note: string | null } | null }) {
-  if (props.applied) {
-    return (
-      <section className="panel wi-done" aria-label="Plan changed">
-        <div className="row">
-          <Icon name="check" size={18} />
-          <span className="grow">These picks are now the plan.</span>
-        </div>
-        <div className="btn-row">
-          <button className="btn ghost" onClick={props.applied.onUndo}>
-            <Icon name="undo" size={18} />
-            Undo
-          </button>
-          <button className="btn" onClick={props.applied.onShare}>
-            <Icon name="share" size={18} />
-            Send to Kat
-          </button>
-        </div>
-        {props.applied.note && <p className="note">{props.applied.note}</p>}
-      </section>
-    );
-  }
+/** How far the what-if sheet is pulled up. */
+export type SheetSnap = "slim" | "half" | "full";
+const SNAPS: SheetSnap[] = ["slim", "half", "full"];
+
+/** After "Make this the plan": a bar in the sheet's place with Undo and Send to Kat. */
+export function AppliedBar(props: { onUndo: () => void; onShare: () => void; onClose: () => void; note: string | null }) {
+  const ref = useSheetHeight();
   return (
-    <button className="panel wi-start" onClick={props.onStart}>
-      <Icon name="split" size={22} />
-      <span className="grow">
-        <b>What if?</b>
-        <span>Try other picks and see every ETA change. Your plan stays put.</span>
-      </span>
-      <Icon name="chev" size={16} />
-    </button>
+    <section className="wi-applied" aria-label="Plan changed" ref={ref}>
+      <div className="row">
+        <Icon name="check" size={18} />
+        <span className="grow">These picks are now the plan.</span>
+        <button className="icon-btn" onClick={props.onClose} aria-label="Close" title="Close">
+          <Icon name="x" size={18} />
+        </button>
+      </div>
+      <div className="btn-row">
+        <button className="btn ghost" onClick={props.onUndo}>
+          <Icon name="undo" size={18} />
+          Undo
+        </button>
+        <button className="btn" onClick={props.onShare}>
+          <Icon name="share" size={18} />
+          Send to Kat
+        </button>
+      </div>
+      {props.note && <p className="note">{props.note}</p>}
+    </section>
   );
 }
 
-export function WhatIfPanel(props: {
+/** Publishes the sheet's height as --sheet-h, so the page and the map leave room for it. */
+function useSheetHeight() {
+  const ref = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--sheet-h", `${Math.round(el.getBoundingClientRect().height)}px`);
+    publish();
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+    watch?.observe(el);
+    return () => {
+      watch?.disconnect();
+      root.style.removeProperty("--sheet-h");
+    };
+  }, []);
+  return ref;
+}
+
+function Clock({ abs }: { abs: number }) {
+  const text = formatClock(abs);
+  return (
+    <>
+      {text.replace(/ ([AP]M)$/, "")}
+      <small>{text.slice(-2)}</small>
+    </>
+  );
+}
+
+/**
+ * The what-if, as a sheet over the map. Slim shows the trip's three numbers, half adds the day on the
+ * map, and full holds every setting. The map above it redraws with each change.
+ */
+export function WhatIfSheet(props: {
   sandbox: PlanInput;
   /** Days already driven. Their picks and times are fixed. */
   driven: ReadonlySet<DayId>;
@@ -124,15 +154,32 @@ export function WhatIfPanel(props: {
   changed: boolean;
   shared: boolean;
   shareNote: string | null;
+  /** The day the map shows. */
+  dayId: DayId;
+  snap: SheetSnap;
+  onSnap: (snap: SheetSnap) => void;
   onChange: (next: PlanInput) => void;
   onApply: () => void;
-  onExit: () => void;
+  /** Hides the layer and keeps the picks for later. */
+  onHide: () => void;
+  /** Drops the picks. */
+  onClear: () => void;
   onShare: () => void;
 }) {
-  const { sandbox, schedules, planSchedules, odds } = props;
+  const { sandbox, schedules, planSchedules, odds, snap } = props;
+  const ref = useSheetHeight();
   const [timeNote, setTimeNote] = useState<string | null>(null);
+  const grabFrom = useRef<number | null>(null);
+  const swiped = useRef(false);
   const set = (patch: Partial<PlanInput>) => props.onChange({ ...sandbox, ...patch });
   const window = sandbox.workWindow ?? { start: "13:00", end: "15:00" };
+
+  // A full sheet scrolls on its own; start it at the top each time it opens.
+  useEffect(() => {
+    if (snap === "full" && ref.current) ref.current.scrollTop = 0;
+  }, [snap, ref]);
+
+  const step = (by: number) => props.onSnap(SNAPS[Math.max(0, Math.min(SNAPS.length - 1, SNAPS.indexOf(snap) + by))]);
 
   const fri = arriveOf(schedules.FRI);
   const home = arriveOf(schedules.WEDR);
@@ -164,201 +211,263 @@ export function WhatIfPanel(props: {
     set({ workWindow: { start, end } });
   };
 
-  return (
-    <>
-      <section className="panel wi" aria-label="What-if">
-        <div className="wi-head">
-          <span className="pill wi-tag">
-            <Icon name="split" size={13} /> WHAT-IF
+  const dayRow = (id: DayId, withLeave: boolean) => {
+    const s = schedules[id];
+    const shift = arriveOf(s) - arriveOf(planSchedules[id]);
+    const notes = dayNotes(s, sandbox);
+    const low = Math.round(s.soc.lowest * 100);
+    const locked = id === "FRI" || props.driven.has(id);
+    return (
+      <li key={id} className="wi-day">
+        <div className="top">
+          <span className="n">{SOL[id].replace("SOL ", "S")}</span>
+          <span className="d">
+            <b>{DEP_DAY[id]}</b> to {townOf(s.day.toName)}
           </span>
-          <span className="grow">Not your plan yet · typical traffic</span>
-          <button className="icon-btn" onClick={props.onExit} aria-label="Back to plan" title="Back to plan">
-            <Icon name="x" size={18} />
-          </button>
+          <span className="t">{formatClock(arriveOf(s))}</span>
         </div>
-        {props.shared && <p className="note">These picks came from a shared link. Make them the plan to keep them.</p>}
-
-        <div className="wi-nums">
-          <div className="big-num">
-            <span className="v">{formatClock(fri).replace(/ ([AP]M)$/, "")}<small>{formatClock(fri).slice(-2)}</small></span>
-            <span className="label">BETHANY FRI</span>
-            <span className={`wi-shift ${shiftTone(friShift)}`}>{shiftWords(friShift)}</span>
-          </div>
-          <div className="big-num">
-            <span className="v">{formatClock(home).replace(/ ([AP]M)$/, "")}<small>{formatClock(home).slice(-2)}</small></span>
-            <span className="label">HOME WED 30</span>
-            <span className={`wi-shift ${shiftTone(homeShift)}`}>{shiftWords(homeShift)}</span>
-          </div>
-          <div className="big-num">
-            <span className={`v tone-${oddsTone(odds.northbound)}`}>
-              {Math.round(odds.northbound * 100)}
-              <small>%</small>
+        <div className="sub">
+          <span className={`wi-shift ${shiftTone(shift)}`}>{shiftWords(shift)}</span>
+          <span>
+            {formatHours(s.day.driveHours.likely)} h drive · {Math.round(chargeMinutes(s))} min charging ·{" "}
+            <span className={low < 20 ? "tone-warn" : ""}>low {low}%</span>
+          </span>
+        </div>
+        {notes.length > 0 && (
+          <ul className="wi-notes">
+            {notes.map((note) => (
+              <li key={note.text} className={`tone-${note.tone}`}>
+                {note.text}
+              </li>
+            ))}
+          </ul>
+        )}
+        {withLeave && (
+          <div className={`dep wi-leave ${locked ? "locked" : ""}`}>
+            <span className="d">
+              Leave
+              {id === "FRI" && <small>Locked</small>}
+              {id !== "FRI" && props.driven.has(id) && <small>Driven</small>}
             </span>
-            <span className="label">NORTH HOLDS</span>
-            <span className="wi-shift">plan {Math.round(props.planOdds.northbound * 100)}%</span>
+            <TimeField id={`wi-day-dep-${id}`} label={`${DEP_DAY[id]} leave`} value={sandbox.departures[id]} locked={locked} onChange={(value) => setDeparture(id, value)} />
           </div>
-        </div>
-        <p className="note">
-          North holds means every day north stays under {LIMIT_HOURS} hours of driving and you reach Bethany by 7:00 PM Friday. The return stays under {LIMIT_HOURS}{" "}
-          hours {Math.round(returnOdds * 100)}% of the time. Driving totals {formatHours(driveTotal / 60)} h,{" "}
-          {formatHours(driveTotal / 60) === formatHours(planDriveTotal / 60)
-            ? "same as plan"
-            : shiftWords(Math.sign(driveTotal - planDriveTotal) * Math.max(3, Math.abs(driveTotal - planDriveTotal))).replace("later", "more").replace("earlier", "less")}
-          .
-        </p>
+        )}
+      </li>
+    );
+  };
 
-        <div className="wi-levers">
-          <span className="label">Where each night ends</span>
-          {CHOICE_DAYS.map((id) => {
-            const locked = props.driven.has(id);
-            return (
-              <div className="wi-pick" key={id}>
+  const applyButton = (
+    <button className="btn solid big" onClick={props.onApply} disabled={!props.changed}>
+      {props.changed ? "Make this the plan" : "Same as your plan"}
+    </button>
+  );
+
+  return (
+    <section className={`wi wi-sheet ${snap}`} aria-label="What-if" ref={ref}>
+      <button
+        className="wi-grab"
+        aria-label={snap === "slim" ? "Show the day" : snap === "half" ? "Show less" : "Show less"}
+        aria-expanded={snap !== "slim"}
+        onPointerDown={(e) => {
+          grabFrom.current = e.clientY;
+          swiped.current = false;
+        }}
+        onPointerUp={(e) => {
+          if (grabFrom.current == null) return;
+          const dy = e.clientY - grabFrom.current;
+          grabFrom.current = null;
+          if (Math.abs(dy) > 24) {
+            swiped.current = true;
+            step(dy < 0 ? 1 : -1);
+          }
+        }}
+        onClick={() => {
+          if (swiped.current) {
+            swiped.current = false;
+            return;
+          }
+          props.onSnap(snap === "slim" ? "half" : snap === "half" ? "slim" : "half");
+        }}
+      >
+        <span className="bar" />
+      </button>
+      <div className="wi-head">
+        <span className="pill wi-tag">
+          <Icon name="split" size={13} /> WHAT-IF
+        </span>
+        <span className="grow">Not your plan yet · typical traffic</span>
+        <button className="icon-btn" onClick={props.onHide} aria-label="Hide the what-if" title="Hide the what-if">
+          <Icon name="x" size={18} />
+        </button>
+      </div>
+      {props.shared && snap !== "slim" && <p className="note">These picks came from a shared link. Make them the plan to keep them.</p>}
+
+      <div className="wi-nums" onClick={snap === "slim" ? () => props.onSnap("half") : undefined}>
+        <div className="big-num">
+          <span className="v">
+            <Clock abs={fri} />
+          </span>
+          <span className="label">BETHANY FRI</span>
+          <span className={`wi-shift ${shiftTone(friShift)}`}>{shiftWords(friShift)}</span>
+        </div>
+        <div className="big-num">
+          <span className="v">
+            <Clock abs={home} />
+          </span>
+          <span className="label">HOME WED 30</span>
+          <span className={`wi-shift ${shiftTone(homeShift)}`}>{shiftWords(homeShift)}</span>
+        </div>
+        <div className="big-num">
+          <span className={`v tone-${oddsTone(odds.northbound)}`}>
+            {Math.round(odds.northbound * 100)}
+            <small>%</small>
+          </span>
+          <span className="label">NORTH HOLDS</span>
+          <span className="wi-shift">plan {Math.round(props.planOdds.northbound * 100)}%</span>
+        </div>
+      </div>
+
+      {snap === "half" && (
+        <>
+          <ul className="wi-today">{dayRow(props.dayId, true)}</ul>
+          {timeNote && <p className="note alert-text">{timeNote}</p>}
+          <div className="btn-row">
+            {applyButton}
+            <button className="btn ghost" onClick={() => props.onSnap("full")}>
+              All settings
+            </button>
+          </div>
+        </>
+      )}
+
+      {snap === "full" && (
+        <>
+          <p className="note">
+            North holds means every day north stays under {LIMIT_HOURS} hours of driving and you reach Bethany by 7:00 PM Friday. The return stays under{" "}
+            {LIMIT_HOURS} hours {Math.round(returnOdds * 100)}% of the time. Driving totals {formatHours(driveTotal / 60)} h,{" "}
+            {formatHours(driveTotal / 60) === formatHours(planDriveTotal / 60)
+              ? "same as plan"
+              : shiftWords(Math.sign(driveTotal - planDriveTotal) * Math.max(3, Math.abs(driveTotal - planDriveTotal)))
+                  .replace("later", "more")
+                  .replace("earlier", "less")}
+            .
+          </p>
+
+          <div className="wi-levers">
+            <span className="label">Where each night ends</span>
+            {CHOICE_DAYS.map((id) => {
+              const locked = props.driven.has(id);
+              return (
+                <div className="wi-pick" key={id}>
+                  <span className="d">
+                    {DEP_DAY[id]}
+                    {locked && <small>Driven</small>}
+                  </span>
+                  <div className="seg" role="group" aria-label={`Where ${DEP_DAY[id]} ends`}>
+                    {(["A", "B", "C"] as const).map((letter) => (
+                      <button
+                        key={letter}
+                        className={sandbox.selections[id] === letter ? "on" : ""}
+                        aria-pressed={sandbox.selections[id] === letter}
+                        disabled={locked}
+                        onClick={() => props.onChange(withChoice(sandbox, id as ChoiceDayId, letter))}
+                      >
+                        {SHORT_PLACE[id][letter]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <Group icon="clock" title="Leave times" summary={DAY_ORDER.map((id) => clock24(sandbox.departures[id]).replace(/:00 /, " ")).join(" · ")}>
+            {DAY_ORDER.map((id) => (
+              <div className={`dep ${id === "FRI" || props.driven.has(id) ? "locked" : ""}`} key={id}>
+                <span className="n">{SOL[id].replace("SOL ", "S")}</span>
                 <span className="d">
                   {DEP_DAY[id]}
-                  {locked && <small>Driven</small>}
+                  {id === "FRI" && <small>Locked</small>}
+                  {id !== "FRI" && props.driven.has(id) && <small>Driven</small>}
                 </span>
-                <div className="seg" role="group" aria-label={`Where ${DEP_DAY[id]} ends`}>
-                  {(["A", "B", "C"] as const).map((letter) => (
-                    <button
-                      key={letter}
-                      className={sandbox.selections[id] === letter ? "on" : ""}
-                      aria-pressed={sandbox.selections[id] === letter}
-                      disabled={locked}
-                      onClick={() => props.onChange(withChoice(sandbox, id as ChoiceDayId, letter))}
-                    >
-                      {SHORT_PLACE[id][letter]}
-                    </button>
-                  ))}
-                </div>
+                <TimeField
+                  id={`wi-dep-${id}`}
+                  label={`${DEP_DAY[id]} leave`}
+                  value={sandbox.departures[id]}
+                  locked={id === "FRI" || props.driven.has(id)}
+                  onChange={(value) => setDeparture(id, value)}
+                />
               </div>
-            );
-          })}
-        </div>
+            ))}
+          </Group>
 
-        <Group icon="clock" title="Leave times" summary={DAY_ORDER.map((id) => clock24(sandbox.departures[id]).replace(/:00 /, " ")).join(" · ")}>
-          {DAY_ORDER.map((id) => (
-            <div className={`dep ${id === "FRI" || props.driven.has(id) ? "locked" : ""}`} key={id}>
-              <span className="n">{SOL[id].replace("SOL ", "S")}</span>
-              <span className="d">
-                {DEP_DAY[id]}
-                {id === "FRI" && <small>Locked</small>}
-                {id !== "FRI" && props.driven.has(id) && <small>Driven</small>}
-              </span>
-              <TimeField
-                id={`wi-dep-${id}`}
-                label={`${DEP_DAY[id]} leave`}
-                value={sandbox.departures[id]}
-                locked={id === "FRI" || props.driven.has(id)}
-                onChange={(value) => setDeparture(id, value)}
-              />
-            </div>
-          ))}
-        </Group>
-
-        <Group
-          icon="bolt"
-          title="Charge, route and weather"
-          summary={`Hotels ${Math.round(sandbox.morningSoc * 100)}% · ${sandbox.route === "I95" ? "I-95 Bronx" : "Tappan Zee"} · ${WEATHER_WORDS[weatherCase(sandbox)]}`}
-        >
-          {!props.driven.has("WED") && (
-            <Slider id="wi-soc-home" label="Charge leaving home" value={Math.round(sandbox.startSocWednesday * 100)} onChange={(pct) => set({ startSocWednesday: pct / 100 })} />
-          )}
-          <Slider id="wi-soc-hotel" label="Charge leaving hotels" value={Math.round(sandbox.morningSoc * 100)} onChange={(pct) => set({ morningSoc: pct / 100 })} />
-          <div className="field">
-            <span className="label">Around New York City</span>
-            <div className="seg">
-              <button className={sandbox.route !== "I95" ? "on" : ""} onClick={() => set({ route: "BYPASS" })}>
-                Tappan Zee (I-287)
-              </button>
-              <button className={sandbox.route === "I95" ? "on" : ""} onClick={() => set({ route: "I95" })}>
-                I-95 Bronx
-              </button>
-            </div>
-          </div>
-          <div className="field">
-            <span className="label">Weather</span>
-            <div className="seg">
-              {(["NORMAL", "NORTH", "COLD"] as const).map((which) => (
-                <button key={which} className={weatherCase(sandbox) === which ? "on" : ""} onClick={() => set(weatherPatch(which))}>
-                  {which === "NORMAL" ? "Normal" : which === "NORTH" ? "Cold Fri, Mon" : "Cold all trip"}
+          <Group
+            icon="bolt"
+            title="Charge, route and weather"
+            summary={`Hotels ${Math.round(sandbox.morningSoc * 100)}% · ${sandbox.route === "I95" ? "I-95 Bronx" : "Tappan Zee"} · ${WEATHER_WORDS[weatherCase(sandbox)]}`}
+          >
+            {!props.driven.has("WED") && (
+              <Slider id="wi-soc-home" label="Charge leaving home" value={Math.round(sandbox.startSocWednesday * 100)} onChange={(pct) => set({ startSocWednesday: pct / 100 })} />
+            )}
+            <Slider id="wi-soc-hotel" label="Charge leaving hotels" value={Math.round(sandbox.morningSoc * 100)} onChange={(pct) => set({ morningSoc: pct / 100 })} />
+            <div className="field">
+              <span className="label">Around New York City</span>
+              <div className="seg">
+                <button className={sandbox.route !== "I95" ? "on" : ""} onClick={() => set({ route: "BYPASS" })}>
+                  Tappan Zee (I-287)
                 </button>
-              ))}
-            </div>
-          </div>
-        </Group>
-
-        {sandbox.model !== "WORKBOOK" && !props.driven.has("THU") && (
-          <Group icon="live" title="LIVE in Florence" summary={`Thu 17 · ${clock24(window.start)} to ${clock24(window.end)}`}>
-            <div className="live-times">
-              <div className="field">
-                <span className="label">Starts</span>
-                <TimeField id="wi-live-start" label="LIVE starts" value={window.start} onChange={(value) => setWindow(value, window.end, true)} />
+                <button className={sandbox.route === "I95" ? "on" : ""} onClick={() => set({ route: "I95" })}>
+                  I-95 Bronx
+                </button>
               </div>
-              <span className="to">to</span>
-              <div className="field">
-                <span className="label">Ends</span>
-                <TimeField id="wi-live-end" label="LIVE ends" value={window.end} onChange={(value) => setWindow(window.start, value)} />
+            </div>
+            <div className="field">
+              <span className="label">Weather</span>
+              <div className="seg">
+                {(["NORMAL", "NORTH", "COLD"] as const).map((which) => (
+                  <button key={which} className={weatherCase(sandbox) === which ? "on" : ""} onClick={() => set(weatherPatch(which))}>
+                    {which === "NORMAL" ? "Normal" : which === "NORTH" ? "Cold Fri, Mon" : "Cold all trip"}
+                  </button>
+                ))}
               </div>
             </div>
           </Group>
-        )}
-        {timeNote && <p className="note alert-text">{timeNote}</p>}
-      </section>
 
-      <section className="panel wi-days" aria-label="Each day in the what-if">
-        <span className="label">Each day against your plan</span>
-        <ul>
-          {DAY_ORDER.map((id) => {
-            const s = schedules[id];
-            const shift = arriveOf(s) - arriveOf(planSchedules[id]);
-            const notes = dayNotes(s, sandbox);
-            const low = Math.round(s.soc.lowest * 100);
-            return (
-              <li key={id} className="wi-day">
-                <div className="top">
-                  <span className="n">{SOL[id].replace("SOL ", "S")}</span>
-                  <span className="d">
-                    <b>{DEP_DAY[id]}</b> to {townOf(s.day.toName)}
-                  </span>
-                  <span className="t">{formatClock(arriveOf(s))}</span>
+          {sandbox.model !== "WORKBOOK" && !props.driven.has("THU") && (
+            <Group icon="live" title="LIVE in Florence" summary={`Thu 17 · ${clock24(window.start)} to ${clock24(window.end)}`}>
+              <div className="live-times">
+                <div className="field">
+                  <span className="label">Starts</span>
+                  <TimeField id="wi-live-start" label="LIVE starts" value={window.start} onChange={(value) => setWindow(value, window.end, true)} />
                 </div>
-                <div className="sub">
-                  <span className={`wi-shift ${shiftTone(shift)}`}>{shiftWords(shift)}</span>
-                  <span>
-                    {formatHours(s.day.driveHours.likely)} h drive · {Math.round(chargeMinutes(s))} min charging ·{" "}
-                    <span className={low < 20 ? "tone-warn" : ""}>low {low}%</span>
-                  </span>
+                <span className="to">to</span>
+                <div className="field">
+                  <span className="label">Ends</span>
+                  <TimeField id="wi-live-end" label="LIVE ends" value={window.end} onChange={(value) => setWindow(window.start, value)} />
                 </div>
-                {notes.length > 0 && (
-                  <ul className="wi-notes">
-                    {notes.map((note) => (
-                      <li key={note.text} className={`tone-${note.tone}`}>
-                        {note.text}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <div className="btn-row">
-          <button className="btn solid big" onClick={props.onApply} disabled={!props.changed}>
-            {props.changed ? "Make this the plan" : "Same as your plan"}
-          </button>
-        </div>
-        <div className="btn-row">
-          <button className="btn ghost" onClick={props.onExit}>
-            Back to plan
-          </button>
-          <button className="btn ghost" onClick={props.onShare}>
-            <Icon name="share" size={18} />
-            Share picks
-          </button>
-        </div>
-        {props.shareNote && <p className="note">{props.shareNote}</p>}
-        <p className="note">Drive mode, GPS, the log and Share ETA stay on your plan until you make this the plan.</p>
-      </section>
-    </>
+              </div>
+            </Group>
+          )}
+          {timeNote && <p className="note alert-text">{timeNote}</p>}
+
+          <div className="wi-days">
+            <span className="label">Each day against your plan</span>
+            <ul>{DAY_ORDER.map((id) => dayRow(id, false))}</ul>
+          </div>
+          <div className="btn-row">{applyButton}</div>
+          <div className="btn-row">
+            <button className="btn ghost" onClick={props.onClear}>
+              Clear the what-if
+            </button>
+            <button className="btn ghost" onClick={props.onShare}>
+              <Icon name="share" size={18} />
+              Share picks
+            </button>
+          </div>
+          {props.shareNote && <p className="note">{props.shareNote}</p>}
+          <p className="note">Drive mode, GPS, the log and Share ETA stay on your plan until you make this the plan.</p>
+        </>
+      )}
+    </section>
   );
 }
