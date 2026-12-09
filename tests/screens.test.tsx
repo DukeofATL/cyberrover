@@ -116,8 +116,14 @@ describe("screen words", () => {
   it("says where the lowest charge sits against the buffer and floor", () => {
     const plan = planTrip(APP_DEFAULTS);
     expect(lowestWords(daySchedule(plan, APP_DEFAULTS, "WED"))).toBe("Lowest 20% at the hotel, above the 20% buffer.");
+    // Leaving at 90% now gets a stop within reach, so the day holds the buffer.
     const ninety = { ...APP_DEFAULTS, morningSoc: 0.9 };
-    expect(lowestWords(daySchedule(planTrip(ninety), ninety, "WEDR"))).toBe("Lowest 12% at Daytona Beach, under the 20% buffer and above the 10% floor.");
+    expect(lowestWords(daySchedule(planTrip(ninety), ninety, "WEDR"))).toMatch(/above the 20% buffer/);
+    // A slower drive than planned can still dip under it.
+    const wed = daySchedule(plan, APP_DEFAULTS, "WEDR");
+    const daytona = wed.stops.find((stop) => /^Daytona/.test(stop.name))!;
+    const dipped = { ...wed, soc: { ...wed.soc, lowest: 0.12, lowestStopId: daytona.id } };
+    expect(lowestWords(dipped)).toBe("Lowest 12% at Daytona Beach, under the 20% buffer and above the 10% floor.");
   });
 });
 

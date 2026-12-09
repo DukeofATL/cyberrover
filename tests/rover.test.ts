@@ -108,6 +108,21 @@ describe("stop count follows the engine", () => {
   });
 });
 
+describe("low starting charge", () => {
+  it("puts the first stop within reach, so no day dips under the 20% buffer", () => {
+    for (const soc of [0.5, 0.55, 0.7, 0.85]) {
+      for (const route of ["BYPASS", "I95"] as const) {
+        const input = { ...APP_DEFAULTS, startSocWednesday: soc, morningSoc: soc, route };
+        const lowPlan = planTrip(input);
+        for (const id of DAY_ORDER) {
+          const schedule = daySchedule(lowPlan, input, id);
+          expect(schedule.soc.lowest, `${id} at ${soc * 100}% on ${route}`).toBeGreaterThanOrEqual(0.195);
+        }
+      }
+    }
+  });
+});
+
 describe("Thursday LIVE window", () => {
   it("keeps the truck at Florence until LIVE ends and folds food and a leashed walk into it", () => {
     const thu = plan.days.find((d) => d.id === "THU")!;
