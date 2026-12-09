@@ -1,0 +1,52 @@
+{
+  "incidents": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "on-route",
+        "iconCategory": 1,
+        "magnitudeOfDelay": 3,
+        "delay": 480,
+        "from": "I-95",
+        "to": "I-95",
+        "roadNumbers": ["I-95"],
+        "events": [{ "code": 101, "description": "Accident" }]
+      },
+      "geometry": { "type": "Point", "coordinates": [-80.13, 26.32] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "off-route",
+        "iconCategory": 6,
+        "magnitudeOfDelay": 1,
+        "delay": 60,
+        "from": "US-1",
+        "to": "US-1",
+        "roadNumbers": [],
+        "events": [{ "code": 701, "description": "Slow traffic" }]
+      },
+      "geometry": { "type": "Point", "coordinates": [-82.5, 26.32] }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "on-route-line",
+        "iconCategory": 8,
+        "magnitudeOfDelay": 4,
+        "delay": null,
+        "from": "I-95",
+        "to": "I-95",
+        "roadNumbers": ["I-95"],
+        "events": [{ "code": 401, "description": "Closed" }]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-80.4, 27.0],
+          [-80.41, 27.01]
+        ]
+      }
+    }
+  ]
+}

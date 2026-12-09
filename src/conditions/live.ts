@@ -1,0 +1,176 @@
+import { dayById, legRange, planTrip, type ChoiceDayId, type PlanInput, type TripPlan } from "../engine";
+import { SCENARIOS } from "../engine/model";
+import { API_LIMITS } from "./env";
+import { chargerConfidence, type ChargerReport } from "./chargers";
+import { buildCorridor, type CorridorReport } from "./corridor";
+import { decisionDeadlines, type DecisionReport } from "./decisions";
+import { setManualEta } from "./eta";
+import type { Fetcher } from "./http";
+import { chainsForPlan, legId, legRecord, nodePoint, optionChain } from "./graph";
+import { composeAdjustments, resolveLivePlan } from "./resolve";
+import { formatOffsetISO, tripInstant } from "./time";
+import { fetchTraffic, type TrafficLegQuery, type TrafficReport } from "./tomtom";
+import type { LatLon } from "./types";
+
+const CHOICE_DAYS: ChoiceDayId[] = ["WED", "THU", "MON", "TUE"];
+
+export interface LivePlanResult {
+  plan: TripPlan;
+  baseline: TripPlan;
+  traffic: TrafficReport | null;
+  corridor: CorridorReport | null;
+  chargers: ChargerReport;
+  decisions: DecisionReport;
+  manualEta: Record<string, number>;
+  limitations: string[];
+}
+
+export interface LiveDeps {
+  fetcher?: Fetcher;
+  tomtomKey?: string;
+}
+
+interface ScheduledLeg {
+  id: string;
+  fromId: string;
+  toId: string;
+  departAbs: number;
+  plannedMinutes: number;
+}
+
+function schedule(input: PlanInput, plan: TripPlan): ScheduledLeg[] {
+  const chains = chainsForPlan(input);
+  const out: ScheduledLeg[] = [];
+  for (const day of plan.days) {
+    const chain = chains[day.id];
+    let cursor = day.departAbs;
+    for (let i = 0; i < chain.length - 1; i += 1) {
+      const id = legId(chain[i], chain[i + 1]);
+      const record = legRecord(id);
+      const planned = record ? legRange(record).likely : 0;
+      out.push({ id, fromId: chain[i], toId: chain[i + 1], departAbs: cursor, plannedMinutes: planned });
+      cursor += planned;
+      if (day.id === "THU" && i === 0) cursor += day.florenceBlockMinutes;
+    }
+  }
+  return out;
+}
+
+function choiceSchedule(input: PlanInput, plan: TripPlan, selected: ScheduledLeg[]): ScheduledLeg[] {
+  const extra: ScheduledLeg[] = [];
+  const known = new Set(selected.map((leg) => leg.id));
+  for (const dayId of CHOICE_DAYS) {
+    const day = dayById(plan, dayId);
+    for (const letter of ["B", "C"] as const) {
+      const chain = optionChain(dayId, letter, input);
+      let cursor = day.departAbs;
+      for (let i = 0; i < chain.length - 1; i += 1) {
+        const id = legId(chain[i], chain[i + 1]);
+        const record = legRecord(id);
+        const planned = record ? legRange(record).likely : 0;
+        if (!known.has(id)) {
+          known.add(id);
+          extra.push({ id, fromId: chain[i], toId: chain[i + 1], departAbs: cursor, plannedMinutes: planned });
+        }
+        cursor += planned;
+        if (dayId === "THU" && chain[i + 1] === "FLORENCE") cursor += day.florenceBlockMinutes;
+      }
+    }
+  }
+  return extra;
+}
+
+function queryFor(leg: ScheduledLeg): TrafficLegQuery {
+  return {
+    id: leg.id,
+    from: nodePoint(leg.fromId),
+    to: nodePoint(leg.toId),
+    departAt: formatOffsetISO(tripInstant(leg.departAbs)),
+  };
+}
+
+export async function buildLivePlan(
+  input: PlanInput,
+  manualEta: Record<string, number> = {},
+  deps?: LiveDeps,
+): Promise<LivePlanResult> {
+  const baseline = planTrip(input);
+  const selected = schedule(input, baseline);
+  const queried = [...selected, ...choiceSchedule(input, baseline, selected)];
+  const limitations: string[] = [...API_LIMITS];
+  let traffic: TrafficReport | null = null;
+  try {
+    traffic = await fetchTraffic(queried.map(queryFor), { fetcher: deps?.fetcher, key: deps?.tomtomKey });
+    if (traffic.errors.length > 0) {
+      limitations.push(...traffic.errors.map((error) => `${error.legId}: ${error.message}`));
+    }
+  } catch (error) {
+    limitations.push(error instanceof Error ? error.message : String(error));
+  }
+
+  const byId = new Map((traffic?.legs ?? []).map((leg) => [leg.id, leg]));
+  const polylines: Record<string, LatLon[]> = {};
+  for (const leg of traffic?.legs ?? []) {
+    if (!leg.error && leg.polyline.length >= 2) polylines[leg.id] = leg.polyline;
+  }
+
+  const corridorLegs = selected.map((leg) => {
+    const live = byId.get(leg.id);
+    const points = live && !live.error && live.polyline.length >= 2 ? live.polyline : [nodePoint(leg.fromId), nodePoint(leg.toId)];
+    const duration = live && !live.error && live.liveMinutes > 0 ? live.liveMinutes : leg.plannedMinutes;
+    return {
+      id: leg.id,
+      points,
+      departAt: formatOffsetISO(tripInstant(leg.departAbs)),
+      durationMinutes: duration,
+      miles: legRecord(leg.id)?.miles,
+    };
+  });
+
+  let corridor: CorridorReport | null = null;
+  try {
+    corridor = await buildCorridor(corridorLegs, {
+      fetcher: deps?.fetcher,
+      baselineEff: SCENARIOS[input.scenario].eff,
+    });
+    limitations.push(...corridor.limitations);
+  } catch (error) {
+    limitations.push(error instanceof Error ? error.message : String(error));
+  }
+
+  const effects = new Map((corridor?.effects ?? []).map((effect) => [effect.legId, effect]));
+  const adjustments = composeAdjustments(
+    selected.map((leg) => {
+      const live = byId.get(leg.id);
+      return {
+        legId: leg.id,
+        plannedMinutes: leg.plannedMinutes,
+        liveMinutes: live && !live.error ? live.liveMinutes : undefined,
+        manualMinutes: manualEta[leg.id],
+        effect: effects.get(leg.id),
+      };
+    }),
+  );
+  const plan = resolveLivePlan(input, adjustments);
+  const legMinutes = Object.fromEntries(adjustments.map((leg) => [leg.legId, leg.minutes]));
+  return {
+    plan,
+    baseline,
+    traffic,
+    corridor,
+    chargers: chargerConfidence(plan),
+    decisions: decisionDeadlines(input, plan, { polylines, legMinutes }),
+    manualEta,
+    limitations,
+  };
+}
+
+export { setManualEta };
+
+export function liveMinutesByLeg(traffic: TrafficReport | null): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const leg of traffic?.legs ?? []) {
+    if (!leg.error && leg.liveMinutes > 0) out[leg.id] = leg.liveMinutes;
+  }
+  return out;
+}
