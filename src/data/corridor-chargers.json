@@ -1,0 +1,7 @@
+{
+  "note": "Superchargers right off I-95 on Wednesday's drive, with miles from home along the route (exit number minus 42, checked against Daytona at 218.3). Used to name a stop that Rover would otherwise leave to the truck. Sebastian is the truck's own pick on Dec 16 2026.",
+  "chargers": [
+    { "id": "SC_2329", "from": "ORIGIN", "route_mile": 104.7 },
+    { "id": "SC_SEBASTIAN", "from": "ORIGIN", "route_mile": 113.5 }
+  ]
+}

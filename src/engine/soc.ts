@@ -69,7 +69,12 @@ export function kwhBetween(legs: SocLeg[], from: number, to: number): number {
   return kwh;
 }
 
-export function traceSoc(args: { startSoc: number; legs: SocLeg[]; totalMiles: number; stops: SocStopIn[] }): SocTrace {
+/**
+ * `justEnough`: each charging stop adds only what the stretch after it needs (20% at the next stop), the way the
+ * truck's planner splits charging, instead of filling to 80% ahead of another stop. Rover uses it only for a day
+ * whose stops sit on named chargers off the engine's miles; the engine and the workbook never do.
+ */
+export function traceSoc(args: { startSoc: number; legs: SocLeg[]; totalMiles: number; stops: SocStopIn[]; justEnough?: boolean }): SocTrace {
   const { legs, stops, totalMiles } = args;
   const legEnds = legs.map((leg) => leg.endMile);
   /** The next point the truck must reach before it can charge again: a leg end or the next charging stop. */
@@ -97,7 +102,7 @@ export function traceSoc(args: { startSoc: number; legs: SocLeg[]; totalMiles: n
     if (stop.kind === "work" || stop.minutes > 0) {
       const target = nextTarget(i);
       const need = SOC_TARGET + kwhBetween(legs, stop.mile, target.mile) / PACK_KWH;
-      const want = stop.kind === "work" || target.isStop ? Math.max(SOC_MAX, need) : need;
+      const want = !args.justEnough && (stop.kind === "work" || target.isStop) ? Math.max(SOC_MAX, need) : need;
       depart = Math.max(arrive, Math.min(SOC_FULL, want));
     }
     soc = depart;

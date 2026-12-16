@@ -14,7 +14,7 @@
         "base": [
           {
             "supercharge_info_id": 2468,
-            "name": "Daytona Beach, FL",
+            "name": "Daytona Beach, FL (Target)",
             "route_mile": 221.1,
             "arrive_soc": 0.218,
             "charge_to_soc": 0.392
@@ -417,7 +417,7 @@
         "base": [
           {
             "supercharge_info_id": 2468,
-            "name": "Daytona Beach, FL",
+            "name": "Daytona Beach, FL (Target)",
             "route_mile": 221.9,
             "arrive_soc": 0.118,
             "charge_to_soc": 0.8

@@ -763,8 +763,20 @@
       "notes": "Planned stop from routing (greedy planner); not a locked pick"
     },
     {
+      "id": "SC_SEBASTIAN",
+      "name": "Supercharger Sebastian, FL (BP)",
+      "type": "charger",
+      "lat": 27.767888,
+      "lon": -80.549594,
+      "address": "10950 Fellsmere Rd, Sebastian, FL 32958",
+      "stalls": 8,
+      "kw": 250,
+      "geo_quality": "Google Places, checked Dec 16 2026",
+      "notes": "BP and Dairy Queen at I-95 exit 156; the store closes at 10 PM. The truck's own planner picked it Dec 16 2026."
+    },
+    {
       "id": "SC_2468",
-      "name": "Supercharger Daytona Beach, FL",
+      "name": "Supercharger Daytona Beach, FL (Target)",
       "type": "charger",
       "lat": 29.183299,
       "lon": -81.078877,
@@ -923,7 +935,7 @@
         "base": [
           {
             "supercharge_info_id": 2468,
-            "name": "Daytona Beach, FL",
+            "name": "Daytona Beach, FL (Target)",
             "route_mile": 218.3,
             "arrive_soc": 0.228,
             "charge_to_soc": 0.552
@@ -962,7 +974,7 @@
         "base": [
           {
             "supercharge_info_id": 2468,
-            "name": "Daytona Beach, FL",
+            "name": "Daytona Beach, FL (Target)",
             "route_mile": 218.3,
             "arrive_soc": 0.228,
             "charge_to_soc": 0.383
@@ -2088,7 +2100,7 @@
         "base": [
           {
             "supercharge_info_id": 2468,
-            "name": "Daytona Beach, FL",
+            "name": "Daytona Beach, FL (Target)",
             "route_mile": 221.2,
             "arrive_soc": 0.118,
             "charge_to_soc": 0.8

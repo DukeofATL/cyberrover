@@ -116,9 +116,35 @@ describe("low starting charge", () => {
         const lowPlan = planTrip(input);
         for (const id of DAY_ORDER) {
           const schedule = daySchedule(lowPlan, input, id);
-          expect(schedule.soc.lowest, `${id} at ${soc * 100}% on ${route}`).toBeGreaterThanOrEqual(0.195);
+          // A named Supercharger right off I-95 (the truck's own Sebastian pick) may come in under the buffer,
+          // as the truck plans it, but never near the 10% floor.
+          const low = schedule.stops.find((stop) => stop.kind === "charge" && stop.arriveSoc === schedule.soc.lowest);
+          const corridorStop = low != null && ["SC_SEBASTIAN", "SC_2329"].includes(low.nodeId ?? "");
+          expect(schedule.soc.lowest, `${id} at ${soc * 100}% on ${route}`).toBeGreaterThanOrEqual(corridorStop ? 0.12 : 0.195);
         }
       }
+    }
+  });
+});
+
+describe("Wednesday's named Superchargers", () => {
+  it("follows the truck's plan at 55%: Sebastian BP, then Daytona Target, about 25 minutes each", () => {
+    const input = { ...APP_DEFAULTS, startSocWednesday: 0.55 };
+    const schedule = daySchedule(planTrip(input), input, "WED");
+    const charges = schedule.stops.filter((stop) => stop.kind === "charge");
+    expect(charges.map((stop) => stop.name)).toEqual(["Sebastian, FL (BP)", "Daytona Beach, FL (Target)"]);
+    expect(charges.every((stop) => stop.point != null && stop.nodeId != null)).toBe(true);
+    for (const stop of charges) expect(stop.minutes).toBeLessThan(30);
+    expect(charges[0].arriveSoc).toBeGreaterThanOrEqual(0.12);
+    expect(charges[1].arriveSoc).toBeGreaterThanOrEqual(0.195);
+    expect(schedule.stops[schedule.stops.length - 1].arriveSoc).toBeGreaterThanOrEqual(0.195);
+  });
+
+  it("never leaves a Wednesday stop unnamed when a named charger is in reach", () => {
+    for (const soc of [0.5, 0.55, 0.6, 1]) {
+      const input = { ...APP_DEFAULTS, startSocWednesday: soc };
+      const schedule = daySchedule(planTrip(input), input, "WED");
+      expect(schedule.stops.some((stop) => /picked by the truck/.test(stop.name)), `${soc}`).toBe(false);
     }
   });
 });

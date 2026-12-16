@@ -1,5 +1,7 @@
 import { BYPASS_VIA, SCENARIOS, allBypassLegs, allLegs, dayScenario, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
-import { chargeMinutes, reachStop, traceSoc } from "../engine/soc";
+import { chargeMinutes, kwhBetween, reachStop, traceSoc } from "../engine/soc";
+import { PACK_KWH } from "../engine/model";
+import corridorJson from "../data/corridor-chargers.json";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
 import { formatClock } from "../engine/format";
@@ -248,6 +250,34 @@ function fillCharger(
   return best && { id: best.id, name: best.name, mile: best.mile, point: best.point };
 }
 
+const corridor = corridorJson as { chargers: { id: string; from: string; route_mile: number }[] };
+
+/**
+ * A named Supercharger right off the road for a stop Rover would otherwise leave to the truck: the last one
+ * before `latest` (where the battery would reach the 10% floor), and not far behind where the stop was wanted,
+ * which is how the truck's planner picks. Miles are from the start of the day, so only the day's first leg.
+ */
+function corridorCharger(
+  legs: GraphLeg[],
+  legIndex: number,
+  at: number,
+  latest: number,
+  taken: Set<string>,
+): { id: string; name: string; mile: number; point: LatLon } | null {
+  const leg = legs[legIndex];
+  if (legIndex !== 0 || !leg) return null;
+  const nodes = chargerNodes();
+  let best: { id: string; name: string; mile: number; point: LatLon } | null = null;
+  for (const c of corridor.chargers) {
+    if (c.from !== leg.from || taken.has(c.id)) continue;
+    if (c.route_mile < 5 || c.route_mile > leg.miles - 5 || c.route_mile > latest || c.route_mile < at - 30) continue;
+    const node = nodes.find((n) => n.id === c.id);
+    if (!node) continue;
+    if (!best || c.route_mile > best.mile) best = { id: node.id, name: nameOnly(node.name), mile: c.route_mile, point: { lat: node.lat, lon: node.lon } };
+  }
+  return best;
+}
+
 interface Raw {
   legIndex?: number;
   nodeId: string | null;
@@ -337,7 +367,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       }
     }
     const taken = new Set(enroute.map((stop) => stop.nodeId).filter(Boolean) as string[]);
-    const named = fillCharger(legs[legIndex], legIndex, legs, at, taken);
+    const named = fillCharger(legs[legIndex], legIndex, legs, at, taken) ?? corridorCharger(legs, legIndex, at, at + 15, taken);
     enroute.push(
       named
         ? { legIndex, nodeId: named.id, kind: "charge", name: named.name, mile: named.mile, minutes: 0, point: named.point }
@@ -378,14 +408,28 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         }
       }
       const taken = new Set(enroute.map((stop) => stop.nodeId).filter(Boolean) as string[]);
-      const named = fillCharger(legs[legIndex], legIndex, legs, at, taken);
+      const filled = fillCharger(legs[legIndex], legIndex, legs, at, taken);
+      // The last mile the battery still holds 12% (the 10% floor plus a little), for a named charger past the buffer point.
+      let floorMile = at;
+      {
+        let lo = 0;
+        let hi = day.miles;
+        for (let i = 0; i < 40; i += 1) {
+          const mid = (lo + hi) / 2;
+          if (startSoc0 - kwhBetween(reachLegs, 0, mid) / PACK_KWH >= SOC_FLOOR + 0.02) lo = mid;
+          else hi = mid;
+        }
+        floorMile = lo;
+      }
+      const named = filled && filled.mile <= at + 5 && filled.mile >= at - 10 ? filled : corridorCharger(legs, legIndex, at, floorMile, taken);
       enroute.push(
-        named && named.mile <= at + 5 && named.mile >= at - 10
+        named
           ? { legIndex, nodeId: named.id, kind: "charge", name: named.name, mile: named.mile, minutes: 0, point: named.point }
           : { legIndex, nodeId: null, kind: "charge", name: "Supercharger, picked by the truck", mile: at, minutes: 0, point: null },
       );
     }
   }
+  let splitByNeed = false;
   // Charge minutes follow the engine's totals (before and after the work stop on Thursday), split stop by
   // stop by what each stop has to add so the stretch after it arrives at 20% or better.
   {
@@ -399,8 +443,10 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     }
     const work = raws.find((raw) => raw.kind === "work");
     const ordered = [...enroute, ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
+    splitByNeed = !work && enroute.some((stop) => corridor.chargers.some((c) => c.id === stop.nodeId));
     const trace0 = traceSoc({
       startSoc: startSoc0,
+      justEnough: splitByNeed,
       legs: socLegs0,
       totalMiles: day.miles,
       stops: ordered.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.kind === "work" ? 0 : 1 })),
@@ -413,7 +459,11 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       const sum = group.reduce((acc, stop) => acc + (weight.get(stop) ?? 0), 0);
       for (const stop of group) stop.minutes = sum > 0 ? (total * (weight.get(stop) ?? 0)) / sum : group.length > 0 ? total / group.length : 0;
     };
-    if (day.workArrive && work) {
+    if (splitByNeed) {
+      // A stop moved to a named charger off the engine's mile: each stop adds only what the next stretch needs,
+      // the way the truck's planner splits it, so neither stop is a long one.
+      for (const stop of enroute) stop.minutes = weight.get(stop) ?? stop.minutes;
+    } else if (day.workArrive && work) {
       const before = enroute.filter((stop) => stop.mile < work.mile);
       const after = enroute.filter((stop) => stop.mile >= work.mile);
       share(before, day.workArrive.chargeMinutes);
@@ -423,7 +473,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     }
   }
   // ROVER: take each stop's charge minutes straight from the engine, so the family plan lines up stop by stop.
-  if (day.family) {
+  if (day.family && !splitByNeed) {
     const work = raws.find((raw) => raw.kind === "work");
     const middleRaws = [...enroute, ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
     if (middleRaws.length === day.family.stopMinutes.length) {
@@ -497,6 +547,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   const middleStops = stops.filter((stop) => stop.kind === "charge" || stop.kind === "work");
   const trace = traceSoc({
     startSoc,
+    justEnough: splitByNeed,
     legs: socLegs,
     totalMiles: day.miles,
     stops: middleStops.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.minutes })),
