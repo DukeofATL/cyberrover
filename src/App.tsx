@@ -233,6 +233,7 @@ export default function App() {
             onChecklist={() => setSheet("checklist")}
             onDrive={() => setDrive(true)}
             onOptions={() => setTab("options")}
+            onPick={(day, letter) => setInput(withChoice(input, day, letter))}
           />
         )}
         {tab === "traverse" && (

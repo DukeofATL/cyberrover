@@ -17,6 +17,7 @@ import {
 import type { DaySchedule } from "../rover/schedule";
 import { Glyph, Icon, RoverRing, SOL, type Tone } from "./parts";
 import { shortStop } from "./BatteryRoute";
+import { cleanName } from "./Today";
 
 const DAYS: { id: ChoiceDayId; weekday: string; scored: DayId[] }[] = [
   { id: "WED", weekday: "Wednesday", scored: ["WED", "THU", "FRI"] },
@@ -52,7 +53,8 @@ export function Options(props: {
 }) {
   const { input, livePlan, schedules } = props;
   const [showKey, setShowKey] = useState(false);
-  const [pending, setPending] = useState<Partial<Record<ChoiceDayId, Letter>>>({});
+  // The pick each day had before the last tap, so a tap that changed the plan can be undone.
+  const [undo, setUndo] = useState<Partial<Record<ChoiceDayId, Letter>>>({});
   const odds = useMemo(() => {
     const out = {} as Record<ChoiceDayId, ReturnType<typeof optionOdds>>;
     for (const day of DAYS) out[day.id] = optionOdds(input, day.id, 300);
@@ -89,7 +91,7 @@ export function Options(props: {
       )}
       {order.map((d) => {
         const picked = input.selections[d.id];
-        const choice = pending[d.id] ?? picked;
+        const choice = picked;
         const rows = LETTERS.map((letter) => {
           const isPicked = picked === letter;
           // The current pick reads from the same plan as Today, so the two screens agree.
@@ -106,7 +108,7 @@ export function Options(props: {
           const liveTag = live == null ? null : live < 0.5 ? "Misses LIVE" : live < 0.8 ? "LIVE at risk" : null;
           return { letter, source, day, pct, isPicked, arriveAbs, liveTag };
         });
-        const change = choice !== picked ? rows.find((r) => r.letter === choice)! : null;
+        const before = undo[d.id];
         return (
           <section className="panel opt-day" key={d.id} aria-label={`Where ${d.weekday} ends`}>
             <span className="label">
@@ -123,7 +125,12 @@ export function Options(props: {
               <button
                 key={r.letter}
                 className={`opt ${r.isPicked ? "picked" : ""} ${r.letter === choice ? "sel" : ""}`}
-                onClick={() => setPending((p) => ({ ...p, [d.id]: r.letter }))}
+                onClick={() => {
+                  if (r.isPicked) return;
+                  // A tap is the pick: Today switches to this hotel straight away, with Undo below.
+                  props.onPick(d.id, r.letter);
+                  setUndo((u) => ({ ...u, [d.id]: u[d.id] ?? picked }));
+                }}
                 aria-pressed={r.letter === choice}
               >
                 <span className="letter">{r.letter}</span>
@@ -132,6 +139,7 @@ export function Options(props: {
                     {SHORT_PLACE[d.id][r.letter]}
                     {r.day.placeholder ? ", hotel not booked" : ""}
                   </span>
+                  {!r.day.placeholder && <span className="hotel">{cleanName(r.day.toName)}</span>}
                   <span className="facts">
                     {r.isPicked && props.isLive ? "Live ETA " : "Arrive "}
                     <b>{formatClock(r.arriveAbs)}</b> · {formatHoursUnit(r.day.driveHours.likely)}
@@ -167,25 +175,23 @@ export function Options(props: {
                 </span>
               </button>
             ))}
-            {change && (
-              <div className="confirm-bar">
+            {before && before !== picked && (
+              <div className="confirm-bar applied">
+                <span className="grow sub">Today now shows {SHORT_PLACE[d.id][picked]}.</span>
                 <button
-                  className="btn solid"
+                  className="btn ghost"
                   onClick={() => {
-                    props.onPick(d.id, change.letter);
-                    setPending((p) => ({ ...p, [d.id]: undefined }));
+                    props.onPick(d.id, before);
+                    setUndo((u) => ({ ...u, [d.id]: undefined }));
                   }}
                 >
-                  Switch to {SHORT_PLACE[d.id][change.letter]}
-                </button>
-                <button className="btn ghost" onClick={() => setPending((p) => ({ ...p, [d.id]: undefined }))}>
-                  Keep {SHORT_PLACE[d.id][picked]}
+                  Undo, back to {SHORT_PLACE[d.id][before]}
                 </button>
               </div>
             )}
             <button className="btn ghost wide try-map" onClick={() => props.onTry(d.id, choice)}>
               <Icon name="split" size={18} />
-              {choice === picked ? "Try on the map" : `Try ${SHORT_PLACE[d.id][choice]} on the map`}
+              Try on the map
             </button>
           </section>
         );

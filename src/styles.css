@@ -1205,6 +1205,12 @@ input[type="number"] {
 .daybar .track {
   display: block;
 }
+.opt .hotel {
+  display: block;
+  font-size: var(--fs-s);
+  color: var(--text-1);
+  margin-top: 2px;
+}
 .opt .facts {
   font-size: var(--fs-s);
   color: var(--text-2);
@@ -1289,6 +1295,24 @@ input[type="number"] {
 }
 .confirm-bar .btn {
   flex: 1;
+}
+.confirm-bar.applied {
+  align-items: center;
+}
+.confirm-bar.applied .btn {
+  flex: 0 0 auto;
+}
+.opt.compact {
+  grid-template-columns: 40px 1fr;
+  padding: 10px 12px;
+}
+.opt .opt-now {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--go);
+  letter-spacing: 0.04em;
 }
 
 /* ---------- Traverse ---------- */

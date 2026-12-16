@@ -6,9 +6,13 @@ import { agoWords, chargeAhead, freshReading, truckParts } from "../truck/charge
 import {
   LIMIT_HOURS,
   SHORT_PLACE,
+  dayById,
   formatClock,
   formatHoursUnit,
+  planTrip,
+  withChoice,
   type ChoiceDayId,
+  type Letter,
   type DayId,
   type PlanInput,
   type TripOdds,
@@ -74,6 +78,70 @@ function hotelPhone(stop: ScheduleStop): { name: string; phone: string } | null 
   return node?.type === "hotel" && node.phone ? { name: node.name, phone: node.phone } : null;
 }
 
+const LETTERS = ["A", "B", "C"] as const;
+
+/** The night's three hotels, with the plan's pick marked. A tap switches the plan, and Undo puts it back. */
+function HotelPicks(props: { input: PlanInput; dayId: ChoiceDayId; pickedArrive: number; onPick: (day: ChoiceDayId, letter: Letter) => void }) {
+  const { input, dayId } = props;
+  const picked = input.selections[dayId];
+  const [before, setBefore] = useState<{ day: ChoiceDayId; letter: Letter } | null>(null);
+  const rows = useMemo(
+    () =>
+      LETTERS.map((letter) => {
+        const day = dayById(planTrip(withChoice(input, dayId, letter)), dayId);
+        return { letter, day };
+      }),
+    [input, dayId],
+  );
+  const undo = before && before.day === dayId && before.letter !== picked ? before.letter : null;
+  return (
+    <section className="panel" aria-label="Tonight's hotel">
+      <span className="label">Where tonight ends · tap to switch</span>
+      {rows.map((r) => {
+        const isPicked = r.letter === picked;
+        const arriveAbs = isPicked ? props.pickedArrive : r.day.arriveAbs.likely;
+        return (
+          <button
+            key={r.letter}
+            className={`opt compact ${isPicked ? "picked sel" : ""}`}
+            aria-pressed={isPicked}
+            onClick={() => {
+              if (isPicked) return;
+              setBefore((b) => (b && b.day === dayId ? b : { day: dayId, letter: picked }));
+              props.onPick(dayId, r.letter);
+            }}
+          >
+            <span className="letter">{r.letter}</span>
+            <span>
+              <span className="name">
+                {r.day.placeholder ? `${SHORT_PLACE[dayId][r.letter]}, hotel not booked` : cleanName(r.day.toName)}
+                {isPicked && <span className="opt-now">PLAN</span>}
+              </span>
+              <span className="facts">
+                {SHORT_PLACE[dayId][r.letter]} · Arrive <b>{formatClock(arriveAbs)}</b> · {formatHoursUnit(r.day.driveHours.likely)} driving
+              </span>
+            </span>
+          </button>
+        );
+      })}
+      {undo && (
+        <div className="confirm-bar applied">
+          <span className="grow sub">Switched to {SHORT_PLACE[dayId][picked]}.</span>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              props.onPick(dayId, undo);
+              setBefore(null);
+            }}
+          >
+            Undo, back to {SHORT_PLACE[dayId][undo]}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function tel(phone: string): string {
   return `tel:+1${phone.replace(/\D/g, "")}`;
 }
@@ -98,6 +166,8 @@ export function Today(props: {
   onChecklist: () => void;
   onDrive: () => void;
   onOptions?: () => void;
+  /** Switches the night's hotel, the same as a pick on Options. */
+  onPick?: (day: ChoiceDayId, letter: Letter) => void;
 }) {
   const { plan, baseline, input, dayId, schedule, odds, live, gps, reading } = props;
   const day = plan.days.find((d) => d.id === dayId)!;
@@ -381,6 +451,10 @@ export function Today(props: {
       )}
 
       {pushOn && <PushOnPanel call={pushOn} onOptions={props.onOptions} />}
+
+      {props.onPick && dayId in SHORT_PLACE && (
+        <HotelPicks input={input} dayId={dayId as ChoiceDayId} pickedArrive={arrive} onPick={props.onPick} />
+      )}
 
       <section className="panel batt" aria-label="Battery along the route">
         <div className="head">

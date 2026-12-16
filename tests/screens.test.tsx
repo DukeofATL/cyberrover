@@ -48,15 +48,35 @@ describe("every screen renders on every day", () => {
       expect(el.textContent).toContain("LIKELY NEXT");
     }
 
-    // Options: a tap selects, and only the confirm button commits.
+    // Options: a tap is the pick. Each row names its hotel, Today follows, and Undo puts it back.
     click(byText(el, ".tabs .tab", "OPTIONS"));
-    const before = el.querySelector(".opt.picked .name")?.textContent;
-    const other = Array.from(el.querySelectorAll(".opt-day")[0].querySelectorAll(".opt")).find((b) => !b.classList.contains("picked"));
-    click(other);
-    expect(el.querySelector(".opt.picked .name")?.textContent).toBe(before);
-    expect(el.querySelector(".confirm-bar")).not.toBeNull();
-    click(byText(el, ".confirm-bar button", "Keep"));
-    expect(el.querySelector(".confirm-bar")).toBeNull();
+    const wed = () => el.querySelector('[aria-label="Where Wednesday ends"]')!;
+    expect(Array.from(wed().querySelectorAll(".opt .hotel")).map((h) => h.textContent)).toEqual([
+      "Tru by Hilton Jacksonville Airport I-95",
+      "Home2 Suites St. Augustine I-95",
+      "Home2 Suites Daytona Beach Speedway",
+    ]);
+    click(byText(wed(), ".opt", "BSt. Augustine"));
+    expect(wed().querySelector(".opt.picked .name")?.textContent).toBe("St. Augustine");
+    click(byText(wed(), ".confirm-bar button", "Undo"));
+    expect(wed().querySelector(".opt.picked .name")?.textContent).toBe("Jacksonville");
+    expect(wed().querySelector(".confirm-bar")).toBeNull();
+    click(byText(wed(), ".opt", "BSt. Augustine"));
+    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("B");
+    click(el.querySelectorAll(".sols .sol")[0]);
+    click(byText(el, ".tabs .tab", "TODAY"));
+    expect(el.querySelector(".hero .to")?.textContent).toBe("Arrive Home2 Suites St. Augustine I-95");
+    const picks = () => el.querySelector('[aria-label="Tonight\'s hotel"]')!;
+    expect(picks().querySelectorAll(".opt")).toHaveLength(3);
+    expect(picks().querySelector(".opt.picked .name")?.textContent).toContain("St. Augustine");
+    // Today can switch too, and undo it.
+    click(byText(picks(), ".opt", "CHome2 Suites Daytona"));
+    expect(el.querySelector(".hero .to")?.textContent).toBe("Arrive Home2 Suites Daytona Beach Speedway");
+    click(byText(picks(), ".confirm-bar button", "Undo"));
+    expect(el.querySelector(".hero .to")?.textContent).toBe("Arrive Home2 Suites St. Augustine I-95");
+    click(byText(picks(), ".opt", "ATru by Hilton"));
+    expect(el.querySelector(".hero .to")?.textContent).toBe("Arrive Tru by Hilton Jacksonville Airport I-95");
+    click(byText(el, ".tabs .tab", "OPTIONS"));
     // With no live traffic loaded, nothing claims to be live.
     expect(el.textContent).not.toContain("Live ETA");
     // Wednesday's B and C end too far south for Thursday's 1 PM LIVE, and say so; A doesn't.
@@ -209,10 +229,10 @@ describe("what-if on Traverse", () => {
     });
     click(byText(el, ".tabs .tab", "OPTIONS"));
     const thu = Array.from(el.querySelectorAll(".opt-day")).find((p) => p.getAttribute("aria-label") === "Where Thursday ends")!;
-    click(byText(thu, ".opt", "C"));
     click(thu.querySelector(".try-map"));
     expect(el.querySelector(".wi-sheet")).not.toBeNull();
     expect(el.querySelector(".trv.sandbox")).not.toBeNull();
+    click(byText(el, ".wi-night button", "CColonial Heights"));
     expect(JSON.parse(localStorage.getItem("cyberrover-whatif-v1")!).selections.THU).toBe("C");
     expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.THU).not.toBe("C");
     expect(byText(el, ".wi-night button", "CColonial Heights")?.getAttribute("aria-pressed")).toBe("true");
