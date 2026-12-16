@@ -238,3 +238,28 @@ describe("what-if on Traverse", () => {
     expect(byText(el, ".wi-night button", "CColonial Heights")?.getAttribute("aria-pressed")).toBe("true");
   });
 });
+
+describe("charging stops always have food", () => {
+  it("shows scouted food at Sebastian, and Maps buttons at a charger nobody scouted", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    for (const [soc, check] of [
+      [0.55, (el: Element) => expect(el.querySelector('[aria-label="The run"]')?.textContent).toContain("Dairy Queen (at the Supercharger)")],
+      [0.8, (el: Element) => {
+        const link = Array.from(el.querySelectorAll('[aria-label="The run"] .tile-links a')).find((a) => a.textContent === "Find food");
+        expect(link?.getAttribute("href")).toContain("near%20me");
+      }],
+    ] as const) {
+      localStorage.clear();
+      localStorage.setItem("cyberrover-trip-v2", JSON.stringify({ startSocWednesday: soc }));
+      const el = document.createElement("div");
+      document.body.appendChild(el);
+      await act(async () => {
+        createRoot(el).render(<App />);
+      });
+      click(el.querySelectorAll(".sols .sol")[0]);
+      check(el);
+      el.remove();
+    }
+  });
+});
+

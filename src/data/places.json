@@ -1788,6 +1788,109 @@
           "source": "Google Places, Dec 8"
         }
       ]
+    },
+    "SC_SEBASTIAN": {
+      "food": [
+        {
+          "name": "Dairy Queen (at the Supercharger)",
+          "address": "10950 Fellsmere Rd, Sebastian, FL",
+          "lat": 27.7683,
+          "lon": -80.5493,
+          "miles": 0,
+          "minutes": 0,
+          "hours": "10 AM to 10 PM",
+          "known": "Burgers, chicken strips, fries and Blizzards, inside the BP",
+          "note": "Reviews say the BP restrooms are often in rough shape.",
+          "verified": true,
+          "source": "Google Places, Dec 16"
+        },
+        {
+          "name": "McDonald's",
+          "address": "9495 108th Ave, Vero Beach, FL",
+          "lat": 27.7669,
+          "lon": -80.5488,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "24 hours",
+          "known": "Across Fellsmere Rd from the chargers, walkable",
+          "note": "Reviews report slow drive-thru service: order in the app.",
+          "verified": true,
+          "source": "Google Places, Dec 16"
+        },
+        {
+          "name": "RaceTrac",
+          "address": "9490 108th Ave, Fellsmere, FL",
+          "lat": 27.7666,
+          "lon": -80.5473,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "24 hours",
+          "known": "Premade sandwiches, hot food and snacks",
+          "verified": true,
+          "source": "Google Places, Dec 16"
+        },
+        {
+          "name": "Garcia Plaza Bakery",
+          "address": "2 S Pine St, Fellsmere, FL",
+          "lat": 27.7675,
+          "lon": -80.6006,
+          "miles": 3.7,
+          "minutes": 7,
+          "hours": "5 AM to 8 PM",
+          "known": "Mexican bakery with quesadillas and tacos to go",
+          "verified": true,
+          "source": "Google Places, Dec 16"
+        },
+        {
+          "name": "Marsh Landing Restaurant",
+          "address": "44 N Broadway St, Fellsmere, FL",
+          "lat": 27.7691,
+          "lon": -80.6015,
+          "miles": 3.8,
+          "minutes": 7,
+          "hours": "Wed 11 AM to 9 PM",
+          "known": "Old Florida sit-down: Southern burgers, shrimp and grits",
+          "verified": true,
+          "source": "Google Places, Dec 16"
+        }
+      ],
+      "coffee": [
+        {
+          "name": "RaceTrac",
+          "address": "9490 108th Ave, Fellsmere, FL",
+          "lat": 27.7666,
+          "lon": -80.5473,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 16"
+        },
+        {
+          "name": "McDonald's (McCafé)",
+          "address": "9495 108th Ave, Vero Beach, FL",
+          "lat": 27.7669,
+          "lon": -80.5488,
+          "miles": 0.1,
+          "minutes": 1,
+          "hours": "24 hours",
+          "verified": true,
+          "source": "Google Places, Dec 16"
+        }
+      ],
+      "field": [
+        {
+          "name": "Fellsmere Trailhead Preserve",
+          "address": "11090 Co Rd 512, Fellsmere, FL",
+          "lat": 27.768,
+          "lon": -80.5572,
+          "miles": 0.5,
+          "minutes": 2,
+          "note": "Lawn, boardwalk and a restroom with hot water, half a mile west. No posted hours, so after dark plan a leashed walk on the lit charger lot instead.",
+          "verified": true,
+          "source": "Google Places, Dec 16"
+        }
+      ]
     }
   }
 }

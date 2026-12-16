@@ -2921,3 +2921,12 @@ input[type="range"] {
   color: var(--text-3);
   opacity: 1;
 }
+
+.tile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tile-links .tile-order {
+  margin-top: 8px;
+}

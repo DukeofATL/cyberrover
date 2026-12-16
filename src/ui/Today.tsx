@@ -36,7 +36,7 @@ import { countWords, dayRecap, gapPhrase, hoursWords, recapText, type DayRecap }
 import { readLog } from "../rover/log";
 import { deadlineKind, deadlineText } from "../rover/deadlines";
 import { foodAt, pickOpen, placesFor, type OpenState, type Place } from "../rover/places";
-import { mapsUrl, shareText, spotText, type Spot } from "./links";
+import { mapsUrl, nearbyUrl, shareText, spotText, type Spot } from "./links";
 import { Battery, Glyph, Icon, SOL, StatusPill, type IconName, type Tone } from "./parts";
 import { BatteryRoute, lowestWords, shortStop, socPct, townOf } from "./BatteryRoute";
 import type { GpsState } from "./useDevice";
@@ -246,12 +246,14 @@ export function Today(props: {
   const wxById = new Map((adultWx.data?.stops ?? []).map((s) => [s.id, s]));
   const babyById = new Map((babyWx.data?.stops ?? []).map((s) => [s.id, s]));
 
-  // The next stop opens by itself; the rest stay one line until tapped.
+  // The next stop opens by itself, and so does every charging stop; the rest stay one line until tapped.
   const nextId =
     schedule.stops.find((stop) => stop.kind !== "depart" && (tracked ? stop.mile > tracked.mile + 0.5 : stop.arriveAbs >= props.nowAbs))?.id ??
     schedule.stops[1]?.id;
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const isOpen = (id: string) => open[id] ?? id === nextId;
+  // Charging stops and the work stop always open, so their food, coffee and care plans are in view without a tap.
+  const isOpen = (id: string) =>
+    open[id] ?? (id === nextId || schedule.stops.some((stop) => stop.id === id && (stop.kind === "charge" || stop.kind === "work")));
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !isOpen(id) }));
 
   const firstMove = schedule.stops[0];
@@ -973,6 +975,8 @@ interface TileSpec {
   order?: OrderLink | null;
   muted?: boolean;
   bar?: { from: number; to: number; buffer: number };
+  /** Buttons that open Maps, for a stop with nothing scouted. */
+  links?: { label: string; url: string }[];
 }
 
 function Tile({ tile }: { tile: TileSpec }) {
@@ -998,6 +1002,15 @@ function Tile({ tile }: { tile: TileSpec }) {
         <a className="tile-order" href={tile.order.url} target="_blank" rel="noreferrer" aria-label={`Order ahead at ${tile.order.brand}`}>
           Order ahead
         </a>
+      )}
+      {tile.links && tile.links.length > 0 && (
+        <div className="tile-links">
+          {tile.links.map((link) => (
+            <a key={link.label} className="tile-order" href={link.url} target="_blank" rel="noreferrer">
+              {link.label}
+            </a>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -1071,6 +1084,19 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
     });
     // With more than one spot here, the full list below replaces the one-name backup.
     if (food.backup && (places.food ?? []).length < 3) backups.push(`food: ${food.backup.name}`);
+  } else if (stop.kind === "charge" || stop.kind === "work") {
+    // No scouted food here (a charger the truck chose, or one not surveyed yet): Maps shows what's open around it now.
+    const point = stop.point ?? (node ? { lat: node.lat, lon: node.lon } : null);
+    tiles.push({
+      key: "food",
+      icon: "food",
+      value: point ? "Food and coffee here" : "Food and coffee near you",
+      lines: [stop.food ? "Planned food run" : null, point ? "Not scouted yet. Maps shows what's open around the charger." : "The truck picks this charger. Tap when you're there."].filter(Boolean),
+      links: [
+        { label: "Find food", url: nearbyUrl("food", point) },
+        { label: "Find coffee", url: nearbyUrl("coffee", point) },
+      ],
+    });
   } else if (stop.food) {
     tiles.push({ key: "food", icon: "food", value: "Takeout not checked yet", lines: ["Planned food run"], muted: true });
   }
