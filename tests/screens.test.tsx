@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, onTestFinished } from "vitest";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import App from "../src/App";
@@ -150,6 +150,12 @@ describe("screen words", () => {
 describe("what-if on Traverse", () => {
   it("is a layer on the map: tries picks without touching the plan, then makes them the plan and undoes it", async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    // Before the trip, so Wednesday isn't a driven day yet and its other nights still show.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T12:00:00-05:00"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     localStorage.clear();
     const el = document.createElement("div");
     document.body.appendChild(el);
@@ -263,3 +269,47 @@ describe("charging stops always have food", () => {
   });
 });
 
+
+describe("decisions on Today", () => {
+  const open = async (iso: string) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(iso));
+    localStorage.clear();
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    await act(async () => {
+      createRoot(el).render(<App />);
+    });
+    click(el.querySelectorAll(".sols .sol")[0]);
+    return el;
+  };
+
+  it("answers on the card: Keep clears it and stays cleared, Switch changes the plan with Undo", async () => {
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const el = await open("2026-12-16T16:00:00-05:00");
+    const tile = () => el.querySelector(".alert-tile.decide");
+    expect(tile()?.querySelector(".v")?.textContent).toBe("Daytona?");
+    const buttons = () => Array.from(tile()?.querySelectorAll(".decide-btn") ?? []).map((b) => b.textContent);
+    expect(buttons()).toEqual(["Keep Jacksonville", "Switch to Daytona"]);
+    click(byText(tile()!, ".decide-btn", "Switch to Daytona"));
+    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("C");
+    click(byText(el, ".confirm-bar button", "Undo"));
+    expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.WED).toBe("A");
+    click(byText(tile()!, ".decide-btn", "Keep Jacksonville"));
+    expect(tile()).toBeNull();
+    expect(JSON.parse(localStorage.getItem("cyberrover-decided-v1")!)).toEqual({ "WED|pass|C": "A" });
+    el.remove();
+  });
+
+  it("drops a decision once its last call has passed", async () => {
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const el = await open("2026-12-16T23:10:00-05:00");
+    expect(el.querySelector(".alert-tile.decide")).toBeNull();
+    el.remove();
+  });
+});

@@ -68,6 +68,38 @@ export function decisionTile(d: DecisionDeadline): { big: string; small: string 
   return { big: `${place("B")} or ${place("C")}?`, small: "Choose before you leave" };
 }
 
+const ANSWERED_KEY = "cyberrover-decided-v1";
+
+/** One decision, the same across reloads: the day, what kind of call it is, and the option it's about. */
+function decisionKey(d: DecisionDeadline): string {
+  return `${d.dayId}|${deadlineKind(d)}|${d.letter}`;
+}
+
+/** Decisions Kat has answered, with the pick she answered with. A changed pick brings the question back. */
+function readAnswered(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(ANSWERED_KEY) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+function saveAnswered(map: Record<string, string>): void {
+  try {
+    localStorage.setItem(ANSWERED_KEY, JSON.stringify(map));
+  } catch {
+    // Storage can be full or blocked; the answer still holds until the page reloads.
+  }
+}
+
+/** The options a decision tile offers: keep the pick or switch, or B against C where the call is between those two. */
+function decisionChoices(d: DecisionDeadline, picked: Letter | undefined): Letter[] {
+  if (deadlineKind(d) === "pass") return picked && picked !== d.letter ? [picked, d.letter] : [d.letter];
+  if (picked === "B") return ["B", "C"];
+  if (picked === "C") return ["C", "B"];
+  return ["B", "C"];
+}
+
 /** Miles along the day at a planned clock. */
 function mileAtAbs(schedule: DaySchedule, abs: number): number {
   return plannedFraction(schedule, abs) * schedule.totalMiles;
@@ -194,19 +226,37 @@ export function Today(props: {
     (tracked && stop.mile > tracked.mile ? (stop.kind === "arrive" ? shift : stop.mile <= (workStop?.mile ?? Infinity) ? rawShift : shift) : 0);
   const breakTime = (brk: BreakSuggestion) => brk.atAbs + (tracked && brk.mile > tracked.mile ? shift : 0);
 
-  // Decisions: only deadlines Kat can still act on, at least 15 minutes before arrival.
+  // Decisions: only deadlines Kat can still act on: at least 15 minutes before arrival, not yet past on the clock or
+  // on the road, and not already answered with the pick that's still the plan.
+  const [answered, setAnswered] = useState<Record<string, string>>(() => readAnswered());
+  const [decisionUndo, setDecisionUndo] = useState<{ day: ChoiceDayId; from: Letter; to: Letter } | null>(null);
+  const nowMinute = Math.floor(props.nowAbs);
+  const trackedMile = tracked ? tracked.mile : null;
   const decisions = useMemo(() => {
     const report = live?.decisions ?? decisionDeadlines(input, plan);
     return {
       deadlines: report.deadlines
         .filter((d) => d.dayId === dayId && d.atAbs <= day.arriveAbs.likely - 15)
+        .filter((d) => d.atAbs > nowMinute && (trackedMile == null || mileAtAbs(schedule, d.atAbs) > trackedMile))
+        .filter((d) => answered[decisionKey(d)] !== input.selections[d.dayId])
         .flatMap((d) => {
           const text = deadlineText(d, input.selections[d.dayId]);
           return text ? [{ ...d, text }] : [];
         }),
       late: report.lateArrivals.filter((l) => l.dayId === dayId),
     };
-  }, [live, input, plan, dayId, day.arriveAbs.likely]);
+  }, [live, input, plan, dayId, day.arriveAbs.likely, nowMinute, trackedMile, schedule, answered]);
+  const answerDecision = (d: DecisionDeadline, choice: Letter) => {
+    const day = d.dayId as ChoiceDayId;
+    const picked = input.selections[day];
+    if (choice !== picked && props.onPick) {
+      setDecisionUndo({ day, from: picked, to: choice });
+      props.onPick(day, choice);
+    }
+    const next = { ...answered, [decisionKey(d)]: choice };
+    setAnswered(next);
+    saveAnswered(next);
+  };
   const compare = live?.routeCompare.find((row) => row.dayId === dayId) ?? null;
 
   // Road weather for this day's legs, and alerts that overlap the day.
@@ -218,11 +268,16 @@ export function Today(props: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [live, legKey],
   );
+  // Road weather is about the road ahead: drop stretches already driven (ten minutes of slack for a late fix).
+  const nowMs = tripInstant(props.nowAbs).getTime();
+  const aheadBands = bands.filter((band) => Date.parse(band.endTime) >= nowMs - 10 * 60_000);
   const dayStart = tripInstant(day.departAbs).getTime();
   const dayEnd = tripInstant(day.arriveAbs.worst).getTime();
   const alerts = (live?.corridor?.alerts ?? []).filter((alert) => {
     // Saved data from before the fetch-time filter can still hold NWS test messages.
     if (alert.event === "Test Message") return false;
+    // Coastal and marine alerts come back for the coastal counties I-95 runs through, but none of them touch the road.
+    if (/beach|rip current|surf|coastal|marine|small craft|gale|tide|lakeshore/i.test(alert.event)) return false;
     const onset = alert.onset ? Date.parse(alert.onset) : -Infinity;
     const ends = alert.ends ? Date.parse(alert.ends) : Infinity;
     return onset <= dayEnd && ends >= dayStart;
@@ -515,18 +570,42 @@ export function Today(props: {
         )}
       </div>
       {etaNote && <p className="note alert-text">{etaNote}</p>}
+      {decisionUndo && input.selections[decisionUndo.day] === decisionUndo.to && (
+        <div className="confirm-bar applied">
+          <span className="grow sub">Switched to {SHORT_PLACE[decisionUndo.day][decisionUndo.to]}.</span>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              props.onPick?.(decisionUndo.day, decisionUndo.from);
+              setDecisionUndo(null);
+            }}
+          >
+            Undo, back to {SHORT_PLACE[decisionUndo.day][decisionUndo.from]}
+          </button>
+        </div>
+      )}
 
       {(firstDecision || late) && (
         <div className="alert-tiles">
           {firstDecision && (
-            <button className="alert-tile" onClick={props.onOptions} aria-label={`${firstDecision.text.title}. ${firstDecision.text.detail}`}>
+            <div className="alert-tile decide" role="group" aria-label={`${firstDecision.text.title}. ${firstDecision.text.detail}`}>
               <span className="k">
                 <Icon name="split" size={16} /> Decision
               </span>
               <span className="v">{decisionTile(firstDecision).big}</span>
               <span className="s">{decisionTile(firstDecision).small}</span>
-              <Icon name="chev" size={16} />
-            </button>
+              <span className="decide-btns">
+                {decisionChoices(firstDecision, input.selections[firstDecision.dayId]).map((choice) => {
+                  const picked = choice === input.selections[firstDecision.dayId];
+                  const name = SHORT_PLACE[firstDecision.dayId as ChoiceDayId]?.[choice] ?? choice;
+                  return (
+                    <button key={choice} className={`decide-btn ${picked ? "on" : ""}`} onClick={() => answerDecision(firstDecision, choice)}>
+                      {picked ? `Keep ${name}` : `Switch to ${name}`}
+                    </button>
+                  );
+                })}
+              </span>
+            </div>
           )}
           {late &&
             (hotel ? (
@@ -604,11 +683,11 @@ export function Today(props: {
         </section>
       )}
 
-      {bands.length > 0 && (
+      {aheadBands.length > 0 && (
         <section className="panel" aria-label="Road weather">
           <span className="label">Road weather</span>
           <div className="bands">
-            {bands.map((band, i) => (
+            {aheadBands.map((band, i) => (
               <div className="band" key={i}>
                 <Glyph tone={SEVERITY_TONE[band.severity] ?? "ok"} size={12} />
                 <span className="mono">{formatClock(tripAbs(new Date(band.startTime)))}</span>

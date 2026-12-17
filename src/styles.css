@@ -2930,3 +2930,28 @@ input[type="range"] {
 .tile-links .tile-order {
   margin-top: 8px;
 }
+
+.alert-tile.decide {
+  padding-right: 14px;
+}
+.decide-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.decide-btn {
+  flex: 1 1 auto;
+  padding: 8px 10px;
+  border-radius: var(--r-tile);
+  border: 1px solid var(--line-hi);
+  background: transparent;
+  color: var(--text-1);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  text-align: center;
+}
+.decide-btn.on {
+  border-color: var(--go);
+  color: var(--go);
+}
