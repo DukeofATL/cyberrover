@@ -241,14 +241,15 @@ export const DAY_ORDER: DayId[] = ["WED", "THU", "FRI", "MON", "TUE", "WEDR"];
 
 const NODE: Record<ChoiceDayId, Record<Letter, string>> = {
   WED: { A: "WED_A", B: "WED_B", C: "WED_C" },
-  THU: { A: "THU_A", B: "THU_B", C: "THU_C" },
+  // Dec 17: Rover's Thursday options push past DC (Columbia MD) and Baltimore (Newark DE). The workbook keeps Wilson and Emporia.
+  THU: { A: "THU_DE", B: "THU_MD", C: "THU_C" },
   MON: { A: "THU_C", B: "THU_B", C: "THU_A" },
   TUE: { A: "TUE_A", B: "TUE_B", C: "TUE_C" },
 };
 
 export const SHORT_PLACE: Record<ChoiceDayId, Record<Letter, string>> = {
   WED: { A: "Jacksonville", B: "St. Augustine", C: "Daytona" },
-  THU: { A: "Wilson", B: "Emporia", C: "Colonial Heights" },
+  THU: { A: "Newark DE", B: "Columbia MD", C: "Colonial Heights" },
   MON: { A: "Colonial Heights", B: "Emporia", C: "Wilson" },
   TUE: { A: "Florence", B: "Pooler", C: "Jacksonville" },
 };
@@ -276,7 +277,11 @@ export function isPlaceholder(id: string): boolean {
   return nodes.get(id)?.geo_quality === "PLACEHOLDER";
 }
 
-export function choiceNode(day: ChoiceDayId, letter: Letter): string {
+const WORKBOOK_THU: Record<Letter, string> = { A: "THU_A", B: "THU_B", C: "THU_C" };
+
+/** The hotel node behind a night's option. Only Rover (model "ROVER") has the Dec 17 Thursday hotels. */
+export function choiceNode(day: ChoiceDayId, letter: Letter, model?: PlanInput["model"]): string {
+  if (day === "THU" && model !== "ROVER") return WORKBOOK_THU[letter];
   return NODE[day][letter];
 }
 

@@ -848,10 +848,10 @@ export function PushOnPanel({ call, onOptions }: { call: PushOn; onOptions?: () 
         <span className="label">Push on?</span>
       </div>
       <div className="leave-line watch">
-        <Icon name="warn" size={15} /> Friday's forecast is {formatHoursUnit(call.friHere)} of driving from Emporia, over the {LIMIT_HOURS} h line.
+        <Icon name="warn" size={15} /> Friday's forecast is {formatHoursUnit(call.friHere)} of driving from {call.here}, over the {LIMIT_HOURS} h line.
       </div>
       <div className="leave-line">
-        <Icon name="bed" size={15} /> Colonial Heights is {call.extraMin} min more tonight, arriving about {formatClock(call.arriveThereAbs)}. Friday drops to{" "}
+        <Icon name="bed" size={15} /> {call.there} is {call.extraMin} min more tonight, arriving about {formatClock(call.arriveThereAbs)}. Friday drops to{" "}
         {formatHoursUnit(call.friThere)}.
       </div>
       {onOptions && (

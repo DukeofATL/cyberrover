@@ -543,6 +543,122 @@
         ]
       },
       "note": "Dec 17 2026: LIVE moved from Florence to Santee (SC exit 98), 63.2 mi earlier on I-95."
+    },
+    {
+      "id": "FLORENCE>THU_MD",
+      "from": "FLORENCE",
+      "to": "THU_MD",
+      "fixed": true,
+      "miles": 490.2,
+      "base_minutes": 568.6,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5834,
+            "name": "Wilson, NC",
+            "route_mile": 223.5,
+            "arrive_soc": 0.233,
+            "charge_to_soc": 0.602
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5834,
+            "name": "Wilson, NC",
+            "route_mile": 223.5,
+            "arrive_soc": 0.148,
+            "charge_to_soc": 0.663
+          }
+        ]
+      },
+      "note": "Dec 17 2026: Santee to Columbia MD, Colonial Heights leg plus about 153 I-95 miles; stops past Colonial Heights come from the corridor list."
+    },
+    {
+      "id": "THU_MD>DEST",
+      "from": "THU_MD",
+      "to": "DEST",
+      "fixed": true,
+      "miles": 283.7,
+      "base_minutes": 357.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 147.0,
+            "arrive_soc": 0.15,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 147.0,
+            "arrive_soc": 0.2,
+            "charge_to_soc": 0.8
+          }
+        ]
+      },
+      "note": "Dec 17 2026: Colonial Heights to Bethany less the first 153 miles."
+    },
+    {
+      "id": "FLORENCE>THU_DE",
+      "from": "FLORENCE",
+      "to": "THU_DE",
+      "fixed": true,
+      "miles": 566.2,
+      "base_minutes": 664.2,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5834,
+            "name": "Wilson, NC",
+            "route_mile": 223.5,
+            "arrive_soc": 0.233,
+            "charge_to_soc": 0.602
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5834,
+            "name": "Wilson, NC",
+            "route_mile": 223.5,
+            "arrive_soc": 0.148,
+            "charge_to_soc": 0.663
+          }
+        ]
+      },
+      "note": "Dec 17 2026: Santee to Newark DE, Colonial Heights leg plus about 229 I-95 miles; stops past Colonial Heights come from the corridor list."
+    },
+    {
+      "id": "THU_DE>DEST",
+      "from": "THU_DE",
+      "to": "DEST",
+      "fixed": true,
+      "miles": 207.7,
+      "base_minutes": 261.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 83.0,
+            "arrive_soc": 0.4,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 83.0,
+            "arrive_soc": 0.3,
+            "charge_to_soc": 0.8
+          }
+        ]
+      },
+      "note": "Dec 17 2026: Colonial Heights to Bethany less the first 229 miles."
     }
   ]
 }

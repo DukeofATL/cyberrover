@@ -75,21 +75,21 @@ export function placeIndex(): { point: LatLon; name: string }[] {
 }
 
 export function optionChain(day: ChoiceDayId, letter: Letter, input: PlanInput, asDay: DayId = day): string[] {
-  const wed = asDay === "WED" ? choiceNode("WED", letter) : choiceNode("WED", input.selections.WED);
-  const thu = asDay === "THU" ? choiceNode("THU", letter) : choiceNode("THU", input.selections.THU);
-  const mon = asDay === "MON" ? choiceNode("MON", letter) : choiceNode("MON", input.selections.MON);
-  const tue = asDay === "TUE" ? choiceNode("TUE", letter) : choiceNode("TUE", input.selections.TUE);
+  const wed = asDay === "WED" ? choiceNode("WED", letter, input.model) : choiceNode("WED", input.selections.WED, input.model);
+  const thu = asDay === "THU" ? choiceNode("THU", letter, input.model) : choiceNode("THU", input.selections.THU, input.model);
+  const mon = asDay === "MON" ? choiceNode("MON", letter, input.model) : choiceNode("MON", input.selections.MON, input.model);
+  const tue = asDay === "TUE" ? choiceNode("TUE", letter, input.model) : choiceNode("TUE", input.selections.TUE, input.model);
   switch (asDay) {
     case "WED":
       return ["ORIGIN", wed];
     case "THU":
-      return [choiceNode("WED", input.selections.WED), "FLORENCE", thu];
+      return [choiceNode("WED", input.selections.WED, input.model), "FLORENCE", thu];
     case "FRI":
       return [thu, "DEST"];
     case "MON":
       return ["DEST", mon];
     case "TUE":
-      return [choiceNode("MON", input.selections.MON), tue];
+      return [choiceNode("MON", input.selections.MON, input.model), tue];
     case "WEDR":
       return [tue, "ORIGIN"];
   }

@@ -913,6 +913,62 @@
       "address": "near 403 E Roslyn Rd, Colonial Heights, VA",
       "geo_quality": "not geocoded",
       "notes": "Auditor did not verify food here; a Waffle House exists on C Ave (Nominatim)"
+    },
+    {
+      "id": "THU_DE",
+      "name": "Hampton Inn & Suites Wilmington Christiana",
+      "type": "hotel",
+      "lat": 39.690018,
+      "lon": -75.656677,
+      "address": "1008 Old Churchmans Rd, Newark, DE 19713",
+      "geo_quality": "Google Places, Dec 17 2026",
+      "role": "Thursday overnight A (added Dec 17, push past Baltimore)",
+      "phone": "302-454-7300"
+    },
+    {
+      "id": "THU_MD",
+      "name": "Hampton Inn & Suites Columbia South Fort Meade Area",
+      "type": "hotel",
+      "lat": 39.175745,
+      "lon": -76.846342,
+      "address": "7045 Minstrel Way, Columbia, MD 21046",
+      "geo_quality": "Google Places, Dec 17 2026",
+      "role": "Thursday overnight B (added Dec 17, push past DC)",
+      "phone": "410-381-3001",
+      "notes": "On-site EV: Tesla destination chargers at the hotel (7045 Minstrel Way) and next door at the SpringHill Suites; reviews say some are out of service. No Supercharger in Columbia."
+    },
+    {
+      "id": "SC_LAUREL_RF",
+      "name": "Supercharger Laurel, MD - Van Dusen Rd (Royal Farms)",
+      "type": "charger",
+      "lat": 39.081163,
+      "lon": -76.888838,
+      "address": "6901 Van Dusen Rd, Laurel, MD 20707",
+      "geo_quality": "Google Places, Dec 17 2026",
+      "role": null,
+      "kw": 250
+    },
+    {
+      "id": "SC_LAUREL_FTMEADE",
+      "name": "Supercharger Laurel, MD - Fort Meade Road (Wawa)",
+      "type": "charger",
+      "lat": 39.096175,
+      "lon": -76.840933,
+      "address": "9600 Fort Meade Rd, Laurel, MD 20707",
+      "geo_quality": "Google Places, Dec 17 2026",
+      "role": null,
+      "kw": 250
+    },
+    {
+      "id": "SC_NEWARK_CHRISTIANA",
+      "name": "Supercharger Newark, DE - Christiana Rd (Wawa)",
+      "type": "charger",
+      "lat": 39.665123,
+      "lon": -75.667164,
+      "address": "970 Christiana Rd, Newark, DE 19702",
+      "geo_quality": "Google Places, Dec 17 2026",
+      "role": null,
+      "kw": 150
     }
   ],
   "legs": [

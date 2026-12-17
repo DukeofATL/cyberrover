@@ -255,6 +255,66 @@
           }
         ]
       }
+    },
+    {
+      "id": "THU_MD>DEST",
+      "from": "THU_MD",
+      "to": "DEST",
+      "variant": "BYPASS",
+      "miles": 294.5,
+      "base_minutes": 372.8,
+      "i95_miles": 283.7,
+      "i95_base_minutes": 357.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 147.0,
+            "arrive_soc": 0.15,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 147.0,
+            "arrive_soc": 0.2,
+            "charge_to_soc": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "id": "THU_DE>DEST",
+      "from": "THU_DE",
+      "to": "DEST",
+      "variant": "BYPASS",
+      "miles": 218.5,
+      "base_minutes": 277.2,
+      "i95_miles": 207.7,
+      "i95_base_minutes": 261.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 83.0,
+            "arrive_soc": 0.4,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 83.0,
+            "arrive_soc": 0.3,
+            "charge_to_soc": 0.8
+          }
+        ]
+      }
     }
   ]
 }

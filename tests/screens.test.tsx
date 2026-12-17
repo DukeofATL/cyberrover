@@ -238,10 +238,10 @@ describe("what-if on Traverse", () => {
     click(thu.querySelector(".try-map"));
     expect(el.querySelector(".wi-sheet")).not.toBeNull();
     expect(el.querySelector(".trv.sandbox")).not.toBeNull();
-    click(byText(el, ".wi-night button", "AColonial Heights"));
+    click(byText(el, ".wi-night button", "CColonial Heights"));
     expect(JSON.parse(localStorage.getItem("cyberrover-whatif-v1")!).selections.THU).toBe("C");
     expect(JSON.parse(localStorage.getItem("cyberrover-trip-v2")!).selections.THU).not.toBe("C");
-    expect(byText(el, ".wi-night button", "AColonial Heights")?.getAttribute("aria-pressed")).toBe("true");
+    expect(byText(el, ".wi-night button", "CColonial Heights")?.getAttribute("aria-pressed")).toBe("true");
   });
 });
 

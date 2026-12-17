@@ -15,7 +15,7 @@ describe("overnight charge", () => {
       expect(n, id).toBeDefined();
       expect(n!.toSoc).toBe(APP_DEFAULTS.morningSoc);
       expect(n!.fromSoc).toBeCloseTo(s.soc.end, 5);
-      expect(n!.miles).toBeLessThan(5);
+      expect(n!.miles).toBeLessThan(n!.hotelEv ? 9 : 5);
       expect(n!.doneAbs).toBeGreaterThan(s.stops[s.stops.length - 1].arriveAbs);
       expect(s.stops[s.stops.length - 1].tasks.some((t) => t.text.startsWith("Charge tonight"))).toBe(true);
     }

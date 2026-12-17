@@ -450,7 +450,7 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
   // The other places this night could end, as rings to tap.
   const night = props.night;
   const rings = night && props.whatIf
-    ? LETTERS.filter((letter) => letter !== props.whatIf!.picks[night]).map((letter) => ({ letter, point: nodePoint(choiceNode(night, letter)) }))
+    ? LETTERS.filter((letter) => letter !== props.whatIf!.picks[night]).map((letter) => ({ letter, point: nodePoint(choiceNode(night, letter, "ROVER")) }))
     : [];
   const lats = [...s.line.map((p) => p.lat), ...rings.map((r) => r.point.lat), ...(plan ? plan.line.map((p) => p.lat) : [])];
   const lons = [...s.line.map((p) => p.lon), ...rings.map((r) => r.point.lon), ...(plan ? plan.line.map((p) => p.lon) : [])];

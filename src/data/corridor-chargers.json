@@ -70,6 +70,36 @@
       "id": "SC_3618",
       "from": "FLORENCE",
       "route_mile": 273.0
+    },
+    {
+      "id": "SC_COLHTS_TEMPLE",
+      "from": "FLORENCE",
+      "route_mile": 335.5
+    },
+    {
+      "id": "SC_8864",
+      "from": "FLORENCE",
+      "route_mile": 407.0
+    },
+    {
+      "id": "SC_9549",
+      "from": "FLORENCE",
+      "route_mile": 414.0
+    },
+    {
+      "id": "SC_LAUREL_RF",
+      "from": "FLORENCE",
+      "route_mile": 481.0
+    },
+    {
+      "id": "SC_6649",
+      "from": "FLORENCE",
+      "route_mile": 527.0
+    },
+    {
+      "id": "SC_5783",
+      "from": "FLORENCE",
+      "route_mile": 562.3
     }
   ]
 }

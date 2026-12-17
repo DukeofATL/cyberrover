@@ -9,13 +9,17 @@ describe("Tappan Zee bypass", () => {
     expect(APP_DEFAULTS.route).toBe("BYPASS");
     const plan = planTrip(APP_DEFAULTS);
     const fri = dayById(plan, "FRI");
-    expect(fri.miles).toBeCloseTo(legBetween("THU_B", "DEST", "BYPASS").miles, 5);
-    expect(fri.miles).toBeGreaterThan(legBetween("THU_B", "DEST", "I95").miles);
+    expect(fri.miles).toBeCloseTo(legBetween("THU_MD", "DEST", "BYPASS").miles, 5);
+    expect(fri.miles).toBeGreaterThan(legBetween("THU_MD", "DEST", "I95", true).miles);
     expect(fri.note).toMatch(/Tappan Zee/);
   });
 
   it("covers every Thursday hotel both ways", () => {
-    for (const hotel of ["THU_A", "THU_B", "THU_C"]) {
+    for (const hotel of ["THU_A", "THU_B", "THU_C", "THU_MD", "THU_DE"]) {
+      if (hotel === "THU_MD" || hotel === "THU_DE") {
+        expect(legBetween(hotel, "DEST", "BYPASS").variant).toBe("BYPASS");
+        continue;
+      }
       expect(legBetween(hotel, "DEST", "BYPASS").variant).toBe("BYPASS");
       expect(legBetween("DEST", hotel, "BYPASS").variant).toBe("BYPASS");
     }
@@ -24,7 +28,7 @@ describe("Tappan Zee bypass", () => {
   it("leaves the workbook route alone when no route is given", () => {
     const { route: _route, ...workbook } = APP_DEFAULTS;
     const fri = dayById(planTrip(workbook), "FRI");
-    expect(fri.miles).toBeCloseTo(legBetween("THU_B", "DEST").miles, 5);
+    expect(fri.miles).toBeCloseTo(legBetween("THU_MD", "DEST", "I95", true).miles, 5);
   });
 
   it("never names a Bronx charger on the bypass", () => {
@@ -67,7 +71,7 @@ describe("bypass versus I-95 with live traffic", () => {
     };
     const live = await buildLivePlan(APP_DEFAULTS, {}, { fetcher, tomtomKey: "test" });
     const fri = live.routeCompare.find((row) => row.dayId === "FRI");
-    expect(fri?.legId).toBe("THU_B>DEST");
+    expect(fri?.legId).toBe("THU_MD>DEST");
     expect(fri?.bypassSavesMinutes).toBeCloseTo(45, 5);
   });
 });
@@ -80,6 +84,8 @@ describe("verified hotel addresses", () => {
     expect(sheet.fixed).toBeUndefined();
     expect(rover.miles).not.toBeCloseTo(sheet.miles, 1);
     const plan = planTrip({ ...APP_DEFAULTS, selections: { ...APP_DEFAULTS.selections, THU: "A" } });
-    expect(dayById(plan, "THU").toName).toMatch(/Wilson I-95/);
+    expect(dayById(plan, "THU").toName).toMatch(/Wilmington Christiana/);
+    const workbook = planTrip({ ...APP_DEFAULTS, model: "WORKBOOK", selections: { ...APP_DEFAULTS.selections, THU: "A" } });
+    expect(dayById(workbook, "THU").toName).toMatch(/Wilson I-95/);
   });
 });

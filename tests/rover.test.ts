@@ -242,10 +242,11 @@ describe("stress-test fixes", () => {
     expect(workRisk(thu, reading)?.level).toBe("ok");
   });
 
-  it("keeps Richmond on Friday's route now that the outline follows the chargers", async () => {
+  it("keeps Richmond on Thursday's route now that Thursday pushes past DC", async () => {
     const { readTrack } = await import("../src/rover/tracking");
-    const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
-    const reading = readTrack(fri, { point: { lat: 37.54, lon: -77.43 }, nowAbs: fri.stops[0].departAbs + 90 });
+    const thu = daySchedule(plan, APP_DEFAULTS, "THU");
+    const work = thu.stops.find((s) => s.kind === "work")!;
+    const reading = readTrack(thu, { point: { lat: 37.54, lon: -77.43 }, nowAbs: work.departAbs + 200 });
     expect(reading.offRouteMiles).toBeLessThan(25);
   });
 
@@ -262,10 +263,14 @@ describe("stress-test fixes", () => {
 describe("production QA fixes", () => {
   it("keeps real I-95 towns on the route", async () => {
     const { readTrack } = await import("../src/rover/tracking");
-    const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
+    // Fredericksburg, Woodbridge and Laurel are on Thursday's run now that it ends at Columbia MD.
+    const thu = daySchedule(plan, APP_DEFAULTS, "THU");
     for (const town of [{ lat: 38.3, lon: -77.46 }, { lat: 38.57, lon: -77.33 }, { lat: 39.1, lon: -76.84 }]) {
-      expect(readTrack(fri, { point: town, nowAbs: fri.stops[0].departAbs }).offRouteMiles).toBeLessThan(25);
+      expect(readTrack(thu, { point: town, nowAbs: thu.stops[0].departAbs + 600 }).offRouteMiles).toBeLessThan(25);
     }
+    // Friday starts in Maryland and runs the New Jersey Turnpike.
+    const fri = daySchedule(plan, APP_DEFAULTS, "FRI");
+    expect(readTrack(fri, { point: { lat: 40.19, lon: -74.65 }, nowAbs: fri.stops[0].departAbs + 150 }).offRouteMiles).toBeLessThan(25);
     const home = daySchedule(plan, APP_DEFAULTS, "WEDR");
     expect(readTrack(home, { point: { lat: 30.8, lon: -81.69 }, nowAbs: home.stops[0].departAbs }).offRouteMiles).toBeLessThan(25);
   });

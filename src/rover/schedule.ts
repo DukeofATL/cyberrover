@@ -184,7 +184,9 @@ export function overnightCharge(
     const miles = milesBetween(here, { lat: node.lat, lon: node.lon });
     if (!best || miles < best.miles) best = { node, miles };
   }
-  if (!best || best.miles > 5) return undefined;
+  const hotelEv = /on-site EV/i.test((hotel as { notes?: string }).notes ?? "");
+  // A hotel with its own chargers can still point at a Supercharger a little further out, for a faster top-up.
+  if (!best || best.miles > (hotelEv ? 8 : 5)) return undefined;
   const scenario = SCENARIOS[dayId ? dayScenario(input, dayId) : input.scenario];
   const kw = (best.node as { kw?: number }).kw ?? V2_PEAK_KW;
   const rate = kw <= V2_PEAK_KW ? scenario.florenceKw : scenario.chargeKw;
@@ -206,7 +208,7 @@ export function overnightCharge(
     totalMin,
     startAbs,
     doneAbs: startAbs + totalMin,
-    hotelEv: /on-site EV/i.test((hotel as { notes?: string }).notes ?? ""),
+    hotelEv,
   };
 }
 

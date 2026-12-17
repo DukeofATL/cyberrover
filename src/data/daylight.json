@@ -118,5 +118,37 @@
  "TUE_C>ORIGIN": {
   "sunrise": 430.9,
   "sunset": 1056.3
+ },
+ "WED_A>FLORENCE>THU_MD": {
+  "sunrise": 437.1,
+  "sunset": 1028.0
+ },
+ "WED_B>FLORENCE>THU_MD": {
+  "sunrise": 438.0,
+  "sunset": 1030.1
+ },
+ "WED_C>FLORENCE>THU_MD": {
+  "sunrise": 438.3,
+  "sunset": 1030.6
+ },
+ "THU_MD>DEST": {
+  "sunrise": 436.3,
+  "sunset": 997.4
+ },
+ "WED_A>FLORENCE>THU_DE": {
+  "sunrise": 437.1,
+  "sunset": 1028.0
+ },
+ "WED_B>FLORENCE>THU_DE": {
+  "sunrise": 438.0,
+  "sunset": 1030.1
+ },
+ "WED_C>FLORENCE>THU_DE": {
+  "sunrise": 438.3,
+  "sunset": 1030.6
+ },
+ "THU_DE>DEST": {
+  "sunrise": 436.3,
+  "sunset": 997.4
  }
 }

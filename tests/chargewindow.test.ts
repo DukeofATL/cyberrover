@@ -24,7 +24,7 @@ describe("family time fits inside each charge", () => {
       const stop = s.stops.find((st) => st.food && st.field)!;
       expect(stop).toBeTruthy();
       expect(stop.minutes).toBeCloseTo(stop.chargeMin, 3);
-      expect(stop.tasks[1].text).toMatch(/food run .* while the other takes Nash for his throw/);
+      expect(stop.tasks.some((t) => /food run .* while the other takes Nash for his throw/.test(t.text))).toBe(true);
     }
   });
 

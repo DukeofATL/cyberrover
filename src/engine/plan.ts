@@ -476,10 +476,10 @@ interface BuiltDays {
 }
 
 function buildMath(input: PlanInput): BuiltDays {
-  const wedNode = choiceNode("WED", input.selections.WED);
-  const thuNode = choiceNode("THU", input.selections.THU);
-  const monNode = choiceNode("MON", input.selections.MON);
-  const tueNode = choiceNode("TUE", input.selections.TUE);
+  const wedNode = choiceNode("WED", input.selections.WED, input.model);
+  const thuNode = choiceNode("THU", input.selections.THU, input.model);
+  const monNode = choiceNode("MON", input.selections.MON, input.model);
+  const tueNode = choiceNode("TUE", input.selections.TUE, input.model);
 
   const rover = input.model === "ROVER";
   const leg = (from: string, to: string, route: "I95" | "BYPASS" = "I95") => legBetween(from, to, route, rover);
@@ -604,10 +604,11 @@ function buildMath(input: PlanInput): BuiltDays {
   const homeAfterDark = clockOf(home.arriveAbs) > home.sunset;
 
   // The workbook checks Tuesday options at baseline, 7:00 AM, from the Thursday hotel.
-  const returnFrom = thuNode;
+  // Rover's Thursday hotels have no Tuesday legs, so it checks from the Monday hotel instead.
+  const returnFrom = rover ? monNode : thuNode;
   let legalTuesday = 0;
   for (const letter of ["A", "B", "C"] as const) {
-    const dest = choiceNode("TUE", letter);
+    const dest = choiceNode("TUE", letter, input.model);
     const check = runDay({
       id: "TUE",
       leg1: leg(returnFrom, dest),
@@ -839,10 +840,10 @@ function rollup(fail: boolean, flags: string): Status {
 }
 
 function endpointNames(id: DayId, input: PlanInput): { fromName: string; toName: string; viaName: string | null; letter: Letter | null; placeholder: boolean } {
-  const wed = choiceNode("WED", input.selections.WED);
-  const thu = choiceNode("THU", input.selections.THU);
-  const mon = choiceNode("MON", input.selections.MON);
-  const tue = choiceNode("TUE", input.selections.TUE);
+  const wed = choiceNode("WED", input.selections.WED, input.model);
+  const thu = choiceNode("THU", input.selections.THU, input.model);
+  const mon = choiceNode("MON", input.selections.MON, input.model);
+  const tue = choiceNode("TUE", input.selections.TUE, input.model);
   switch (id) {
     case "WED":
       return { fromName: nodeName("ORIGIN"), toName: nodeName(wed), viaName: null, letter: input.selections.WED, placeholder: isPlaceholder(wed) };

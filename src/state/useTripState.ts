@@ -14,6 +14,7 @@ function isClock(value: unknown): value is string {
 
 const LIVE_SHORT_KEY = "cyberrover-live-santee-v1";
 const LIVE_130_KEY = "cyberrover-live-130-v1";
+const THU_PUSH_KEY = "cyberrover-thu-push-v1";
 
 function load(): PlanInput {
   try {
@@ -34,6 +35,11 @@ function load(): PlanInput {
     if (localStorage.getItem(LIVE_130_KEY) !== "done") {
       parsed.workWindow = { start: "13:00", end: "13:30" };
       localStorage.setItem(LIVE_130_KEY, "done");
+    }
+    // Dec 17, 6:29 PM: Thursday's options became Newark DE (A), Columbia MD (B) and Colonial Heights (C). Nate leaned B.
+    if (localStorage.getItem(THU_PUSH_KEY) !== "done") {
+      parsed.selections = { ...APP_DEFAULTS.selections, ...(parsed.selections ?? {}), THU: "B" };
+      localStorage.setItem(THU_PUSH_KEY, "done");
     }
     return parseInput(parsed);
   } catch {
