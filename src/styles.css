@@ -2955,3 +2955,122 @@ input[type="range"] {
   border-color: var(--go);
   color: var(--go);
 }
+
+/* ---------- Dec 17 renovation: one card on the road, quieter labels ---------- */
+/* Labels read as small sentence-case headings, not shouted mono caps. */
+.label {
+  font-family: var(--font-ui);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text-3);
+}
+.watch-text {
+  color: var(--watch);
+}
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: var(--fs-s);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  justify-self: start;
+}
+.hero-sub {
+  margin-top: 6px;
+  text-align: center;
+  font-size: var(--fs-m);
+  color: var(--text-2);
+}
+.panel.next {
+  border-color: color-mix(in srgb, var(--charge) 45%, var(--line));
+  display: grid;
+  gap: 6px;
+}
+.next-name {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-1);
+}
+.next-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--fs-m);
+  color: var(--text-2);
+}
+.next-line.strong {
+  color: var(--text-1);
+  font-weight: 600;
+}
+.chip.kind-charge {
+  color: var(--charge);
+  border-color: color-mix(in srgb, var(--charge) 45%, transparent);
+}
+.chip.kind-live {
+  color: var(--live);
+  border-color: color-mix(in srgb, var(--live) 45%, transparent);
+}
+.chip.kind-hotel,
+.chip.kind-stop {
+  color: var(--text-1);
+}
+.add-stop {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+.add-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-s);
+  color: var(--text-2);
+}
+.add-mins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.run-done,
+.run-extra {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  color: var(--text-2);
+  font-size: var(--fs-s);
+}
+.run-extra .grow {
+  flex: 1;
+}
+/* The arrival stays, smaller: the next-stop card is the one to read at a glance. */
+.eta-big {
+  margin: 6px 0 2px;
+}
+.eta-big .t {
+  font-size: clamp(48px, 15vw, 64px);
+}
+.eta-big .ap {
+  font-size: 20px;
+}
+.next-line {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.next-line > .icon {
+  flex: none;
+  margin-top: 3px;
+}

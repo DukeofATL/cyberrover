@@ -1,4 +1,5 @@
 import { SETUP_MIN } from "../engine/afterwork";
+import type { ExtraStop } from "../engine/model";
 import { inShownOrder, shownLetter } from "./letters";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTruck } from "../truck/useTruck";
@@ -258,6 +259,9 @@ export function Today(props: {
   onPick?: (day: ChoiceDayId, letter: Letter) => void;
   /** What Rover took from the truck for this plan, in words. */
   truthNotes?: string[];
+  /** Adds a stop the plan didn't have, at the truck's mile now. */
+  onAddStop?: (stop: Omit<ExtraStop, "id">) => void;
+  onRemoveStop?: (id: string) => void;
 }) {
   const { plan, baseline, input, dayId, schedule, odds, live, gps, reading } = props;
   const day = plan.days.find((d) => d.id === dayId)!;
@@ -378,6 +382,47 @@ export function Today(props: {
   const truck = useTruck();
   const truckNow = truck && freshReading(truck.reading, Date.now()) ? truck.reading : null;
   const ahead = tracked && truckNow?.soc != null ? chargeAhead(schedule, tracked.mile, truckNow.soc, dayScenario(input, dayId)) : null;
+
+  // Where the day stands: the truck's mile from tracking, else the clock against the plan.
+  const [picksOpen, setPicksOpen] = useState(false);
+  const [showPast, setShowPast] = useState(false);
+  const lastStopAbs = timeOf(schedule.stops[schedule.stops.length - 1]);
+  const underway = props.nowAbs >= day.departAbs && props.nowAbs <= lastStopAbs + 30;
+  const leaveOf = (stop: ScheduleStop) => (stop.kind === "depart" ? stop.departAbs : stop.departAbs + (timeOf(stop) - stop.arriveAbs));
+  const estMile = (() => {
+    if (tracked) return tracked.mile;
+    const st = schedule.stops;
+    for (let i = 0; i < st.length - 1; i += 1) {
+      const dep = leaveOf(st[i]);
+      const arr = timeOf(st[i + 1]);
+      if (props.nowAbs < dep) return st[i].mile;
+      if (props.nowAbs < arr) return st[i].mile + (st[i + 1].mile - st[i].mile) * ((props.nowAbs - dep) / Math.max(1, arr - dep));
+    }
+    return st[st.length - 1].mile;
+  })();
+  const nextIndex = schedule.stops.findIndex((stop, i) => i > 0 && stop.mile >= estMile - 0.5);
+  const pastCount = underway && nextIndex > 0 ? nextIndex : 0;
+  const nextStop: NextStopInfo | null = (() => {
+    if (nextIndex <= 0 || props.nowAbs < day.departAbs - 240 || props.nowAbs > lastStopAbs) return null;
+    const stop = schedule.stops[nextIndex];
+    const here = Math.abs(stop.mile - estMile) < 0.5 && props.nowAbs >= timeOf(stop);
+    const truckPct = ahead && ahead.stop.id === stop.id ? ahead.arrivePct : null;
+    return {
+      stop,
+      here,
+      started: underway,
+      milesToGo: underway ? Math.max(0, stop.mile - estMile) : null,
+      arriveAt: timeOf(stop),
+      leaveAt: leaveOf(stop),
+      atMile: estMile,
+      truckPct,
+      planPct: Math.round(stop.arriveSoc * 100),
+      truckNav:
+        truckNow?.routeDest && truckNow.routeArrivePct != null
+          ? { dest: truckNow.routeDest, pct: Math.round(truckNow.routeArrivePct), minutes: truckNow.routeMinutes ?? null }
+          : null,
+    };
+  })();
   // A parked, sleeping truck holds its charge, so its last reading still counts for the leave-by card.
   const truckForLeave =
     truck?.reading && truck.reading.soc != null && (truckNow || (truck.reading.state === "asleep" && truck.reading.at != null && Date.now() - truck.reading.at < 12 * 3600_000))
@@ -462,16 +507,27 @@ export function Today(props: {
   const chargeStops = schedule.stops.filter((s) => s.kind === "charge" || s.kind === "work");
   const chargeMinutes = chargeStops.reduce((sum, s) => sum + s.chargeMin, 0);
   const hoursTone: Tone = day.driveHours.likely > LIMIT_HOURS ? "fail" : day.driveHours.likely >= 8 ? "warn" : "ok";
-  const oddsPct = Math.round(dayOdds.underLimit * 100);
-  const oddsTone: Tone = oddsPct >= 70 ? "ok" : oddsPct >= 40 ? "warn" : "fail";
 
   const otherDeadlines = decisions.deadlines.slice(1);
+  const shownFlags = dayFlags.filter((flag) => flag.severity !== "info" && !(underway && /-limit$/.test(flag.id)));
   const showField = fieldMoved != null && day.flags.some((flag) => flag.ruleId === "DAYLIGHT_FIELDS");
   const headsUp =
-    showField || alerts.length > 0 || otherDeadlines.length > 0 || decisions.late.length > 1 || (compare != null && compare.bypassSavesMinutes != null) || dayFlags.length > 0;
+    showField || alerts.length > 0 || otherDeadlines.length > 0 || decisions.late.length > 1 || (compare != null && compare.bypassSavesMinutes != null) || shownFlags.length > 0;
 
   return (
     <div className="screen">
+      {nextStop && (
+        <NextStopPanel
+          info={nextStop}
+          liveSetUp={day.workArrive?.windowStart != null ? day.workArrive.windowStart - SETUP_MIN : null}
+          onAdd={
+            props.onAddStop
+              ? (minutes, charging) =>
+                  props.onAddStop!({ dayId, mile: nextStop.atMile, minutes, charging, label: charging ? "Added stop, charging" : "Added stop" })
+              : undefined
+          }
+        />
+      )}
       {leave && <LeavePanel leave={leave} />}
       {orderCard && <OrderPanel card={orderCard} />}
       {recap && <RecapPanel recap={recap} place={townOf(day.toName)} />}
@@ -492,34 +548,10 @@ export function Today(props: {
           <span className="t">{big.t}</span>
           <span className="ap">{big.ap}</span>
         </div>
-        <div className={`span-bar st-${tone}`} aria-hidden="true">
-          <div className="fill" style={{ width: at(arrive) }} />
-          {friLimit != null && <div className="limit" style={{ left: at(friLimit) }} />}
-          {planTick != null && <div className="plan" style={{ left: at(planTick + shift) }} />}
-          <div className="end" style={{ left: "0%" }} />
-          <div className="end" style={{ left: "100%" }} />
-          <div className="now" style={{ left: at(arrive) }} />
-        </div>
-        <div className="span-legend">
-          <div className="end">
-            {shortClock(best)}
-            <span className="label">BEST</span>
-          </div>
-          <div className="mid">{heroMid}</div>
-          <div className="end">
-            {shortClock(worst)}
-            <span className="label">WORST</span>
-          </div>
-        </div>
-        {dayId === "FRI" && odds.days.FRI.bySoftLock != null && (
-          <p className="sub extra">
-            Bethany by 5:00 PM in {Math.round(odds.days.FRI.bySoftLock * 100)}% of runs, and by 7:00 PM in{" "}
-            {Math.round((odds.days.FRI.byHardLock ?? 0) * 100)}%.
-          </p>
-        )}
+        <div className="hero-sub">{heroMid}</div>
       </section>
 
-      <TrackPanel
+      {(gps.on || tracked != null || props.fixSource != null) && <TrackPanel
         dayId={dayId}
         schedule={schedule}
         gps={gps}
@@ -534,7 +566,7 @@ export function Today(props: {
         manualEta={props.manualEta}
         setManualEta={props.setManualEta}
         truthNotes={props.truthNotes ?? []}
-      />
+      />}
 
       {dayId === "THU" && offRoute && day.workArrive && (
         <section className="panel" aria-label="LIVE check">
@@ -542,7 +574,7 @@ export function Today(props: {
           <p className="sub">You're off route, so Rover can't check LIVE timing. Get back on I-95 or use the Tesla ETA.</p>
         </section>
       )}
-      {risk && day.workArrive && (
+      {risk && day.workArrive && !(workStop && props.nowAbs > workStop.departAbs) && (
         <section className="panel" aria-label="LIVE check">
           <div className="row">
             <span className="label">
@@ -562,17 +594,19 @@ export function Today(props: {
                   : "Join LIVE from the passenger seat while Kat drives the rest of the way."}
               </p>
             )}
-            {risk.level === "ok" && !tracked && (
-              <p className="sub">On time in {Math.round((odds.days.THU.byLive ?? 0) * 100)}% of simulated runs. Tracking updates this live.</p>
-            )}
           </div>
         </section>
       )}
 
       {pushOn && <PushOnPanel call={pushOn} onOptions={props.onOptions} />}
 
-      {props.onPick && dayId in SHORT_PLACE && (
+      {props.onPick && dayId in SHORT_PLACE && (!underway || picksOpen) && (
         <HotelPicks input={input} dayId={dayId as ChoiceDayId} pickedArrive={arrive} onPick={props.onPick} />
+      )}
+      {props.onPick && dayId in SHORT_PLACE && underway && (
+        <button className="link-btn" onClick={() => setPicksOpen((v) => !v)} aria-expanded={picksOpen}>
+          {picksOpen ? "Hide tonight's options" : `Change tonight's hotel (now ${SHORT_PLACE[dayId as ChoiceDayId][input.selections[dayId as ChoiceDayId]]})`}
+        </button>
       )}
 
       <section className="panel batt" aria-label="Battery along the route">
@@ -593,10 +627,6 @@ export function Today(props: {
               {chargeStops.length} stop{chargeStops.length === 1 ? "" : "s"}
             </b>{" "}
             {Math.round(chargeMinutes)} min
-          </span>
-          <span className="stat">
-            <Icon name="check" size={15} className={`st-${oddsTone}`} />
-            <b>{oddsPct}%</b> day odds
           </span>
         </div>
       </section>
@@ -700,7 +730,7 @@ export function Today(props: {
               light.
             </p>
           )}
-          {dayFlags.map((flag) => (
+          {shownFlags.map((flag) => (
             <div className="flag" key={flag.id}>
               <Glyph tone={flag.severity === "fail" ? "fail" : flag.severity === "warn" ? "warn" : "ok"} />
               <div>
@@ -768,8 +798,33 @@ export function Today(props: {
           <span className="label">{wxById.size > 0 ? "Forecast loaded" : "No forecast yet"}</span>
         </div>
         <ol className="run">
+          {pastCount > 0 && (
+            <li className="run-done">
+              <button className="link-btn" onClick={() => setShowPast((v) => !v)} aria-expanded={showPast}>
+                <Icon name="check" size={14} /> {pastCount} stop{pastCount === 1 ? "" : "s"} behind you · {showPast ? "hide" : "show"}
+              </button>
+            </li>
+          )}
           {schedule.stops.map((stop, index) => {
+            if (index < pastCount && !showPast) return null;
             const brk = schedule.breaks.find((b) => b.beforeStop === index)?.suggestion;
+            if (stop.kind === "extra") {
+              const added = (input.extraStops ?? []).find((e) => e.dayId === dayId && Math.abs(e.mile - stop.mile) < 0.01);
+              return (
+                <li key={stop.id} className="run-extra">
+                  <span className="mono">{formatClock(timeOf(stop))}</span>
+                  <span className="grow">
+                    {stop.name} · {Math.round(stop.minutes)} min
+                    {stop.departSoc > stop.arriveSoc + 0.005 ? ` · ${Math.round(stop.arriveSoc * 100)}% to ${Math.round(stop.departSoc * 100)}%` : ""}
+                  </span>
+                  {added && props.onRemoveStop && (
+                    <button className="mini" aria-label="Remove this stop" onClick={() => props.onRemoveStop!(added.id)}>
+                      <Icon name="x" size={14} />
+                    </button>
+                  )}
+                </li>
+              );
+            }
             return [
               brk && (
                 <BreakItem key={`${stop.id}-break`} brk={brk} at={breakTime(brk)} open={isOpen(`${stop.id}-break`)} onToggle={() => toggle(`${stop.id}-break`)} />
@@ -836,6 +891,107 @@ export function RecapPanel({ recap, place }: { recap: DayRecap; place: string })
       <button className="pill neutral recap-share" onClick={() => void shareText("Rover day recap", recapText(recap, place, formatClock))}>
         <Icon name="share" size={13} /> Share with family
       </button>
+    </section>
+  );
+}
+
+interface NextStopInfo {
+  stop: ScheduleStop;
+  /** Parked at the stop right now. */
+  here: boolean;
+  started: boolean;
+  milesToGo: number | null;
+  arriveAt: number;
+  leaveAt: number;
+  atMile: number;
+  /** The truck's own charge projected to this stop, 0 to 100, when it's linked and moving. */
+  truckPct: number | null;
+  planPct: number;
+  /** What the truck's own navigation says about its destination, when one is set. */
+  truckNav: { dest: string; pct: number; minutes: number | null } | null;
+}
+
+const ADD_MINUTES = [15, 30, 45, 60];
+
+/** The one card that matters on the road: where the next stop is, when, what to charge to, and when to leave. */
+export function NextStopPanel({ info, liveSetUp, onAdd }: { info: NextStopInfo; liveSetUp: number | null; onAdd?: (minutes: number, charging: boolean) => void }) {
+  const { stop } = info;
+  const [adding, setAdding] = useState(false);
+  const [charging, setCharging] = useState(false);
+  const kind = stop.kind === "arrive" ? "Hotel" : stop.kind === "work" ? "LIVE" : stop.kind === "charge" ? "Charge" : "Stop";
+  const title = !info.started ? "First stop" : info.here ? "You're here" : "Next stop";
+  const chargeTo = Math.round(stop.departSoc * 100);
+  const chargeFrom = Math.round(stop.arriveSoc * 100);
+  const diff = info.truckPct != null ? info.truckPct - info.planPct : 0;
+  return (
+    <section className="panel next" aria-label="Next stop">
+      <div className="row">
+        <span className="label">{title}</span>
+        <span className={`chip kind-${kind.toLowerCase()}`}>{kind}</span>
+      </div>
+      <div className="next-name">{cleanName(stop.name)}</div>
+      <div className="next-line">
+        {info.milesToGo != null && !info.here ? `${Math.round(info.milesToGo)} mi · ` : ""}
+        {info.here ? "Arrived" : "Arrive"} {formatClock(info.arriveAt)}
+        {stop.kind === "arrive" ? ` with about ${chargeFrom}%` : ""}
+      </div>
+      {(stop.kind === "charge" || stop.kind === "work") && (
+        <div className="next-line strong">
+          <Icon name="bolt" size={15} className="charge-text" />
+          <span>
+            {chargeFrom}% to {chargeTo}%{stop.kind === "charge" ? ` · about ${Math.round(stop.chargeMin)} min` : ""} · leave {formatClock(info.leaveAt)}
+          </span>
+        </div>
+      )}
+      {stop.kind === "work" && liveSetUp != null && <div className="next-line">Set up by {formatClock(liveSetUp)}, then roll when LIVE ends.</div>}
+      {info.truckPct != null && (
+        <div className={`next-line ${Math.abs(diff) > 5 ? "watch-text" : ""}`}>
+          <Icon name="truck" size={15} />
+          <span>
+            Truck's charge gets you there with about {info.truckPct}%. Rover planned {info.planPct}%.
+            {diff < -5 ? " Charge a bit longer at the stop before, or drive gentler." : ""}
+          </span>
+        </div>
+      )}
+      {info.truckNav && (
+        <div className="next-line">
+          <Icon name="truck" size={15} />
+          <span>
+            Truck's navigation: {cleanName(info.truckNav.dest)}, {info.truckNav.pct}% on arrival
+            {info.truckNav.minutes != null ? `, ${Math.round(info.truckNav.minutes)} min out` : ""}.
+          </span>
+        </div>
+      )}
+      {onAdd && info.started && !adding && (
+        <button className="link-btn" onClick={() => setAdding(true)}>
+          <Icon name="plus" size={14} /> Add a stop here
+        </button>
+      )}
+      {onAdd && adding && (
+        <div className="add-stop">
+          <label className="add-check">
+            <input type="checkbox" checked={charging} onChange={(e) => setCharging(e.target.checked)} /> Charging while stopped
+          </label>
+          <div className="add-mins">
+            {ADD_MINUTES.map((m) => (
+              <button
+                key={m}
+                className="pill neutral"
+                onClick={() => {
+                  onAdd(m, charging);
+                  setAdding(false);
+                  setCharging(false);
+                }}
+              >
+                {m} min
+              </button>
+            ))}
+            <button className="link-btn" onClick={() => setAdding(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

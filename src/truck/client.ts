@@ -28,6 +28,11 @@ export interface TruckReading {
   odometerMi: number | null;
   outsideF: number | null;
   name: string | null;
+  /** The truck's navigation, when a destination is set. */
+  routeDest?: string | null;
+  routeArrivePct?: number | null;
+  routeMinutes?: number | null;
+  routeMiles?: number | null;
   note?: string;
 }
 

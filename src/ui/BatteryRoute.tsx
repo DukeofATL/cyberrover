@@ -157,7 +157,7 @@ export function BatteryRoute(props: {
   stops.forEach((stop, i) => {
     const brk = schedule.breaks.find((b) => b.beforeStop === i)?.suggestion;
     if (brk) nodes.push({ mile: brk.mile, kind: "opt", time: brk.atAbs, name: brk.spot.name.replace(/\s+(County\s+)?(rest area|welcome center|service plaza|travel plaza).*$/i, "") });
-    const kind = stop.kind === "depart" ? "start" : stop.kind === "arrive" ? "hotel" : stop.kind;
+    const kind = stop.kind === "depart" ? "start" : stop.kind === "arrive" ? "hotel" : stop.kind === "extra" ? "opt" : stop.kind;
     nodes.push({ mile: stop.mile, kind, time: props.timeOf(stop), name: shortStop(stop) });
   });
   // Where each node is drawn: at its mile, nudged apart so two icons never sit on top of each other.

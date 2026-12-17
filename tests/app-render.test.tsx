@@ -25,7 +25,7 @@ describe("App renders", () => {
     console.error = origError;
     expect(renders).toBeGreaterThan(10);
     expect(errors.filter((e) => /Maximum update depth|infinite/i.test(e))).toEqual([]);
-    expect(el.textContent).toContain("Plan vs actual");
+    expect(el.textContent).toContain("Battery along the route");
   });
 });
 

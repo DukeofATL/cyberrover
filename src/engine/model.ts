@@ -18,6 +18,17 @@ export interface TimeRange {
   worst: number;
 }
 
+export interface ExtraStop {
+  id: string;
+  dayId: DayId;
+  /** Miles from the day's start. */
+  mile: number;
+  minutes: number;
+  /** True when the truck was plugged in for the stop. */
+  charging: boolean;
+  label: string;
+}
+
 export interface PlanInput {
   selections: Record<ChoiceDayId, Letter>;
   /** Local departure, 24-hour "HH:MM", Eastern. */
@@ -41,6 +52,11 @@ export interface PlanInput {
    * from it. Rover sets it from the truck link; it is never saved. The engine ignores it; the day's schedule uses it.
    */
   liveAnchor?: { dayId: DayId; mile: number; soc: number };
+  /**
+   * Stops Nate adds on the road that the plan didn't have (tires, a detour), from the "Add a stop" button. The engine
+   * ignores them; the day's schedule puts them in, moves the times after them, and counts any charge picked up there.
+   */
+  extraStops?: ExtraStop[];
   scenario: ScenarioId;
   /**
    * Days planned with the cold-weather numbers when the scenario is BASE. Omitted means

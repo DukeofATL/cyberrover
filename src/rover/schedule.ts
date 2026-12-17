@@ -4,7 +4,7 @@ import { PACK_KWH, effScale, startSocFor } from "../engine/model";
 import corridorJson from "../data/corridor-chargers.json";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
-import { MIN_PARK_MIN, chargeAfter, corridorMiles, planAfterWork } from "../engine/afterwork";
+import { MIN_PARK_MIN, PARKED_FILL_MAX, chargeAfter, corridorMiles, planAfterWork } from "../engine/afterwork";
 import { formatClock } from "../engine/format";
 import { parseClock } from "../engine/model";
 import type { DayId, DayPlan, PlanInput, TripPlan } from "../engine";
@@ -19,7 +19,8 @@ import { BREAK_MIN, suggestBreak, type BreakSuggestion } from "./breaks";
  * Florence block, food and dog field the 8.5-hour test already counts.
  */
 
-export type StopKind = "depart" | "charge" | "work" | "arrive";
+/** "extra" is a stop added on the road with the Add a stop button. */
+export type StopKind = "depart" | "charge" | "work" | "arrive" | "extra";
 
 export interface FamilyTask {
   who: "Brody" | "Nash" | "Minnie" | "Everyone";
@@ -858,6 +859,152 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     const extra = (foodStop ? 0 : TAKEOUT_MIN) + (fieldStop ? 0 : FIELD_MIN);
     last.arriveAbs += extra;
     last.departAbs += extra;
+  }
+
+  // ---- Stops added on the road, parked-time charging, and tiny top-ups ----
+  const kwAt = (stop: ScheduleStop) => {
+    const sc = SCENARIOS[dayScenario(input, dayId)];
+    const peak = stop.nodeId ? (maybeNode(stop.nodeId) as { kw?: number } | undefined)?.kw : undefined;
+    return stop.kind === "work" || (peak != null && peak <= V2_PEAK_KW) ? sc.florenceKw : sc.chargeKw;
+  };
+  const windowedWorkStop = (stop: ScheduleStop) => stop.kind === "work" && day.workArrive?.windowEnd != null;
+  // Moves the clock for every stop from fromIndex on. A timed work stop (LIVE) leaves when its window ends, so a change
+  // before it lengthens or shortens the time parked there instead, and the charge it leaves with follows.
+  const moveTimes = (fromIndex: number, minutes: number) => {
+    if (Math.abs(minutes) < 1e-9) return;
+    for (let j = fromIndex; j < stops.length; j += 1) {
+      const later = stops[j];
+      if (windowedWorkStop(later)) {
+        later.arriveAbs += minutes;
+        later.minutes = Math.max(MIN_PARK_MIN, later.departAbs - later.arriveAbs);
+        const old = later.departSoc;
+        later.departSoc = Math.max(later.arriveSoc, chargeAfter(later.arriveSoc, later.minutes, kwAt(later)));
+        if (Math.abs(later.departSoc - old) > 1e-9) carry(j + 1, later.departSoc - old);
+        return;
+      }
+      later.arriveAbs += minutes;
+      later.departAbs += minutes;
+    }
+  };
+  // Carries a change in charge forward. A plain charge stop keeps its target, so it needs more or less time and the
+  // change stops there; a timed work stop charges for its fixed time, so the change carries through it.
+  const carry = (fromIndex: number, delta: number) => {
+    let d = delta;
+    for (let j = fromIndex; j < stops.length && Math.abs(d) > 1e-9; j += 1) {
+      const stop = stops[j];
+      stop.arriveSoc += d;
+      if (stop.kind === "charge") {
+        const before = stop.chargeMin;
+        if (stop.arriveSoc >= stop.departSoc) stop.departSoc = stop.arriveSoc;
+        const need = chargeMinutes(stop.arriveSoc, stop.departSoc, kwAt(stop));
+        stop.chargeMin = need;
+        // Time the family needed anyway (a food run past the charge) stays; only the charge itself moves the clock.
+        const familyNeed = stop.minutes > before + 0.5 ? stop.minutes : 0;
+        const newMinutes = Math.max(need, familyNeed);
+        const shiftBy = newMinutes - stop.minutes;
+        stop.minutes = newMinutes;
+        stop.departAbs += shiftBy;
+        moveTimes(j + 1, shiftBy);
+        return;
+      }
+      if (stop.kind === "work" && day.workArrive?.windowEnd != null) {
+        const old = stop.departSoc;
+        stop.departSoc = Math.max(stop.arriveSoc, chargeAfter(stop.arriveSoc, stop.minutes, kwAt(stop)));
+        d = stop.departSoc - old;
+        continue;
+      }
+      stop.departSoc += d;
+    }
+  };
+  // 1. Stops added on the road.
+  for (const extra of (input.extraStops ?? []).filter((e) => e.dayId === dayId).sort((a, b) => a.mile - b.mile)) {
+    const nextIndex = stops.findIndex((stop, i) => i > 0 && stop.mile >= extra.mile);
+    if (nextIndex <= 0) continue;
+    const prev = stops[nextIndex - 1];
+    const next = stops[nextIndex];
+    const span = Math.max(1e-6, next.mile - prev.mile);
+    const frac = Math.min(1, Math.max(0, (extra.mile - prev.mile) / span));
+    const arriveSoc = prev.departSoc + (next.arriveSoc - prev.departSoc) * frac;
+    const arriveAbs = prev.departAbs + (next.arriveAbs - prev.departAbs) * frac;
+    const sc = SCENARIOS[dayScenario(input, dayId)];
+    const departSoc = extra.charging ? Math.max(arriveSoc, chargeAfter(arriveSoc, extra.minutes, sc.chargeKw)) : arriveSoc;
+    const added: ScheduleStop = {
+      id: "",
+      nodeId: null,
+      kind: "extra",
+      name: extra.label,
+      mile: extra.mile,
+      arriveAbs,
+      minutes: extra.minutes,
+      chargeMin: extra.charging ? extra.minutes : 0,
+      departAbs: arriveAbs + extra.minutes,
+      point: null,
+      food: false,
+      field: false,
+      tasks: [],
+      arriveSoc,
+      departSoc,
+      care: [],
+    };
+    stops.splice(nextIndex, 0, added);
+    moveTimes(nextIndex + 1, extra.minutes);
+    if (departSoc > arriveSoc) carry(nextIndex + 1, departSoc - arriveSoc);
+  }
+  // 2. Parked time is charging time: a stop held past its charge for food or the throw keeps charging, to 90%.
+  for (let i = 0; i < stops.length; i += 1) {
+    const stop = stops[i];
+    if (stop.kind !== "charge" || stop.minutes <= stop.chargeMin + 3) continue;
+    const filled = chargeAfter(stop.arriveSoc, stop.minutes, kwAt(stop));
+    if (filled <= stop.departSoc + 0.005) continue;
+    const gain = filled - stop.departSoc;
+    stop.departSoc = filled;
+    carry(i + 1, gain);
+  }
+  // 3. A charge stop that adds under 5% isn't worth the exit. Skip it when the next charger is still in reach,
+  //    or fold its charge into the stop before.
+  for (let i = 1; i < stops.length - 1; i += 1) {
+    const stop = stops[i];
+    if (stop.kind !== "charge" || stop.food || stop.field) continue;
+    const gain = stop.departSoc - stop.arriveSoc;
+    if (gain >= 0.05) continue;
+    const next = stops[i + 1];
+    const floorNext = SOC_TARGET - 0.005;
+    let prevIndex = -1;
+    for (let k = i - 1; k > 0; k -= 1) if (stops[k].kind === "charge") { prevIndex = k; break; }
+    const prev = prevIndex > 0 ? stops[prevIndex] : null;
+    if (next.arriveSoc - gain >= floorNext) {
+      stops.splice(i, 1);
+      moveTimes(i, -stop.minutes);
+      carry(i, -gain);
+      i -= 1;
+    } else if (prev && prev.departSoc + gain <= PARKED_FILL_MAX) {
+      const before = prev.chargeMin;
+      prev.departSoc += gain;
+      prev.chargeMin = chargeMinutes(prev.arriveSoc, prev.departSoc, kwAt(prev));
+      const more = Math.max(0, prev.chargeMin - Math.max(before, prev.minutes));
+      prev.minutes += more;
+      prev.departAbs += more;
+      moveTimes(prevIndex + 1, more);
+      for (let k = prevIndex + 1; k < i; k += 1) {
+        stops[k].arriveSoc += gain;
+        stops[k].departSoc += gain;
+      }
+      stops.splice(i, 1);
+      moveTimes(i, -stop.minutes);
+      i -= 1;
+    }
+  }
+  stops.forEach((stop, i) => {
+    stop.id = `${dayId}-${i}`;
+  });
+  endSoc = stops[stops.length - 1].arriveSoc;
+  {
+    const low = stops.filter((stop) => stop.kind !== "depart").reduce((a, b) => (b.arriveSoc < a.arriveSoc ? b : a));
+    lowest = low.arriveSoc;
+    lowestStopId = low.id;
+    soc.end = endSoc;
+    soc.lowest = lowest;
+    soc.lowestStopId = lowestStopId;
   }
 
   // Family needs at each stop.

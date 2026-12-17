@@ -37,6 +37,11 @@ export interface TruckReading {
   odometerMi: number | null;
   outsideF: number | null;
   name: string | null;
+  /** The truck's navigation, when a destination is set. */
+  routeDest?: string | null;
+  routeArrivePct?: number | null;
+  routeMinutes?: number | null;
+  routeMiles?: number | null;
   note?: string;
 }
 
@@ -222,6 +227,11 @@ export function toReading(data: Record<string, any>, name: string | null): Truck
     odometerMi: num(vs.odometer),
     outsideF: outsideC == null ? null : Math.round(outsideC * 1.8 + 32),
     name,
+    // The truck's own navigation, when a destination is set: where, and the charge it expects there.
+    routeDest: typeof drive.active_route_destination === "string" ? drive.active_route_destination : null,
+    routeArrivePct: num(drive.active_route_energy_at_arrival),
+    routeMinutes: num(drive.active_route_minutes_to_arrival),
+    routeMiles: num(drive.active_route_miles_to_arrival),
   };
 }
 

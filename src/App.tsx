@@ -1,3 +1,4 @@
+import { useExtraStops } from "./state/extraStops";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DAY_ORDER, planTrip, tripOdds, withChoice, type DayId } from "./engine";
 import { useLivePlan } from "./conditions/hooks";
@@ -89,13 +90,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [truck.link, truck.reading, nowMinute, rawSchedules, rawTrack, input],
   );
-  const planInput = useMemo<PlanInput>(
-    () =>
+  const extra = useExtraStops();
+  const planInput = useMemo<PlanInput>(() => {
+    const withTruth =
       truth.startSocByDay || truth.efficiencyScale || truth.liveAnchor
         ? { ...input, startSocByDay: truth.startSocByDay, efficiencyScale: truth.efficiencyScale, liveAnchor: truth.liveAnchor }
-        : input,
-    [input, truth],
-  );
+        : input;
+    return extra.stops.length > 0 ? { ...withTruth, extraStops: extra.stops } : withTruth;
+  }, [input, truth, extra.stops]);
   const baseline = useMemo(() => planTrip(planInput), [planInput]);
   const live = useLivePlan(planInput);
   // Live results belong to the choices they were computed for; after a change, show the new plan until they catch up.
@@ -270,6 +272,8 @@ export default function App() {
             onDrive={() => setDrive(true)}
             onOptions={() => setTab("options")}
             onPick={(day, letter) => setInput(withChoice(input, day, letter))}
+            onAddStop={extra.add}
+            onRemoveStop={extra.remove}
           />
         )}
         {tab === "traverse" && (
