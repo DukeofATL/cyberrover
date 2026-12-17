@@ -1,3 +1,4 @@
+import { lettersInShownOrder, shownLetter } from "./letters";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BYPASS_VIA, DAY_ORDER, SHORT_PLACE, choiceNode, formatClock, formatHours, formatHoursUnit, type ChoiceDayId, type DayId, type Letter } from "../engine";
 import { nodePoint } from "../conditions/graph";
@@ -280,7 +281,7 @@ export function Traverse(props: {
               {wi.driven.has(night) && <small>Driven</small>}
             </span>
             <div className="seg" role="group" aria-label={`Where ${s.day.weekday} ends`}>
-              {LETTERS.map((letter) => (
+              {lettersInShownOrder(night).map((letter) => (
                 <button
                   key={letter}
                   className={wi.picks[night] === letter ? "on" : ""}
@@ -288,7 +289,7 @@ export function Traverse(props: {
                   disabled={wi.driven.has(night)}
                   onClick={() => wi.onPick(night, letter)}
                 >
-                  <small>{letter}</small>
+                  <small>{shownLetter(night, letter)}</small>
                   {SHORT_PLACE[night][letter]}
                 </button>
               ))}
@@ -643,7 +644,7 @@ function DayMap(props: MapProps & { night: ChoiceDayId | null }) {
               {moved && !r.onStop && <circle className="wi-ring-spot" cx={r.px} cy={r.py} r={2.5} fill="var(--whatif)" />}
               <circle cx={r.x} cy={r.y} r={12} fill="var(--bg-0)" stroke="var(--whatif)" strokeWidth={2} strokeDasharray="4 3" />
               <text x={r.x} y={r.y + 4.5} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--whatif)">
-                {r.letter}
+                {night ? shownLetter(night, r.letter) : r.letter}
               </text>
             </g>
           );

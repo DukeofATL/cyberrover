@@ -1,3 +1,4 @@
+import { inShownOrder, shownLetter } from "./letters";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTruck } from "../truck/useTruck";
 import { familyLink, postEta } from "../truck/client";
@@ -183,7 +184,7 @@ function HotelPicks(props: { input: PlanInput; dayId: ChoiceDayId; pickedArrive:
   return (
     <section className="panel" aria-label="Tonight's hotel">
       <span className="label">Where tonight ends · tap to switch</span>
-      {rows.map((r) => {
+      {inShownOrder(dayId, rows).map((r) => {
         const isPicked = r.letter === picked;
         const arriveAbs = isPicked ? props.pickedArrive : r.day.arriveAbs.likely;
         return (
@@ -197,7 +198,7 @@ function HotelPicks(props: { input: PlanInput; dayId: ChoiceDayId; pickedArrive:
               props.onPick(dayId, r.letter);
             }}
           >
-            <span className="letter">{r.letter}</span>
+            <span className="letter">{shownLetter(dayId, r.letter)}</span>
             <span>
               <span className="name">
                 {r.day.placeholder ? `${SHORT_PLACE[dayId][r.letter]}, hotel not booked` : cleanName(r.day.toName)}

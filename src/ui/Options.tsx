@@ -1,3 +1,4 @@
+import { inShownOrder, shownLetter } from "./letters";
 import { useMemo, useState } from "react";
 import {
   LIMIT_HOURS,
@@ -117,11 +118,11 @@ export function Options(props: {
             <RouteLine
               start={shortStop(schedules[d.id].stops[0])}
               toward={d.id === "MON" || d.id === "TUE" ? "Home" : "Bethany"}
-              ends={rows.map((r) => ({ letter: r.letter, miles: r.day.miles, tone: oddsTone(r.pct), chosen: r.letter === choice }))}
+              ends={rows.map((r) => ({ letter: r.letter, label: shownLetter(d.id, r.letter), miles: r.day.miles, tone: oddsTone(r.pct), chosen: r.letter === choice }))}
               charges={schedules[d.id].stops.filter((s) => s.kind === "charge" || s.kind === "work").map((s) => s.mile)}
             />
             <div className="divider" />
-            {rows.map((r) => (
+            {inShownOrder(d.id, rows).map((r) => (
               <button
                 key={r.letter}
                 className={`opt ${r.isPicked ? "picked" : ""} ${r.letter === choice ? "sel" : ""}`}
@@ -133,7 +134,7 @@ export function Options(props: {
                 }}
                 aria-pressed={r.letter === choice}
               >
-                <span className="letter">{r.letter}</span>
+                <span className="letter">{shownLetter(d.id, r.letter)}</span>
                 <span>
                   <span className="name">
                     {SHORT_PLACE[d.id][r.letter]}
@@ -202,7 +203,7 @@ export function Options(props: {
 }
 
 /** Where each pick ends along the day's road, with the current pick's charge stops. */
-function RouteLine(props: { start: string; toward: string; ends: { letter: Letter; miles: number; tone: Tone; chosen: boolean }[]; charges: number[] }) {
+function RouteLine(props: { start: string; toward: string; ends: { letter: Letter; label?: string; miles: number; tone: Tone; chosen: boolean }[]; charges: number[] }) {
   const W = 326;
   const x0 = 12;
   const x1 = W - 16;
@@ -250,7 +251,7 @@ function RouteLine(props: { start: string; toward: string; ends: { letter: Lette
           <g key={e.letter}>
             <circle cx={cx} cy={y} r="13" fill={e.chosen ? "var(--text-1)" : "var(--bg-0)"} stroke={e.chosen ? "var(--text-1)" : color[e.tone]} strokeWidth="2" />
             <text x={cx} y={y + 5} textAnchor="middle" fontSize="13" fontWeight="600" fill={e.chosen ? "var(--accent-ink)" : color[e.tone]}>
-              {e.letter}
+              {e.label ?? e.letter}
             </text>
             <text x={cx} y={y + 30} textAnchor="middle" fill="var(--text-2)" fontSize="12" fontFamily="var(--font-mono)">
               {Math.round(e.miles)}

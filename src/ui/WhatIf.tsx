@@ -1,3 +1,4 @@
+import { lettersInShownOrder } from "./letters";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { WEATHER_WORDS, weatherCase, weatherPatch } from "./weather";
 import {
@@ -423,7 +424,7 @@ export function WhatIfSheet(props: {
                     {locked && <small>Driven</small>}
                   </span>
                   <div className="seg" role="group" aria-label={`Where ${DEP_DAY[id]} ends`}>
-                    {(["A", "B", "C"] as const).map((letter) => (
+                    {lettersInShownOrder(id as ChoiceDayId).map((letter) => (
                       <button
                         key={letter}
                         className={sandbox.selections[id] === letter ? "on" : ""}
