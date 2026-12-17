@@ -157,11 +157,39 @@ describe("Thursday LIVE window", () => {
     const schedule = daySchedule(plan, APP_DEFAULTS, "THU");
     const work = schedule.stops.find((stop) => stop.kind === "work")!;
     const liveEnds = 1440 + 13 * 60 + 30;
-    expect(work.departAbs).toBeCloseTo(Math.max(liveEnds, work.arriveAbs + thu.florenceChargeMinutes), 3);
+    expect(work.departAbs).toBeCloseTo(liveEnds, 3);
     expect(work.food).toBe(true);
     expect(work.field).toBe(false);
     expect(work.tasks.some((task) => task.who === "Nash" && /walks him/.test(task.text))).toBe(true);
     expect(thu.workArrive!.abs).toBeLessThan(1440 + 13 * 60);
+  });
+
+  it("leaves Santee at 1:30 even when the truck arrives late and low, and plans the stops after from that charge", () => {
+    const input = { ...APP_DEFAULTS, selections: { ...APP_DEFAULTS.selections, THU: "C" as const }, departures: { ...APP_DEFAULTS.departures, THU: "08:37" }, efficiencyScale: 1.9 / 2.3 };
+    const late = planTrip(input);
+    const thu = late.days.find((d) => d.id === "THU")!;
+    const schedule = daySchedule(late, input, "THU");
+    const work = schedule.stops.find((stop) => stop.kind === "work")!;
+    expect(work.departAbs).toBeCloseTo(1440 + 13 * 60 + 30, 3);
+    expect(work.departSoc).toBeGreaterThan(work.arriveSoc);
+    expect(work.departSoc).toBeLessThanOrEqual(0.9 + 1e-6);
+    const after = schedule.stops.filter((stop) => stop.kind === "charge" && stop.mile > work.mile);
+    // No stop right after Santee, and nothing filled into the slow top of the pack.
+    expect(after[0].mile - work.mile).toBeGreaterThan(100);
+    for (const stop of after) expect(stop.departSoc).toBeLessThanOrEqual(0.9 + 1e-6);
+    expect(schedule.soc.end).toBeGreaterThanOrEqual(0.2 - 0.005);
+    // The engine and the schedule agree on the arrival.
+    expect(Math.abs(schedule.stops[schedule.stops.length - 1].arriveAbs - thu.arriveAbs.likely)).toBeLessThan(5);
+  });
+
+  it("flags LIVE as tight when Santee comes less than ten minutes before the 12:45 set-up", () => {
+    const close = planTrip({ ...APP_DEFAULTS, departures: { ...APP_DEFAULTS.departures, THU: "09:00" } });
+    const thu = close.days.find((d) => d.id === "THU")!;
+    const setUpBy = 1440 + 12 * 60 + 45;
+    const ids = thu.flags.map((f) => f.id);
+    if (thu.workArrive!.abs > setUpBy) expect(ids).toContain("THU-live-late");
+    else if (setUpBy - thu.workArrive!.abs < 10) expect(ids).toContain("THU-live-tight");
+    else expect(ids.some((id) => id === "THU-live-late" || id === "THU-live-tight")).toBe(false);
   });
 
   it("fails the day when Florence comes after 1:00 PM", () => {

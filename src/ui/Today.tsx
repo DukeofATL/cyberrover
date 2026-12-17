@@ -1,3 +1,4 @@
+import { SETUP_MIN } from "../engine/afterwork";
 import { inShownOrder, shownLetter } from "./letters";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTruck } from "../truck/useTruck";
@@ -545,14 +546,14 @@ export function Today(props: {
         <section className="panel" aria-label="LIVE check">
           <div className="row">
             <span className="label">
-              LIVE · {formatClock(risk.windowStart)} to {formatClock(day.workArrive.windowEnd ?? risk.windowStart)}
+              LIVE · {formatClock(risk.windowStart)} to {formatClock(day.workArrive.windowEnd ?? risk.windowStart)} · set up by {formatClock(risk.windowStart - SETUP_MIN)}
             </span>
             <StatusPill tone={risk.level === "ok" ? "ok" : risk.level === "tight" ? "warn" : "fail"} />
           </div>
           <div className="track">
             <div className="gap">
               Santee {formatClock(risk.projectedAbs)} ·{" "}
-              {risk.marginMinutes >= 0 ? `${span(risk.marginMinutes)} to set up` : `${span(risk.marginMinutes)} late`}
+              {risk.marginMinutes >= 0 ? `${span(risk.marginMinutes)} to spare` : `${span(risk.marginMinutes)} late to set up`}
             </div>
             {risk.level !== "ok" && (
               <p className="sub">
@@ -786,7 +787,7 @@ export function Today(props: {
                 late={stop.kind === "arrive" && late != null}
                 liveWindow={
                   stop.kind === "work" && day.workArrive?.windowStart != null
-                    ? `${shortClock(day.workArrive.windowStart)} to ${formatClock(day.workArrive.windowEnd ?? day.workArrive.windowStart)}`
+                    ? `${shortClock(day.workArrive.windowStart)} to ${formatClock(day.workArrive.windowEnd ?? day.workArrive.windowStart)}, then roll · set up by ${formatClock(day.workArrive.windowStart - SETUP_MIN)}`
                     : null
                 }
                 socLines={[schedule.soc.buffer, schedule.soc.floor]}

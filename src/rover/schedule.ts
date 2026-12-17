@@ -4,6 +4,7 @@ import { PACK_KWH, effScale, startSocFor } from "../engine/model";
 import corridorJson from "../data/corridor-chargers.json";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
+import { MIN_PARK_MIN, chargeAfter, corridorMiles, planAfterWork } from "../engine/afterwork";
 import { formatClock } from "../engine/format";
 import { parseClock } from "../engine/model";
 import type { DayId, DayPlan, PlanInput, TripPlan } from "../engine";
@@ -348,7 +349,12 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   });
   // The stop count is the engine's formula. When the route sketch names fewer stops (the bypass drops the
   // Bronx stop), split the longest gap for each missing one and let Tesla's planner name the site.
-  const formulaStops = day.chargeStopCount - (dayId === "THU" ? 1 : 0);
+  // A fixed work window plans the stops after the work stop on its own (further down), so only the ones before it count here.
+  const workRawF = raws.find((raw) => raw.kind === "work");
+  if (workRawF && day.afterWorkStops != null) {
+    for (let k = enroute.length - 1; k >= 0; k -= 1) if (enroute[k].mile > workRawF.mile) enroute.splice(k, 1);
+  }
+  const formulaStops = day.chargeStopCount - (dayId === "THU" ? 1 : 0) - (workRawF ? (day.afterWorkStops ?? 0) : 0);
   while (enroute.length < formulaStops) {
     const marks = [0, ...enroute.map((stop) => stop.mile).sort((a, b) => a - b), day.miles];
     let at = 0;
@@ -684,6 +690,84 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     const candidates = [...behind.map((stop) => ({ id: stop.id, soc: stop.arriveSoc })), ...ahead.map((stop) => ({ id: stop.id, soc: stop.arriveSoc })), { id: stops[stops.length - 1].id, soc: endSoc }];
     const low = candidates.reduce((a, b) => (b.soc < a.soc ? b : a));
     lowest = low.soc;
+    lowestStopId = low.id;
+  }
+  // Thursday's LIVE: the truck leaves when the window ends, whatever the battery says, and the stops after it are
+  // planned from the charge it picked up while parked. Delay before Santee shortens the stop instead of pushing it.
+  const workS = stops.find((stop) => stop.kind === "work");
+  const wEnd = day.workArrive?.windowEnd;
+  if (workS && wEnd != null && legs.length > 1) {
+    const sc = SCENARIOS[dayScenario(input, dayId)];
+    const depart = Math.max(workS.arriveAbs + MIN_PARK_MIN, wEnd);
+    const delta = depart - workS.departAbs;
+    workS.departAbs = depart;
+    workS.minutes = depart - workS.arriveAbs;
+    workS.chargeMin = workS.minutes;
+    for (const later of stops.slice(stops.indexOf(workS) + 1)) {
+      later.arriveAbs += delta;
+      later.departAbs += delta;
+    }
+    const pastWork = anchor != null && anchor.mile > workS.mile + 0.5 && anchor.mile < day.miles;
+    if (!pastWork) workS.departSoc = chargeAfter(workS.arriveSoc, workS.minutes, sc.florenceKw);
+    const fromMile = pastWork ? anchor!.mile : workS.mile;
+    const fromSoc = pastWork ? anchor!.soc : workS.departSoc;
+    const fromAbs = workS.departAbs + (pastWork ? driveBetween(workS.mile, fromMile) : 0);
+    const nodes = chargerNodes();
+    const named = corridorMiles(legs[1].from, legs[1].miles)
+      .map((c) => ({ ...c, dayMile: workS.mile + c.mile, node: nodes.find((n) => n.id === c.id) }))
+      .filter((c) => c.node && c.dayMile > fromMile + 1);
+    const post = planAfterWork({
+      departSoc: fromSoc,
+      miles: day.miles - fromMile,
+      eff: socLegs[socLegs.length - 1].eff,
+      kw: sc.chargeKw,
+      chargers: named.map((c) => ({ id: c.id, mile: c.dayMile - fromMile })),
+    });
+    const arriveStop = stops[stops.length - 1];
+    const keep = stops.filter((stop) => !(stop.kind === "charge" && stop.mile > fromMile + 0.5));
+    let clock = fromAbs;
+    let prev = fromMile;
+    const fresh: ScheduleStop[] = post.stops.map((p) => {
+      const mile = fromMile + p.mile;
+      clock += driveBetween(prev, mile);
+      prev = mile;
+      const c = named.find((n) => n.id === p.id);
+      const stop: ScheduleStop = {
+        id: "",
+        nodeId: p.id,
+        kind: "charge",
+        name: c?.node ? nameOnly(c.node.name) : "Supercharger, picked by the truck",
+        mile,
+        arriveAbs: clock,
+        minutes: p.minutes,
+        chargeMin: p.minutes,
+        departAbs: clock + p.minutes,
+        point: c?.node ? { lat: c.node.lat, lon: c.node.lon } : null,
+        food: false,
+        field: false,
+        tasks: [],
+        arriveSoc: p.arrive,
+        departSoc: p.depart,
+        care: [],
+      };
+      clock += p.minutes;
+      return stop;
+    });
+    clock += driveBetween(prev, day.miles);
+    arriveStop.arriveAbs = clock;
+    arriveStop.departAbs = clock;
+    arriveStop.arriveSoc = post.endSoc;
+    arriveStop.departSoc = post.endSoc;
+    const rebuilt = [...keep.slice(0, -1), ...fresh, arriveStop].sort((a, b) => a.mile - b.mile);
+    stops.splice(0, stops.length, ...rebuilt);
+    stops.forEach((stop, i) => {
+      stop.id = `${dayId}-${i}`;
+    });
+    endSoc = post.endSoc;
+    const low = stops
+      .filter((stop) => stop.kind !== "depart")
+      .reduce((a, b) => (b.arriveSoc < a.arriveSoc ? b : a));
+    lowest = low.arriveSoc;
     lowestStopId = low.id;
   }
   const soc: DaySoc = {

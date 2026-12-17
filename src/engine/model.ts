@@ -112,6 +112,8 @@ export interface DayPlan {
   enrouteChargeMinutes: number;
   florenceBlockMinutes: number;
   florenceChargeMinutes: number;
+  /** ROVER, fixed work window: charge stops planned after the work stop. */
+  afterWorkStops?: number;
   elapsedMinutes: number;
   departAbs: number;
   requestedDepartAbs: number;

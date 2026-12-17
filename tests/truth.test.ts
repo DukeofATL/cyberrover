@@ -138,7 +138,8 @@ describe("tonight's charge sized for tomorrow", () => {
   it("splits a low morning into two fast stops instead of one charge to 100%", () => {
     const input = { ...APP_DEFAULTS, efficiencyScale: 1.9 / 2.3, startSocByDay: { THU: 0.3 } };
     const thu = daySchedule(planTrip(input), input, "THU");
-    const before = thu.stops.filter((s) => s.kind === "charge" && s.mile < 293);
+    const work = thu.stops.find((s) => s.kind === "work")!;
+    const before = thu.stops.filter((s) => s.kind === "charge" && s.mile < work.mile);
     expect(before.length).toBe(2);
     for (const stop of before) expect(stop.departSoc).toBeLessThanOrEqual(0.85);
   });

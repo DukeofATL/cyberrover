@@ -13,6 +13,7 @@ function isClock(value: unknown): value is string {
 }
 
 const LIVE_SHORT_KEY = "cyberrover-live-santee-v1";
+const LIVE_130_KEY = "cyberrover-live-130-v1";
 
 function load(): PlanInput {
   try {
@@ -28,6 +29,11 @@ function load(): PlanInput {
     if (localStorage.getItem(LIVE_SHORT_KEY) !== "done") {
       if (parsed.workWindow?.start === "13:00" && parsed.workWindow?.end === "15:00") parsed.workWindow = { start: "13:00", end: "13:30" };
       localStorage.setItem(LIVE_SHORT_KEY, "done");
+    }
+    // Dec 17, 9:47 AM: Nate set Thursday as in place by 12:45, LIVE at 1:00, rolling at 1:30. Applied once to every phone.
+    if (localStorage.getItem(LIVE_130_KEY) !== "done") {
+      parsed.workWindow = { start: "13:00", end: "13:30" };
+      localStorage.setItem(LIVE_130_KEY, "done");
     }
     return parseInput(parsed);
   } catch {
@@ -66,7 +72,7 @@ export function parseInput(parsed: Partial<PlanInput>): PlanInput {
     workWindow:
       isClock(parsed.workWindow?.start) && isClock(parsed.workWindow?.end)
         ? { start: parsed.workWindow.start, end: parsed.workWindow.end }
-        : { start: "13:00", end: "15:00" },
+        : { ...APP_DEFAULTS.workWindow! },
   };
 }
 

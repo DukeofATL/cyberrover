@@ -1,3 +1,4 @@
+import { MIN_PARK_MIN, SETUP_MIN } from "../engine/afterwork";
 import type { DayId, TripPlan } from "../engine";
 import { haversine } from "../conditions/geo";
 import type { LatLon } from "../conditions/types";
@@ -98,7 +99,7 @@ export function readTrack(schedule: DaySchedule, fix: TrackFix): TrackReading {
   const windowEnd = schedule.day.workArrive?.windowEnd;
   if (work && windowEnd != null && mile < work.mile) {
     const projectedWorkArrive = work.arriveAbs + gap;
-    const projectedWorkDepart = Math.max(windowEnd, projectedWorkArrive + schedule.day.florenceChargeMinutes);
+    const projectedWorkDepart = Math.max(windowEnd, projectedWorkArrive + MIN_PARK_MIN);
     projected = plannedArrive + (projectedWorkDepart - work.departAbs);
   }
   const effectiveGap = projected - plannedArrive;
@@ -147,7 +148,7 @@ export interface WorkRisk {
   fallback: ScheduleStop | null;
 }
 
-/** Thursday: will the truck reach Florence before LIVE starts, given where it is now? */
+/** Thursday: will the truck be set up at Santee before LIVE starts, given where it is now? */
 export function workRisk(schedule: DaySchedule, reading: TrackReading | null): WorkRisk | null {
   const work = schedule.stops.find((stop) => stop.kind === "work");
   const start = schedule.day.workArrive?.windowStart;
@@ -156,7 +157,8 @@ export function workRisk(schedule: DaySchedule, reading: TrackReading | null): W
   if (mile >= work.mile) return null;
   const gap = reading?.onRoute ? reading.rawGapMinutes : 0;
   const projectedAbs = work.arriveAbs + gap;
-  const margin = start - projectedAbs;
+  // Margin to the set-up time, SETUP_MIN before LIVE starts, not to the start itself.
+  const margin = start - SETUP_MIN - projectedAbs;
   // Suggest a stop to pull over at only if the truck reaches it within 45 minutes of the start.
   const fallback =
     schedule.stops
@@ -165,7 +167,7 @@ export function workRisk(schedule: DaySchedule, reading: TrackReading | null): W
           stop.kind === "charge" &&
           stop.mile > mile + 1 &&
           stop.mile < work.mile &&
-          Math.abs(stop.arriveAbs + gap - start) <= 45,
+          Math.abs(stop.arriveAbs + gap - (start - SETUP_MIN)) <= 45,
       )
       .pop() ?? null;
   return {
