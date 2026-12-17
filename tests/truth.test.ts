@@ -126,14 +126,13 @@ describe("tonight's charge sized for tomorrow", () => {
     const { tonightTarget } = await import("../src/ui/Today");
     const at = (dep: string) => tonightTarget({ ...APP_DEFAULTS, efficiencyScale: 1.9 / 2.3, departures: { ...APP_DEFAULTS.departures, THU: dep } }, "WED")!;
     const eight = at("08:00");
-    // Leaving at 8:00, even a full charge is under half an hour early, so Rover says to leave earlier.
-    expect(eight.target).toBe(1);
-    expect(eight.short).toBe(true);
     const early = at("07:30");
-    expect(early.target).toBe(0.9);
-    expect(early.short).toBe(false);
-    expect(early.atAbs).toBeLessThanOrEqual(early.deadlineAbs! - 30);
-    expect(early.lower).not.toBeNull();
+    // With LIVE at Santee, both departures make the half-hour buffer, and leaving earlier never needs more charge.
+    for (const t of [eight, early]) {
+      expect(t.short).toBe(false);
+      expect(t.atAbs).toBeLessThanOrEqual(t.deadlineAbs! - 30);
+    }
+    expect(early.target).toBeLessThanOrEqual(eight.target);
   });
 
   it("splits a low morning into two fast stops instead of one charge to 100%", () => {

@@ -59,8 +59,8 @@ export function dayNotes(s: DaySchedule, input: PlanInput): { text: string; tone
     const start = clock24(input.workWindow?.start ?? "13:00");
     notes.push(
       spare >= 0
-        ? { text: `Florence ${formatClock(day.workArrive.abs)}, ${Math.round(spare)} min before LIVE at ${start}`, tone: spare < 20 ? "warn" : "ok" }
-        : { text: `Florence ${formatClock(day.workArrive.abs)}, ${Math.round(-spare)} min after LIVE starts`, tone: "fail" },
+        ? { text: `Santee ${formatClock(day.workArrive.abs)}, ${Math.round(spare)} min before LIVE at ${start}`, tone: spare < 20 ? "warn" : "ok" }
+        : { text: `Santee ${formatClock(day.workArrive.abs)}, ${Math.round(-spare)} min after LIVE starts`, tone: "fail" },
     );
   }
   if (day.pushedByRest) notes.push({ text: `Leaves ${formatClock(day.departAbs)} to get 8 hours of rest`, tone: "warn" });
@@ -493,7 +493,7 @@ export function WhatIfSheet(props: {
           </Group>
 
           {sandbox.model !== "WORKBOOK" && !props.driven.has("THU") && (
-            <Group icon="live" title="LIVE in Florence" summary={`Thu 17 · ${clock24(window.start)} to ${clock24(window.end)}`}>
+            <Group icon="live" title="LIVE in Santee" summary={`Thu 17 · ${clock24(window.start)} to ${clock24(window.end)}`}>
               <div className="live-times">
                 <div className="field">
                   <span className="label">Starts</span>

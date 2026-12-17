@@ -79,9 +79,9 @@ describe("every screen renders on every day", () => {
     click(byText(el, ".tabs .tab", "OPTIONS"));
     // With no live traffic loaded, nothing claims to be live.
     expect(el.textContent).not.toContain("Live ETA");
-    // Wednesday's B and C end too far south for Thursday's 1 PM LIVE, and say so; A doesn't.
+    // With LIVE at Santee, only Wednesday's C (Daytona) ends too far south for Thursday's 1 PM LIVE.
     const wedRows = Array.from(el.querySelector('[aria-label="Where Wednesday ends"]')!.querySelectorAll(".opt"));
-    expect(wedRows.map((row) => row.querySelector(".opt-tag")?.textContent?.trim() ?? null)).toEqual([null, "Misses LIVE", "Misses LIVE"]);
+    expect(wedRows.map((row) => row.querySelector(".opt-tag")?.textContent?.trim() ?? null)).toEqual([null, null, "Misses LIVE"]);
 
     // Log: a tap logs, shows Undo, and Undo removes it.
     click(byText(el, ".tabs .tab", "LOG"));

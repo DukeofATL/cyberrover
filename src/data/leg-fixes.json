@@ -50,8 +50,8 @@
       "from": "WED_B",
       "to": "FLORENCE",
       "fixed": true,
-      "miles": 336.8,
-      "base_minutes": 370.5,
+      "miles": 273.6,
+      "base_minutes": 301.0,
       "workbook_miles": 340.2,
       "workbook_base_minutes": 379.3,
       "planned_stops_detail": {
@@ -73,15 +73,16 @@
             "charge_to_soc": 0.8
           }
         ]
-      }
+      },
+      "note": "Dec 17 2026: LIVE moved from Florence to Santee (SC exit 98), 63.2 mi earlier on I-95."
     },
     {
       "id": "WED_C>FLORENCE",
       "from": "WED_C",
       "to": "FLORENCE",
       "fixed": true,
-      "miles": 391.8,
-      "base_minutes": 430.9,
+      "miles": 328.6,
+      "base_minutes": 361.4,
       "workbook_miles": 391.4,
       "workbook_base_minutes": 435.2,
       "planned_stops_detail": {
@@ -110,21 +111,23 @@
             "charge_to_soc": 0.544
           }
         ]
-      }
+      },
+      "note": "Dec 17 2026: LIVE moved from Florence to Santee (SC exit 98), 63.2 mi earlier on I-95."
     },
     {
       "id": "FLORENCE>THU_A",
       "from": "FLORENCE",
       "to": "THU_A",
       "fixed": true,
-      "miles": 160.7,
-      "base_minutes": 182.0,
+      "miles": 223.9,
+      "base_minutes": 253.6,
       "workbook_miles": 161.9,
       "workbook_base_minutes": 187.0,
       "planned_stops_detail": {
         "base": [],
         "cold": []
-      }
+      },
+      "note": "Dec 17 2026: LIVE moved from Florence to Santee (SC exit 98), 63.2 mi earlier on I-95."
     },
     {
       "id": "THU_A>DEST",
@@ -447,6 +450,99 @@
           }
         ]
       }
+    },
+    {
+      "id": "WED_A>FLORENCE",
+      "from": "WED_A",
+      "to": "FLORENCE",
+      "fixed": true,
+      "miles": 229.5,
+      "base_minutes": 249.7,
+      "workbook_miles": 292.7,
+      "workbook_base_minutes": 318.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 2402,
+            "name": "Hardeeville, SC",
+            "route_mile": 136.5,
+            "arrive_soc": 0.14,
+            "charge_to_soc": 0.6
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 2402,
+            "name": "Hardeeville, SC",
+            "route_mile": 136.5,
+            "arrive_soc": 0.14,
+            "charge_to_soc": 0.6
+          }
+        ]
+      },
+      "note": "Dec 17 2026: LIVE moved from Florence to Santee (SC exit 98), 63.2 mi earlier on I-95."
+    },
+    {
+      "id": "FLORENCE>THU_B",
+      "from": "FLORENCE",
+      "to": "THU_B",
+      "fixed": true,
+      "miles": 295.2,
+      "base_minutes": 329.6,
+      "workbook_miles": 232.0,
+      "workbook_base_minutes": 259.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5834,
+            "name": "Wilson, NC",
+            "route_mile": 223.5,
+            "arrive_soc": 0.233,
+            "charge_to_soc": 0.454
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5834,
+            "name": "Wilson, NC",
+            "route_mile": 223.5,
+            "arrive_soc": 0.148,
+            "charge_to_soc": 0.492
+          }
+        ]
+      },
+      "note": "Dec 17 2026: LIVE moved from Florence to Santee (SC exit 98), 63.2 mi earlier on I-95."
+    },
+    {
+      "id": "FLORENCE>THU_C",
+      "from": "FLORENCE",
+      "to": "THU_C",
+      "fixed": true,
+      "miles": 337.2,
+      "base_minutes": 376.0,
+      "workbook_miles": 274.0,
+      "workbook_base_minutes": 305.5,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5834,
+            "name": "Wilson, NC",
+            "route_mile": 223.5,
+            "arrive_soc": 0.233,
+            "charge_to_soc": 0.602
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5834,
+            "name": "Wilson, NC",
+            "route_mile": 223.5,
+            "arrive_soc": 0.148,
+            "charge_to_soc": 0.663
+          }
+        ]
+      },
+      "note": "Dec 17 2026: LIVE moved from Florence to Santee (SC exit 98), 63.2 mi earlier on I-95."
     }
   ]
 }

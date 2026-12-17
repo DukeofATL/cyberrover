@@ -33,7 +33,7 @@ describe("what-if", () => {
   it("puts Friday's 7 PM deadline and Thursday's LIVE start first", () => {
     const plan = planTrip(APP_DEFAULTS);
     expect(dayNotes(daySchedule(plan, APP_DEFAULTS, "FRI"), APP_DEFAULTS)[0].text).toMatch(/Bethany/);
-    expect(dayNotes(daySchedule(plan, APP_DEFAULTS, "THU"), APP_DEFAULTS)[0].text).toMatch(/^Florence .* LIVE/);
+    expect(dayNotes(daySchedule(plan, APP_DEFAULTS, "THU"), APP_DEFAULTS)[0].text).toMatch(/^Santee .* LIVE/);
   });
 
   it("shows a later Wednesday stop pushing Thursday and Friday", () => {

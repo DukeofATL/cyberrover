@@ -381,7 +381,7 @@ export const APP_DEFAULTS: PlanInput = {
   florenceMinutes: 90,
   route: "BYPASS",
   model: "ROVER",
-  workWindow: { start: "13:00", end: "15:00" },
+  workWindow: { start: "13:00", end: "13:30" },
 };
 
 export const BYPASS_NOTE =

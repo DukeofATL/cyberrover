@@ -265,15 +265,18 @@ function corridorCharger(
   taken: Set<string>,
 ): { id: string; name: string; mile: number; point: LatLon } | null {
   const leg = legs[legIndex];
-  if (legIndex !== 0 || !leg) return null;
+  if (!leg) return null;
+  // Corridor miles run from the start of their own leg; the day's mile adds the legs before it.
+  const legStart = legs.slice(0, legIndex).reduce((sum, l) => sum + l.miles, 0);
   const nodes = chargerNodes();
   let best: { id: string; name: string; mile: number; point: LatLon } | null = null;
   for (const c of corridor.chargers) {
     if (c.from !== leg.from || taken.has(c.id)) continue;
-    if (c.route_mile < 5 || c.route_mile > leg.miles - 5 || c.route_mile > latest || c.route_mile < at - 30) continue;
+    const mile = legStart + c.route_mile;
+    if (c.route_mile < 5 || c.route_mile > leg.miles - 5 || mile > latest || mile < at - 30) continue;
     const node = nodes.find((n) => n.id === c.id);
     if (!node) continue;
-    if (!best || c.route_mile > best.mile) best = { id: node.id, name: nameOnly(node.name), mile: c.route_mile, point: { lat: node.lat, lon: node.lon } };
+    if (!best || mile > best.mile) best = { id: node.id, name: nameOnly(node.name), mile, point: { lat: node.lat, lon: node.lon } };
   }
   return best;
 }
@@ -367,7 +370,9 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       }
     }
     const taken = new Set(enroute.map((stop) => stop.nodeId).filter(Boolean) as string[]);
-    const named = fillCharger(legs[legIndex], legIndex, legs, at, taken) ?? corridorCharger(legs, legIndex, at, at + 15, taken);
+    // A curated I-95 charger first; a sibling leg's sketched stop only when it's close to where the stop is wanted.
+    const sibling = fillCharger(legs[legIndex], legIndex, legs, at, taken);
+    const named = corridorCharger(legs, legIndex, at, at + 15, taken) ?? (sibling && Math.abs(sibling.mile - at) <= 25 ? sibling : null);
     enroute.push(
       named
         ? { legIndex, nodeId: named.id, kind: "charge", name: named.name, mile: named.mile, minutes: 0, point: named.point }
@@ -421,7 +426,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         }
         floorMile = lo;
       }
-      const named = filled && filled.mile <= at + 5 && filled.mile >= at - 10 ? filled : corridorCharger(legs, legIndex, at, floorMile, taken);
+      const named = corridorCharger(legs, legIndex, at, floorMile, taken) ?? (filled && filled.mile <= at + 5 && filled.mile >= at - 10 ? filled : null);
       enroute.push(
         named
           ? { legIndex, nodeId: named.id, kind: "charge", name: named.name, mile: named.mile, minutes: 0, point: named.point }

@@ -12,6 +12,8 @@ function isClock(value: unknown): value is string {
   return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
+const LIVE_SHORT_KEY = "cyberrover-live-santee-v1";
+
 function load(): PlanInput {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -21,6 +23,11 @@ function load(): PlanInput {
     if (localStorage.getItem(HOTEL_FULL_KEY) !== "done") {
       if (parsed.morningSoc === 0.9) parsed.morningSoc = 1;
       localStorage.setItem(HOTEL_FULL_KEY, "done");
+    }
+    // Dec 17: LIVE moved to Santee and runs about 30 minutes. A phone still on the old 1:00 to 3:00 window moves once.
+    if (localStorage.getItem(LIVE_SHORT_KEY) !== "done") {
+      if (parsed.workWindow?.start === "13:00" && parsed.workWindow?.end === "15:00") parsed.workWindow = { start: "13:00", end: "13:30" };
+      localStorage.setItem(LIVE_SHORT_KEY, "done");
     }
     return parseInput(parsed);
   } catch {

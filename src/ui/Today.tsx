@@ -537,7 +537,7 @@ export function Today(props: {
       {dayId === "THU" && offRoute && day.workArrive && (
         <section className="panel" aria-label="LIVE check">
           <span className="label">LIVE · {formatClock(day.workArrive.windowStart ?? 0)}</span>
-          <p className="sub">You're off route, so Rover can't check Florence timing. Get back on I-95 or use the Tesla ETA.</p>
+          <p className="sub">You're off route, so Rover can't check LIVE timing. Get back on I-95 or use the Tesla ETA.</p>
         </section>
       )}
       {risk && day.workArrive && (
@@ -550,7 +550,7 @@ export function Today(props: {
           </div>
           <div className="track">
             <div className="gap">
-              Florence {formatClock(risk.projectedAbs)} ·{" "}
+              Santee {formatClock(risk.projectedAbs)} ·{" "}
               {risk.marginMinutes >= 0 ? `${span(risk.marginMinutes)} to set up` : `${span(risk.marginMinutes)} late`}
             </div>
             {risk.level !== "ok" && (
@@ -967,7 +967,7 @@ function TrackPanel(props: {
               <b title="Where the plan has you now" style={{ left: `${Math.round(Math.max(0, Math.min(1, plannedFraction(schedule, props.nowAbs))) * 100)}%` }} />
             </div>
             {props.beforeWork && Math.round(tracked.rawGapMinutes) !== Math.round(tracked.gapMinutes) && (
-              <p className="note">The parked time at Florence absorbs this, so the hotel arrival holds.</p>
+              <p className="note">The parked time at Santee absorbs this, so the hotel arrival holds.</p>
             )}
           </>
         )}

@@ -357,7 +357,7 @@ export function Settings(props: { input: PlanInput; setInput: (next: PlanInput) 
       </Group>
 
       {input.model !== "WORKBOOK" && (
-        <Group icon="live" title="LIVE" summary={`Thu 17 at Florence · ${clock24(window.start).replace(/ [AP]M$/, "")} to ${clock24(window.end)}`} open>
+        <Group icon="live" title="LIVE" summary={`Thu 17 at Santee · ${clock24(window.start).replace(/ [AP]M$/, "")} to ${clock24(window.end)}`} open>
           <div className="live-times">
             <div className="field">
               <span className="label">Starts</span>

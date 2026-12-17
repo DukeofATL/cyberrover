@@ -15,6 +15,7 @@ export function shortStop(stop: Pick<ScheduleStop, "kind" | "name" | "nodeId">):
   return stop.name
     .replace(/^Supercharger on the (\S+) side.*$/, "$1 charger")
     .replace(/^Florence SC.*$/, "Florence")
+    .replace(/^Santee SC.*$/, "Santee")
     .replace(/\s*\(.*\)$/, "")
     .replace(/,\s*[A-Z]{2}\b.*$/, "")
     .replace(/\s+-\s+.*$/, "")

@@ -176,170 +176,63 @@
       ]
     },
     "FLORENCE": {
-      "field": [
-        {
-          "name": "McLeod Park",
-          "address": "920 S Santiago Dr, Florence, SC 29501",
-          "lat": 34.178,
-          "lon": -79.8178,
-          "miles": 1.6,
-          "minutes": 5,
-          "hours": "An hour before sunrise to an hour after sunset",
-          "verified": true,
-          "source": "https://www.cityofflorencesc.gov/parks-recreation-sports-tourism/athletics-sports-tourism/athletic-facilities/mcleod-park-baseball"
-        },
-        {
-          "name": "Florence Veterans Park",
-          "address": "842 Woody Jones Blvd, Florence, SC 29501",
-          "lat": 34.185,
-          "lon": -79.8344,
-          "miles": 0.5,
-          "minutes": 2,
-          "hours": "Not posted",
-          "verified": false,
-          "note": "Landscaped park, open lawn not confirmed."
-        }
-      ],
       "food": [
         {
-          "name": "Chick-fil-A",
-          "address": "2705 David H McLeod Blvd, Florence, SC",
-          "lat": 34.1903,
-          "lon": -79.8357,
-          "miles": 0.2,
+          "name": "Clark's Restaurant",
+          "address": "114 Bradford Blvd, Santee, SC",
+          "lat": 33.4869,
+          "lon": -80.4751,
+          "miles": 0.1,
           "minutes": 1,
-          "hours": "Thu 6:30 AM to 10 PM",
-          "note": "Long drive-thru waits reported: order in the app.",
-          "verified": true
+          "hours": "7 AM to 9 PM",
+          "known": "Sit-down Southern since 1946, right in front of the chargers: fried chicken, burgers, chowder",
+          "verified": true,
+          "source": "Google Places, Dec 17"
         },
         {
-          "name": "Chipotle",
-          "address": "2617 David H McLeod Blvd, Florence, SC",
-          "lat": 34.1895,
-          "lon": -79.8304,
+          "name": "Santee Seafood Bistro",
+          "address": "648 Bass Dr, Santee, SC",
+          "lat": 33.4861,
+          "lon": -80.4779,
           "miles": 0.2,
           "minutes": 1,
-          "hours": "Opens 10:45 AM",
-          "verified": true
+          "hours": "Thu 11:30 AM to 8:30 PM",
+          "known": "Low-country plates: shrimp and grits, fried shrimp, catfish",
+          "verified": true,
+          "source": "Google Places, Dec 17"
         },
         {
-          "name": "Panda Express",
-          "address": "2661 David H McLeod Blvd, Florence, SC",
-          "lat": 34.1895,
-          "lon": -79.8315,
+          "name": "A&A Seafood Shack",
+          "address": "505 Bass Dr, Santee, SC",
+          "lat": 33.4887,
+          "lon": -80.4746,
           "miles": 0.3,
-          "minutes": 2,
-          "hours": "10 AM to 9:30 PM",
-          "verified": true
-        },
-        {
-          "name": "Jersey Mike's Subs",
-          "address": "110 Woody Jones Blvd, Florence, SC",
-          "lat": 34.1865,
-          "lon": -79.823,
-          "miles": 1.0,
-          "minutes": 3,
-          "hours": "10 AM to 9 PM",
-          "verified": true
-        },
-        {
-          "name": "Bojangles",
-          "address": "1224 Celebration Blvd, Florence, SC",
-          "lat": 34.1741,
-          "lon": -79.8337,
-          "miles": 1.4,
-          "minutes": 4,
-          "hours": "5:30 AM to 10 PM",
-          "verified": true
-        },
-        {
-          "name": "Magnolia Wok",
-          "address": "2701 David H McLeod Blvd (mall food court), Florence, SC",
-          "lat": 34.1909417,
-          "lon": -79.8327053,
-          "miles": 0.0,
-          "hours": "Thu 11 AM to 8 PM",
-          "known": "Chinese, big portions, inside the mall",
-          "verified": true,
-          "source": "Google Places, Dec 8"
-        },
-        {
-          "name": "Percy & Willie's",
-          "address": "130 Dunbarton Dr, Florence, SC",
-          "lat": 34.191132,
-          "lon": -79.8383216,
-          "miles": 0.4,
+          "minutes": 1,
           "hours": "Thu 11 AM to 9 PM",
-          "known": "Sit-down American, shrimp and grits, steak salad",
+          "known": "Fried and boiled seafood, shrimp tacos",
           "verified": true,
-          "source": "Google Places, Dec 8"
-        },
-        {
-          "name": "Red Bowl Asian Bistro",
-          "address": "2417 David H McLeod Blvd, Florence, SC",
-          "lat": 34.1891667,
-          "lon": -79.8258333,
-          "miles": 0.5,
-          "hours": "Thu 11 AM to 10 PM",
-          "known": "Pan-Asian, bento boxes, sushi and stir-fry",
-          "verified": true,
-          "source": "Google Places, Dec 8"
-        },
-        {
-          "name": "Panera Bread",
-          "address": "100 Woody Jones Blvd, Florence, SC",
-          "lat": 34.1873308,
-          "lon": -79.82428,
-          "miles": 0.7,
-          "hours": "Thu 6 AM to 9 PM",
-          "known": "Soups, salads and sandwiches, drive-through",
-          "verified": true,
-          "source": "Google Places, Dec 8"
-        },
-        {
-          "name": "Green Leaf Cafe",
-          "address": "2437 Willwood Dr (inside McLeod Fitness Center), Florence, SC",
-          "lat": 34.1862775,
-          "lon": -79.8196941,
-          "miles": 1.0,
-          "hours": "Thu 8 AM to 7 PM",
-          "known": "Healthy bowls, wraps and juices",
-          "verified": true,
-          "source": "Google Places, Dec 8"
-        },
-        {
-          "name": "Mi Tierra San Jose",
-          "address": "1280 Celebration Blvd, Florence, SC",
-          "lat": 34.1721608,
-          "lon": -79.8322856,
-          "miles": 1.6,
-          "hours": "Thu 11 AM to 9 PM",
-          "known": "Mexican, fajita taco salads and burritos",
-          "verified": true,
-          "source": "Google Places, Dec 8"
-        },
-        {
-          "name": "Groucho's Deli",
-          "address": "1725A W Palmetto St, Florence, SC",
-          "lat": 34.1902263,
-          "lon": -79.8018796,
-          "miles": 2.1,
-          "hours": "Thu 10:30 AM to 9 PM",
-          "known": "Deli subs and salads with its 45 dressing",
-          "verified": true,
-          "source": "Google Places, Dec 8"
+          "source": "Google Places, Dec 17"
         }
       ],
       "coffee": [
         {
-          "name": "Starbucks",
-          "address": "2791 David H McLeod Blvd, Florence, SC",
-          "lat": 34.1934,
-          "lon": -79.8377,
-          "miles": 0.3,
+          "name": "Clark's Restaurant",
+          "address": "114 Bradford Blvd, Santee, SC",
+          "lat": 33.4869,
+          "lon": -80.4751,
+          "miles": 0.1,
           "minutes": 1,
-          "hours": "8 AM to 8 PM",
-          "verified": true
+          "hours": "7 AM to 9 PM",
+          "verified": true,
+          "source": "Google Places, Dec 17"
+        }
+      ],
+      "field": [
+        {
+          "name": "Lot edge by the chargers",
+          "note": "No park scouted here. Leashed walk around the inn grounds; restrooms in the inn lobby (7 AM to 10 PM).",
+          "verified": false,
+          "source": "Google Places, Dec 17"
         }
       ]
     },
