@@ -9,7 +9,7 @@ import { AppliedBar, WhatIfSheet, type SheetSnap } from "./ui/WhatIf";
 import type { PlanInput } from "./engine";
 import { daySchedule, scheduleTone, type DaySchedule } from "./rover/schedule";
 import { activeDay, readTrack } from "./rover/tracking";
-import { requestPersist } from "./rover/log";
+import { readLog, requestPersist } from "./rover/log";
 import { Glyph, Icon, Patch, SOL, TabIcon, Wordmark } from "./ui/parts";
 import { Today, cleanName } from "./ui/Today";
 import { Options } from "./ui/Options";
@@ -20,6 +20,7 @@ import { useGps, useNow } from "./ui/useDevice";
 import { PairBanner } from "./ui/TruckPanel";
 import { TruckProvider, useTruckState } from "./truck/useTruck";
 import { freshReading } from "./truck/charge";
+import { pointsFromLog, readHistory, recordReading, truckTruth } from "./truck/truth";
 
 type Tab = "today" | "traverse" | "options" | "log";
 
@@ -49,21 +50,10 @@ function writeFlag(key: string, on: boolean): void {
 
 export default function App() {
   const { input, setInput } = useTripState();
-  const baseline = useMemo(() => planTrip(input), [input]);
-  const live = useLivePlan(input);
-  // Live results belong to the choices they were computed for; after a change, show the new plan until they catch up.
-  const liveData =
-    live.data && JSON.stringify(live.data.plan.input.selections) === JSON.stringify(input.selections) ? live.data : null;
-  const plan = liveData?.plan ?? baseline;
-  const odds = useMemo(() => tripOdds(input, 400), [input]);
   const now = useNow();
   const nowAbs = tripAbs(new Date(now));
-  const [tab, setTab] = useState<Tab>("today");
-  const [dayId, setDayId] = useState<DayId>(() => activeDay(baseline, nowAbs));
-  const [sheet, setSheet] = useState<"settings" | "checklist" | null>(null);
-  const [drive, setDrive] = useState(false);
-  const [night, setNight] = useState<boolean>(() => readFlag(NIGHT_KEY));
   const gps = useGps();
+  const [drive, setDrive] = useState(false);
   const truck = useTruckState(gps.on || drive);
   // The phone's GPS comes first. Without it, a fresh reading from the truck stands in.
   const truckFix = !gps.point && freshReading(truck.reading, now) && truck.reading.lat != null && truck.reading.lon != null ? truck.reading : null;
@@ -72,6 +62,46 @@ export default function App() {
     : truckFix
       ? { point: { lat: truckFix.lat!, lon: truckFix.lon! }, at: truckFix.at!, source: "truck" as const }
       : null;
+
+  // The truck's own numbers go into the plan: its charge when a day starts (or carried back from the road before any
+  // charge that day), and the miles per kWh it has actually driven. The settings stay as typed; this is laid over them.
+  useEffect(() => recordReading(truck.reading), [truck.reading]);
+  const rawPlan = useMemo(() => planTrip(input), [input]);
+  const rawSchedules = useMemo(() => {
+    const out = {} as Record<DayId, DaySchedule>;
+    for (const id of DAY_ORDER) out[id] = daySchedule(rawPlan, input, id);
+    return out;
+  }, [rawPlan, input]);
+  const rawTracking = activeDay(rawPlan, fix ? tripAbs(new Date(fix.at)) : nowAbs);
+  const rawTrack = useMemo(
+    () => (fix ? readTrack(rawSchedules[rawTracking], { point: fix.point, nowAbs: tripAbs(new Date(fix.at)) }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [fix?.point.lat, fix?.point.lon, fix?.at, rawSchedules, rawTracking],
+  );
+  const nowMinute = Math.floor(nowAbs);
+  const truth = useMemo(
+    () =>
+      truck.link
+        ? truckTruth({ input, reading: truck.reading, now: Date.now(), nowAbs: nowMinute, schedules: rawSchedules, track: rawTrack, points: [...readHistory(), ...pointsFromLog(readLog())] })
+        : { notes: [] },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [truck.link, truck.reading, nowMinute, rawSchedules, rawTrack, input],
+  );
+  const planInput = useMemo<PlanInput>(
+    () => (truth.startSocByDay || truth.efficiencyScale ? { ...input, startSocByDay: truth.startSocByDay, efficiencyScale: truth.efficiencyScale } : input),
+    [input, truth],
+  );
+  const baseline = useMemo(() => planTrip(planInput), [planInput]);
+  const live = useLivePlan(planInput);
+  // Live results belong to the choices they were computed for; after a change, show the new plan until they catch up.
+  const liveData =
+    live.data && JSON.stringify(live.data.plan.input.selections) === JSON.stringify(input.selections) ? live.data : null;
+  const plan = liveData?.plan ?? baseline;
+  const odds = useMemo(() => tripOdds(planInput, 400), [planInput]);
+  const [tab, setTab] = useState<Tab>("today");
+  const [dayId, setDayId] = useState<DayId>(() => activeDay(baseline, nowAbs));
+  const [sheet, setSheet] = useState<"settings" | "checklist" | null>(null);
+  const [night, setNight] = useState<boolean>(() => readFlag(NIGHT_KEY));
 
   useEffect(() => {
     document.documentElement.dataset.night = night ? "on" : "off";
@@ -94,9 +124,9 @@ export default function App() {
   const [sheetGap, setSheetGap] = useState<number | null>(null);
   const baseSchedules = useMemo(() => {
     const out = {} as Record<DayId, DaySchedule>;
-    for (const id of DAY_ORDER) out[id] = daySchedule(baseline, input, id);
+    for (const id of DAY_ORDER) out[id] = daySchedule(baseline, planInput, id);
     return out;
-  }, [baseline, input]);
+  }, [baseline, planInput]);
   // A day counts as driven once its planned arrival has passed.
   const driven = useMemo(
     () => new Set(DAY_ORDER.filter((id) => baseSchedules[id].stops[baseSchedules[id].stops.length - 1].arriveAbs < nowAbs)),
@@ -145,9 +175,9 @@ export default function App() {
 
   const schedules = useMemo(() => {
     const out = {} as Record<DayId, DaySchedule>;
-    for (const id of DAY_ORDER) out[id] = daySchedule(plan, input, id);
+    for (const id of DAY_ORDER) out[id] = daySchedule(plan, planInput, id);
     return out;
-  }, [plan, input]);
+  }, [plan, planInput]);
 
   const tracking = activeDay(plan, fix ? tripAbs(new Date(fix.at)) : nowAbs);
   const fixLat = fix?.point.lat;
@@ -218,7 +248,8 @@ export default function App() {
           <Today
             plan={plan}
             baseline={baseline}
-            input={input}
+            input={planInput}
+            truthNotes={truth.notes}
             dayId={dayId}
             schedule={schedules[dayId]}
             odds={odds}
@@ -279,7 +310,7 @@ export default function App() {
         )}
         {tab === "options" && (
           <Options
-            input={input}
+            input={planInput}
             livePlan={plan}
             isLive={Boolean(live.updatedAt && liveData)}
             schedules={schedules}

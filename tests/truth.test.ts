@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { APP_DEFAULTS, DAY_ORDER, planTrip, type DayId } from "../src/engine";
+import { PACK_KWH } from "../src/engine/model";
+import { daySchedule, type DaySchedule } from "../src/rover/schedule";
+import { tripAbs } from "../src/conditions/time";
+import { learnedEfficiency, truckTruth } from "../src/truck/truth";
+import type { TruckReading } from "../src/truck/client";
+
+const schedulesFor = (input = APP_DEFAULTS) => {
+  const plan = planTrip(input);
+  const out = {} as Record<DayId, DaySchedule>;
+  for (const id of DAY_ORDER) out[id] = daySchedule(plan, input, id);
+  return out;
+};
+
+const reading = (over: Partial<TruckReading>): TruckReading => ({
+  state: "online",
+  at: Date.parse("2026-12-16T23:30:00-05:00"),
+  soc: 31,
+  rangeMi: null,
+  chargeLimit: 80,
+  charging: null,
+  chargerKw: null,
+  minutesToLimit: null,
+  lat: null,
+  lon: null,
+  heading: null,
+  speedMph: null,
+  shift: "P",
+  odometerMi: 10000,
+  outsideF: 50,
+  name: "Truck",
+  ...over,
+});
+
+describe("learning real efficiency from the truck", () => {
+  it("reads miles per kWh from drives and skips a pair that hides a charge", () => {
+    const t0 = Date.parse("2026-12-16T17:00:00-05:00");
+    const points = [
+      { at: t0, soc: 80, odo: 1000 },
+      { at: t0 + 3600_000, soc: 46, odo: 1100 }, // 100 mi on 34%
+      { at: t0 + 5400_000, soc: 44, odo: 1101 }, // charged in between: implied 0.4 mi/kWh would be skipped... here it's a real 1 mi drop
+      { at: t0 + 9000_000, soc: 45, odo: 1150 }, // charge hidden in the pair: the charge went up, skipped
+    ];
+    const learned = learnedEfficiency(points)!;
+    expect(learned.miles).toBe(100);
+    expect(learned.miPerKwh).toBeCloseTo(100 / (0.34 * PACK_KWH), 2);
+  });
+
+  it("waits for 40 miles of evidence", () => {
+    expect(learnedEfficiency([{ at: 1, soc: 80, odo: 0 }, { at: 2, soc: 70, odo: 30 }])).toBeNull();
+  });
+});
+
+describe("the truck's charge in the plan", () => {
+  it("starts Thursday at the truck's charge when it's parked at Thursday's hotel the night before", () => {
+    const schedules = schedulesFor();
+    const start = schedules.THU.stops[0].point!;
+    const r = reading({ lat: start.lat, lon: start.lon, soc: 31 });
+    const truth = truckTruth({ input: APP_DEFAULTS, reading: r, now: r.at!, nowAbs: tripAbs(new Date(r.at!)), schedules, track: null, points: [] });
+    expect(truth.startSocByDay).toEqual({ THU: 0.31 });
+    const input = { ...APP_DEFAULTS, startSocByDay: truth.startSocByDay };
+    const thu = daySchedule(planTrip(input), input, "THU");
+    expect(thu.stops[0].departSoc).toBeCloseTo(0.31, 2);
+    // From 31%, the first charge comes well before the 209-mile stop the full-battery plan had.
+    const first = thu.stops.find((s) => s.kind === "charge")!;
+    expect(first.mile).toBeLessThan(60);
+    expect(first.arriveSoc).toBeGreaterThanOrEqual(0.1);
+  });
+
+  it("carries a reading on the road back to the start when no charge has happened yet", () => {
+    const schedules = schedulesFor();
+    const r = reading({ soc: 50, at: Date.parse("2026-12-16T18:30:00-05:00") });
+    const track = { dayId: "WED" as const, mile: 60, fraction: 0.2, offRouteMiles: 0.3, onRoute: true, offPlanClock: false, plannedAbs: 0, gapMinutes: 0, rawGapMinutes: 0 } as never;
+    const truth = truckTruth({ input: APP_DEFAULTS, reading: r, now: r.at!, nowAbs: tripAbs(new Date(r.at!)), schedules, track, points: [] });
+    expect(truth.startSocByDay!.WED).toBeCloseTo(0.5 + 60 / 2.3 / PACK_KWH, 3);
+  });
+
+  it("ignores a stale reading from a truck that's awake", () => {
+    const schedules = schedulesFor();
+    const start = schedules.THU.stops[0].point!;
+    const r = reading({ lat: start.lat, lon: start.lon, at: Date.parse("2026-12-16T21:00:00-05:00") });
+    const now = Date.parse("2026-12-16T23:30:00-05:00");
+    const truth = truckTruth({ input: APP_DEFAULTS, reading: r, now, nowAbs: tripAbs(new Date(now)), schedules, track: null, points: [] });
+    expect(truth.startSocByDay).toBeUndefined();
+  });
+});

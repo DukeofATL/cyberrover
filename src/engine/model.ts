@@ -26,6 +26,16 @@ export interface PlanInput {
   startSocWednesday: number;
   /** State of charge leaving a hotel on later mornings, 0–1. */
   morningSoc: number;
+  /**
+   * The truck's own charge as a day's starting charge, 0–1, when Rover has it: read before that day's start,
+   * or carried back to the start from a reading on the road. Rover sets it from the truck link; it is never saved.
+   */
+  startSocByDay?: Partial<Record<DayId, number>>;
+  /**
+   * Miles per kWh the truck has actually driven, over the planning figure, from the truck link's readings.
+   * 1 or omitted keeps the planning figures. Rover sets it; it is never saved.
+   */
+  efficiencyScale?: number;
   scenario: ScenarioId;
   /**
    * Days planned with the cold-weather numbers when the scenario is BASE. Omitted means
@@ -377,3 +387,16 @@ export const I95_NOTE =
 
 export const TUESDAY_NOTE =
   "Tuesday always ends at a second hotel. Driving home from the Monday stop is not an option.";
+
+/** A day's starting charge: the truck's own when Rover has it, else the setting. */
+export function startSocFor(input: PlanInput, dayId: DayId): number {
+  const live = input.startSocByDay?.[dayId];
+  if (live != null && Number.isFinite(live)) return Math.min(1, Math.max(0.02, live));
+  return dayId === "WED" ? input.startSocWednesday : input.morningSoc;
+}
+
+/** How far the truck's real efficiency runs from the planning figures, kept to a sane band. */
+export function effScale(input: Pick<PlanInput, "efficiencyScale">): number {
+  const s = input.efficiencyScale;
+  return s != null && Number.isFinite(s) && s > 0 ? Math.min(1.5, Math.max(0.6, s)) : 1;
+}

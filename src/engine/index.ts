@@ -30,6 +30,7 @@ export type {
   TripPlan,
 } from "./model";
 export { GOOGLE_RANGES, legRange } from "./ranges";
+export { effScale, startSocFor } from "./model";
 export { dayById, dayTone, describeDelta, planTrip, withChoice } from "./plan";
 export { formatClock, formatClockRange, formatDuration, formatDurationRange, formatHours, formatHoursUnit, formatPercent } from "./format";
 export { socBand, traceSoc, type SocTrace } from "./soc";

@@ -1,6 +1,6 @@
 import { BYPASS_VIA, SCENARIOS, allBypassLegs, allLegs, dayScenario, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
 import { chargeMinutes, kwhBetween, reachStop, traceSoc } from "../engine/soc";
-import { PACK_KWH } from "../engine/model";
+import { PACK_KWH, effScale, startSocFor } from "../engine/model";
 import corridorJson from "../data/corridor-chargers.json";
 import { FIELD_MIN, TAKEOUT_MIN } from "../engine/model";
 import { dayById } from "../engine/plan";
@@ -377,13 +377,13 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   // The sketch places stops for a full battery. Leaving under 100% can put the first one out of reach, so a stop
   // goes in where the battery still holds the 20% buffer, as the engine does: a named charger there, or the truck's pick.
   {
-    const startSoc0 = dayId === "WED" ? input.startSocWednesday : input.morningSoc;
+    const startSoc0 = startSocFor(input, dayId);
     const reachLegs: { endMile: number; eff: number }[] = [];
     let endR = 0;
     for (const leg of legs) {
       endR += leg.miles;
       const live = input.legEfficiency?.[leg.id];
-      reachLegs.push({ endMile: endR, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff });
+      reachLegs.push({ endMile: endR, eff: (live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff) * effScale(input) });
     }
     const work = raws.find((raw) => raw.kind === "work");
     const ahead = [...enroute, ...(work ? [work] : [])];
@@ -433,13 +433,13 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   // Charge minutes follow the engine's totals (before and after the work stop on Thursday), split stop by
   // stop by what each stop has to add so the stretch after it arrives at 20% or better.
   {
-    const startSoc0 = dayId === "WED" ? input.startSocWednesday : input.morningSoc;
+    const startSoc0 = startSocFor(input, dayId);
     const socLegs0: { endMile: number; eff: number }[] = [];
     let end0 = 0;
     for (const leg of legs) {
       end0 += leg.miles;
       const live = input.legEfficiency?.[leg.id];
-      socLegs0.push({ endMile: end0, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff });
+      socLegs0.push({ endMile: end0, eff: (live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff) * effScale(input) });
     }
     const work = raws.find((raw) => raw.kind === "work");
     const ordered = [...enroute, ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
@@ -536,13 +536,13 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   });
 
   // State of charge stop by stop, from the engine's charge minutes (before food and field time is added).
-  const startSoc = dayId === "WED" ? input.startSocWednesday : input.morningSoc;
+  const startSoc = startSocFor(input, dayId);
   const socLegs: { endMile: number; eff: number }[] = [];
   let socEnd = 0;
   for (const leg of legs) {
     socEnd += leg.miles;
     const live = input.legEfficiency?.[leg.id];
-    socLegs.push({ endMile: socEnd, eff: live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff });
+    socLegs.push({ endMile: socEnd, eff: (live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff) * effScale(input) });
   }
   const middleStops = stops.filter((stop) => stop.kind === "charge" || stop.kind === "work");
   const trace = traceSoc({

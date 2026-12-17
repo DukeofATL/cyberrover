@@ -3,6 +3,8 @@ import { addRanges, legRange } from "./ranges";
 import { chargeMinutes, fillStopMiles, reachStop, traceSoc } from "./soc";
 import { formatClock, formatHours, formatPercent, formatSignedMiles, formatSignedMinutes, weekdayName } from "./format";
 import {
+  effScale,
+  startSocFor,
   BYPASS_NOTE,
   I95_NOTE,
   DAY_META,
@@ -248,11 +250,14 @@ function runDay(args: {
   minutes2?: number;
   eff1?: number;
   eff2?: number;
+  /** The truck's real efficiency over the planning figures (1 keeps them). */
+  scale?: number;
   rover?: boolean;
 }): DayMath {
   const scenario = SCENARIOS[args.scenario];
+  const k = args.scale ?? 1;
   const rover = args.rover ?? false;
-  let first = chargeLeg(args.leg1.miles, args.startSoc, usable(args.eff1) ?? scenario.eff, legChargeKw(args.leg1, args.scenario, rover));
+  let first = chargeLeg(args.leg1.miles, args.startSoc, (usable(args.eff1) ?? scenario.eff) * k, legChargeKw(args.leg1, args.scenario, rover));
   let second: LegMath = { stops: 0, chargeMin: 0, arriveSoc: first.arriveSoc, energyKwh: 0 };
   let florenceBlock = 0;
   let florenceCharge = 0;
@@ -267,7 +272,7 @@ function runDay(args: {
     } else {
       florenceBlock = Math.max(args.workMinutes, florenceCharge);
     }
-    second = chargeLeg(args.leg2.miles, SOC_MAX, usable(args.eff2) ?? scenario.eff, legChargeKw(args.leg2, args.scenario, rover));
+    second = chargeLeg(args.leg2.miles, SOC_MAX, (usable(args.eff2) ?? scenario.eff) * k, legChargeKw(args.leg2, args.scenario, rover));
     stops.push({ name: `${args.viaName} (live work)`, kind: "work", legId: args.leg2.id });
     stops.push(...sketchStops(args.leg2, args.scenario));
   }
@@ -277,8 +282,8 @@ function runDay(args: {
   let roverLowAt: string | null = null;
   let roverStops: { mile: number; minutes: number; nodeId: string | null; work: boolean }[] = [];
   if (rover) {
-    const eff1 = usable(args.eff1) ?? scenario.eff;
-    const eff2 = usable(args.eff2) ?? scenario.eff;
+    const eff1 = (usable(args.eff1) ?? scenario.eff) * k;
+    const eff2 = (usable(args.eff2) ?? scenario.eff) * k;
     const kw1 = legChargeKw(args.leg1, args.scenario, rover);
     const kw2 = args.leg2 ? legChargeKw(args.leg2, args.scenario, rover) : kw1;
     const leg1Miles = args.leg1.miles;
@@ -454,9 +459,10 @@ function buildMath(input: PlanInput): BuiltDays {
           minutes2: input.legMinutes?.[leg2.id],
           eff1: input.legEfficiency?.[leg.id],
           eff2: input.legEfficiency?.[leg2.id],
+          scale: effScale(input),
           rover,
         }
-      : { minutes1: input.legMinutes?.[leg.id], eff1: input.legEfficiency?.[leg.id], rover };
+      : { minutes1: input.legMinutes?.[leg.id], eff1: input.legEfficiency?.[leg.id], scale: effScale(input), rover };
 
   const wedReq = scheduledAbs("WED", input.departures, dayScenario(input, "WED"));
   const wedSun = sunFor("ORIGIN", wedNode);
@@ -464,7 +470,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const wed = runDay({
     id: "WED",
     leg1: wedLeg,
-    startSoc: input.startSocWednesday,
+    startSoc: startSocFor(input, "WED"),
     scenario: dayScenario(input, "WED"),
     workMinutes: input.florenceMinutes,
     departAbs: wedReq,
@@ -483,7 +489,7 @@ function buildMath(input: PlanInput): BuiltDays {
     leg1: thuLeg1,
     leg2: thuLeg2,
     viaName: nodeName("FLORENCE"),
-    startSoc: input.morningSoc,
+    startSoc: startSocFor(input, "THU"),
     scenario: dayScenario(input, "THU"),
     workMinutes: input.florenceMinutes,
     departAbs: thuDepart,
@@ -506,7 +512,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const fri = runDay({
     id: "FRI",
     leg1: friLeg,
-    startSoc: input.morningSoc,
+    startSoc: startSocFor(input, "FRI"),
     scenario: dayScenario(input, "FRI"),
     workMinutes: input.florenceMinutes,
     departAbs: friReq,
@@ -521,7 +527,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const mon = runDay({
     id: "MON",
     leg1: monLeg,
-    startSoc: input.morningSoc,
+    startSoc: startSocFor(input, "MON"),
     scenario: dayScenario(input, "MON"),
     workMinutes: input.florenceMinutes,
     departAbs: monReq,
@@ -536,7 +542,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const tue = runDay({
     id: "TUE",
     leg1: tueLeg,
-    startSoc: input.morningSoc,
+    startSoc: startSocFor(input, "TUE"),
     scenario: dayScenario(input, "TUE"),
     workMinutes: input.florenceMinutes,
     departAbs: tueReq,
@@ -551,7 +557,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const home = runDay({
     id: "WEDR",
     leg1: homeLeg,
-    startSoc: input.morningSoc,
+    startSoc: startSocFor(input, "WEDR"),
     scenario: dayScenario(input, "WEDR"),
     workMinutes: input.florenceMinutes,
     departAbs: homeReq,
@@ -574,7 +580,7 @@ function buildMath(input: PlanInput): BuiltDays {
     const check = runDay({
       id: "TUE",
       leg1: leg(returnFrom, dest),
-      startSoc: input.morningSoc,
+      startSoc: startSocFor(input, "TUE"),
       scenario: "BASE",
       workMinutes: input.florenceMinutes,
       departAbs: DAY_META.TUE.index * 1440 + 7 * 60,

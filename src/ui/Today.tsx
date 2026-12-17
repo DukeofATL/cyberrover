@@ -200,6 +200,8 @@ export function Today(props: {
   onOptions?: () => void;
   /** Switches the night's hotel, the same as a pick on Options. */
   onPick?: (day: ChoiceDayId, letter: Letter) => void;
+  /** What Rover took from the truck for this plan, in words. */
+  truthNotes?: string[];
 }) {
   const { plan, baseline, input, dayId, schedule, odds, live, gps, reading } = props;
   const day = plan.days.find((d) => d.id === dayId)!;
@@ -472,6 +474,7 @@ export function Today(props: {
         chain={chain}
         manualEta={props.manualEta}
         setManualEta={props.setManualEta}
+        truthNotes={props.truthNotes ?? []}
       />
 
       {dayId === "THU" && offRoute && day.workArrive && (
@@ -867,6 +870,7 @@ function TrackPanel(props: {
   chain: string[];
   manualEta: Record<string, number>;
   setManualEta: (legId: string, minutes: number | null) => void;
+  truthNotes: string[];
 }) {
   const { gps, reading, tracked, schedule, dayId } = props;
   const truck = useTruck();
@@ -890,6 +894,12 @@ function TrackPanel(props: {
       </div>
       <div className="track">
         {truck?.link && <TruckRow truck={truck} ahead={props.ahead} />}
+        {truck?.link &&
+          props.truthNotes.map((note) => (
+            <p className="note truth-note" key={note}>
+              {note}
+            </p>
+          ))}
         {status}
         {tracked && (
           <>
