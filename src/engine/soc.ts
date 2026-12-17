@@ -102,7 +102,8 @@ export function traceSoc(args: { startSoc: number; legs: SocLeg[]; totalMiles: n
     if (stop.kind === "work" || stop.minutes > 0) {
       const target = nextTarget(i);
       const need = SOC_TARGET + kwhBetween(legs, stop.mile, target.mile) / PACK_KWH;
-      const want = !args.justEnough && (stop.kind === "work" || target.isStop) ? Math.max(SOC_MAX, need) : need;
+      // A parked work block always fills to 80%: the truck sits there anyway.
+      const want = stop.kind === "work" || (!args.justEnough && target.isStop) ? Math.max(SOC_MAX, need) : need;
       depart = Math.max(arrive, Math.min(SOC_FULL, want));
     }
     soc = depart;

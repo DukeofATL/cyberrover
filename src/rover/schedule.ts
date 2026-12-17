@@ -1,4 +1,4 @@
-import { BYPASS_VIA, SCENARIOS, allBypassLegs, allLegs, dayScenario, SOC_FLOOR, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
+import { BYPASS_VIA, SCENARIOS, allBypassLegs, allLegs, dayScenario, SOC_FLOOR, SOC_MAX, SOC_TARGET, SPEED_FACTOR, V2_PEAK_KW, hasBypass, legBetween, nodeName, type GraphLeg } from "../engine/model";
 import { chargeMinutes, kwhBetween, reachStop, traceSoc } from "../engine/soc";
 import { PACK_KWH, effScale, startSocFor } from "../engine/model";
 import corridorJson from "../data/corridor-chargers.json";
@@ -429,6 +429,88 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       );
     }
   }
+  // Charging past 90% crawls. When a stop would have to fill that high to reach the next one (a low start, or a long
+  // gap to the next sketched stop), add a stop where 80% from the first runs down to 20%, so both charge in the fast
+  // range, the way the truck plans it.
+  let splitLong = false;
+  for (let pass = 0; pass < 2; pass += 1) {
+    const legsE: { endMile: number; eff: number }[] = [];
+    let endE = 0;
+    for (const leg of legs) {
+      endE += leg.miles;
+      const live = input.legEfficiency?.[leg.id];
+      legsE.push({ endMile: endE, eff: (live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff) * effScale(input) });
+    }
+    const workRaw = raws.find((raw) => raw.kind === "work");
+    const ordered = [...enroute, ...(workRaw ? [workRaw] : [])].sort((a, b) => a.mile - b.mile);
+    const t = traceSoc({
+      startSoc: startSocFor(input, dayId),
+      legs: legsE,
+      totalMiles: day.miles,
+      stops: ordered.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.kind === "work" ? 0 : 1 })),
+    });
+    // Only a low start: the first charge of a day that leaves under 80%. Full mornings keep the engine's stops.
+    if (startSocFor(input, dayId) >= SOC_MAX) break;
+    const first = ordered.findIndex((stop) => stop.kind === "charge");
+    const i = first >= 0 && t.stops[first].depart > 0.9 + 1e-6 ? first : -1;
+    if (i < 0) break;
+    const from = ordered[i];
+    const nextMile = ordered[i + 1]?.mile ?? day.miles;
+    let lo = from.mile;
+    let hi = day.miles;
+    for (let k = 0; k < 40; k += 1) {
+      const mid = (lo + hi) / 2;
+      if (SOC_MAX - kwhBetween(legsE, from.mile, mid) / PACK_KWH >= SOC_TARGET) lo = mid;
+      else hi = mid;
+    }
+    const at = Math.min(lo - 5, nextMile - 15);
+    if (at <= from.mile + 20) break;
+    let accL = 0;
+    let legIndex = legs.length - 1;
+    for (let k = 0; k < legs.length; k += 1) {
+      accL += legs[k].miles;
+      if (at <= accL) {
+        legIndex = k;
+        break;
+      }
+    }
+    const taken = new Set(enroute.map((stop) => stop.nodeId).filter(Boolean) as string[]);
+    const filled = fillCharger(legs[legIndex], legIndex, legs, at, taken);
+    const named = filled && filled.mile <= at + 5 && filled.mile >= at - 15 ? filled : corridorCharger(legs, legIndex, at, at + 5, taken);
+    enroute.push(
+      named
+        ? { legIndex, nodeId: named.id, kind: "charge", name: named.name, mile: named.mile, minutes: 0, point: named.point }
+        : { legIndex, nodeId: null, kind: "charge", name: "Supercharger, picked by the truck", mile: at, minutes: 0, point: null },
+    );
+    splitLong = true;
+  }
+  // After a split, a sketched stop just past the new one can be dead weight: drop any charge stop the day reaches
+  // its 20% marks without, as long as no other stop then has to fill past 85%.
+  if (splitLong) {
+    const legsE: { endMile: number; eff: number }[] = [];
+    let endE = 0;
+    for (const leg of legs) {
+      endE += leg.miles;
+      const live = input.legEfficiency?.[leg.id];
+      legsE.push({ endMile: endE, eff: (live != null && Number.isFinite(live) && live > 0 ? live : SCENARIOS[dayScenario(input, dayId)].eff) * effScale(input) });
+    }
+    const workRaw = raws.find((raw) => raw.kind === "work");
+    const fits = (list: Raw[]) => {
+      const ordered = [...list, ...(workRaw ? [workRaw] : [])].sort((a, b) => a.mile - b.mile);
+      const t = traceSoc({
+        startSoc: startSocFor(input, dayId),
+        justEnough: true,
+        legs: legsE,
+        totalMiles: day.miles,
+        stops: ordered.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: 1 })),
+      });
+      return t.lowest >= SOC_TARGET - 0.005 && t.stops.every((stop, k) => ordered[k].kind === "work" || stop.depart <= 0.85 + 1e-6);
+    };
+    for (let k = enroute.length - 1; k >= 0; k -= 1) {
+      const without = enroute.filter((_, j) => j !== k);
+      if (enroute.length > 1 && fits(without)) enroute.splice(k, 1);
+    }
+  }
   let splitByNeed = false;
   // Charge minutes follow the engine's totals (before and after the work stop on Thursday), split stop by
   // stop by what each stop has to add so the stretch after it arrives at 20% or better.
@@ -443,7 +525,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     }
     const work = raws.find((raw) => raw.kind === "work");
     const ordered = [...enroute, ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
-    splitByNeed = !work && enroute.some((stop) => corridor.chargers.some((c) => c.id === stop.nodeId));
+    splitByNeed = splitLong || (!work && enroute.some((stop) => corridor.chargers.some((c) => c.id === stop.nodeId)));
     const trace0 = traceSoc({
       startSoc: startSoc0,
       justEnough: splitByNeed,

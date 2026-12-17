@@ -18,6 +18,7 @@ import {
   type TripOdds,
   type TripPlan,
   dayScenario,
+  DAY_ORDER,
 } from "../engine";
 import { useStopWeather } from "../conditions/hooks";
 import type { LivePlanResult } from "../conditions/live";
@@ -26,7 +27,8 @@ import { decisionDeadlines, type DecisionDeadline } from "../conditions/decision
 import { mergeBands } from "../conditions/corridor";
 import { chainsForPlan, legId, maybeNode } from "../conditions/graph";
 import { formatOffsetISO, tripAbs, tripInstant } from "../conditions/time";
-import { scheduleFlags, scheduleTone, type CareBadge, type DaySchedule, type ScheduleStop } from "../rover/schedule";
+import { daySchedule, scheduleFlags, scheduleTone, type CareBadge, type DaySchedule, type ScheduleStop } from "../rover/schedule";
+import { chargeMinutes } from "../engine/soc";
 import { gapWords, workRisk, type TrackReading } from "../rover/tracking";
 import { BREAK_MIN, type BreakSuggestion } from "../rover/breaks";
 import { leaveBy, type LeaveBy } from "../rover/leaveby";
@@ -98,6 +100,58 @@ function decisionChoices(d: DecisionDeadline, picked: Letter | undefined): Lette
   if (picked === "B") return ["B", "C"];
   if (picked === "C") return ["C", "B"];
   return ["B", "C"];
+}
+
+export interface TonightTarget {
+  /** Charge to this tonight, 0–1. */
+  target: number;
+  /** What the next day's deadline is: Thursday's LIVE start, or just "arrives". */
+  what: string;
+  /** Clock at the deadline stop with the target charge. */
+  atAbs: number;
+  /** One step lower, and whether it misses. */
+  lower: { soc: number; atAbs: number; late: boolean } | null;
+  deadlineAbs: number | null;
+  /** The next day's planned departure. */
+  departAbs: number;
+  /** Even a full charge doesn't leave half an hour before the deadline: leave earlier. */
+  short: boolean;
+}
+
+/**
+ * How full to charge tonight for tomorrow: the lowest charge that gets to Thursday's LIVE at least 30 minutes early,
+ * or on other days the lowest charge that arrives within ten minutes of leaving full. Tried from 50% to 100%.
+ */
+export function tonightTarget(input: PlanInput, dayId: DayId): TonightTarget | null {
+  const next = DAY_ORDER[DAY_ORDER.indexOf(dayId) + 1];
+  if (!next) return null;
+  const run = (soc: number) => {
+    const inp: PlanInput = { ...input, startSocByDay: { ...(input.startSocByDay ?? {}), [next]: soc }, liveAnchor: undefined };
+    const sched = daySchedule(planTrip(inp), inp, next);
+    const work = sched.stops.find((stop) => stop.kind === "work");
+    return { sched, work };
+  };
+  const levels = [0.5, 0.6, 0.7, 0.8, 0.9, 1];
+  const full = run(1);
+  const deadline = full.work && full.sched.day.workArrive?.windowStart != null ? full.sched.day.workArrive.windowStart : null;
+  const clockAt = (r: ReturnType<typeof run>) => (deadline != null && r.work ? r.work.arriveAbs : r.sched.stops[r.sched.stops.length - 1].arriveAbs);
+  const fullAt = clockAt(full);
+  // A real buffer before LIVE: half an hour for a diaper change, a line at the charger or traffic.
+  const ok = (at: number) => (deadline != null ? at <= deadline - 30 : at <= fullAt + 10);
+  const results = levels.map((soc) => ({ soc, r: soc === 1 ? full : run(soc) }));
+  const fits = results.find((x) => ok(clockAt(x.r)));
+  const pick = fits ?? results[results.length - 1];
+  const i = results.indexOf(pick);
+  const below = i > 0 ? results[i - 1] : null;
+  return {
+    target: pick.soc,
+    what: deadline != null && full.work ? `${cleanName(full.work.name)} for LIVE` : cleanName(full.sched.stops[full.sched.stops.length - 1].name),
+    atAbs: clockAt(pick.r),
+    lower: below ? { soc: below.soc, atAbs: clockAt(below.r), late: deadline != null ? clockAt(below.r) > deadline : true } : null,
+    deadlineAbs: deadline,
+    departAbs: full.sched.day.departAbs,
+    short: fits == null,
+  };
 }
 
 /** Miles along the day at a planned clock. */
@@ -248,6 +302,9 @@ export function Today(props: {
       late: report.lateArrivals.filter((l) => l.dayId === dayId),
     };
   }, [live, input, plan, dayId, day.arriveAbs.likely, nowMinute, trackedMile, schedule, answered]);
+  // Tonight's charge, sized for tomorrow (Thursday's LIVE start, or just not slowing the next day down).
+  const lastStop = schedule.stops[schedule.stops.length - 1];
+  const tonight = useMemo(() => (lastStop.overnight ? tonightTarget(input, dayId) : null), [input, dayId, lastStop.overnight]);
   const answerDecision = (d: DecisionDeadline, choice: Letter) => {
     const day = d.dayId as ChoiceDayId;
     const picked = input.selections[day];
@@ -310,7 +367,7 @@ export function Today(props: {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   // Charging stops and the work stop always open, so their food, coffee and care plans are in view without a tap.
   const isOpen = (id: string) =>
-    open[id] ?? (id === nextId || schedule.stops.some((stop) => stop.id === id && (stop.kind === "charge" || stop.kind === "work")));
+    open[id] ?? (id === nextId || schedule.stops.some((stop) => stop.id === id && (stop.kind === "charge" || stop.kind === "work" || (stop.kind === "arrive" && stop.overnight != null))));
   const toggle = (id: string) => setOpen((o) => ({ ...o, [id]: !isOpen(id) }));
 
   const firstMove = schedule.stops[0];
@@ -732,6 +789,7 @@ export function Today(props: {
                     : null
                 }
                 socLines={[schedule.soc.buffer, schedule.soc.floor]}
+                tonight={stop.kind === "arrive" ? tonight : null}
               />,
             ];
           })}
@@ -1112,7 +1170,14 @@ function weatherIcon(wx: StopForecast, abs: number): IconName {
 }
 
 /** The tiles for one stop: charge, lodging, food, coffee, the throw or walk, and weather with clothing. */
-function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopForecast | undefined, socLines: number[], liveWindow: string | null) {
+function stopTiles(
+  stop: ScheduleStop,
+  wx: StopForecast | undefined,
+  baby: StopForecast | undefined,
+  socLines: number[],
+  liveWindow: string | null,
+  tonight: TonightTarget | null = null,
+) {
   const node = maybeNode(stop.nodeId);
   const places = placesFor(stop.nodeId);
   const tiles: TileSpec[] = [];
@@ -1142,14 +1207,33 @@ function stopTiles(stop: ScheduleStop, wx: StopForecast | undefined, baby: StopF
   }
   const night = stop.kind === "arrive" ? stop.overnight : undefined;
   if (night) {
+    // Sized for tomorrow when Rover could work it out: the charge that makes the next day's deadline.
+    const to = tonight ? Math.max(tonight.target, night.fromSoc) : night.toSoc;
+    const extra = night.totalMin - night.chargeMin;
+    const chargeMin = tonight ? chargeMinutes(night.fromSoc, to, night.kw <= 150 ? 100 : 140) : night.chargeMin;
+    const why: ReactNode[] = [];
+    if (tonight) {
+      why.push(`Leaving ${formatClock(tonight.departAbs)}, ${socPct(to)} gets you to ${tonight.what} about ${formatClock(tonight.atAbs)}`);
+      if (tonight.short && tonight.deadlineAbs != null) {
+        why.push(<span className="alert-text">Even full, that's under 30 min before LIVE. Leave earlier for a buffer.</span>);
+      }
+      if (tonight.lower) {
+        why.push(
+          <span className={tonight.lower.late ? "alert-text" : undefined}>
+            At {socPct(tonight.lower.soc)}: {formatClock(tonight.lower.atAbs)}
+            {tonight.lower.late && tonight.deadlineAbs != null ? `, after LIVE starts at ${formatClock(tonight.deadlineAbs)}` : ""}
+          </span>,
+        );
+      }
+    }
     tiles.push({
       key: "overnight",
       icon: "bolt",
       iconClass: "charge-text",
-      value: `${socPct(night.fromSoc)} → ${socPct(night.toSoc)} tonight`,
+      value: `${socPct(night.fromSoc)} → ${socPct(to)} tonight`,
       valueClass: "charge-text",
-      lines: [`${cleanName(night.name)} · ${night.miles} mi`, `About ${Math.round(night.totalMin)} min, back ${formatClock(night.doneAbs)}`],
-      bar: { from: night.fromSoc, to: night.toSoc, buffer: socLines[0] },
+      lines: [`${cleanName(night.name)} · ${night.miles} mi`, `About ${Math.round(chargeMin + extra)} min`, ...why],
+      bar: { from: night.fromSoc, to, buffer: socLines[0] },
       spot: { name: `Tesla Supercharger ${cleanName(night.name)}`, lat: night.point.lat, lon: night.point.lon, address: night.address ?? undefined },
     });
   }
@@ -1309,6 +1393,7 @@ function StopItem(props: {
   late: boolean;
   liveWindow: string | null;
   socLines: number[];
+  tonight?: TonightTarget | null;
 }) {
   const { stop, open, wx } = props;
   const [petInfo, setPetInfo] = useState(false);
@@ -1388,7 +1473,7 @@ function StopItem(props: {
       </a>,
     );
 
-  const { tiles, backupLine, allFood } = open ? stopTiles(stop, wx, props.baby, props.socLines, props.liveWindow) : { tiles: [], backupLine: null, allFood: [] };
+  const { tiles, backupLine, allFood } = open ? stopTiles(stop, wx, props.baby, props.socLines, props.liveWindow, props.tonight ?? null) : { tiles: [], backupLine: null, allFood: [] };
   const showCard = open && (tiles.length > 0 || stop.care.length > 0 || stop.tasks.length > 0);
   const petMode = stop.food && !props.windowed && middle;
   return (

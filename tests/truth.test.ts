@@ -73,7 +73,8 @@ describe("the truck's charge in the plan", () => {
     const r = reading({ soc: 50, at: Date.parse("2026-12-16T18:30:00-05:00") });
     const track = { dayId: "WED" as const, mile: 60, fraction: 0.2, offRouteMiles: 0.3, onRoute: true, offPlanClock: false, plannedAbs: 0, gapMinutes: 0, rawGapMinutes: 0 } as never;
     const truth = truckTruth({ input: APP_DEFAULTS, reading: r, now: r.at!, nowAbs: tripAbs(new Date(r.at!)), schedules, track, points: [] });
-    expect(truth.startSocByDay!.WED).toBeCloseTo(0.5 + 60 / 2.3 / PACK_KWH, 3);
+    // With no learned figure yet, Rover plans at the 1.9 mi/kWh the truck showed Wednesday night.
+    expect(truth.startSocByDay!.WED).toBeCloseTo(0.5 + 60 / 1.9 / PACK_KWH, 3);
   });
 
   it("ignores a stale reading from a truck that's awake", () => {
@@ -117,5 +118,29 @@ describe("the truck's live charge after a charge today", () => {
     const truth = truckTruth({ input: base, reading: r, now: r.at!, nowAbs: tripAbs(new Date(r.at!)), schedules, track, points: [] });
     expect(truth.liveAnchor).toEqual({ dayId: "WED", mile: 290, soc: 0.45 });
     expect(truth.startSocByDay).toBeUndefined();
+  });
+});
+
+describe("tonight's charge sized for tomorrow", () => {
+  it("sizes tonight's charge to make LIVE with half an hour in hand, by the planned departure", async () => {
+    const { tonightTarget } = await import("../src/ui/Today");
+    const at = (dep: string) => tonightTarget({ ...APP_DEFAULTS, efficiencyScale: 1.9 / 2.3, departures: { ...APP_DEFAULTS.departures, THU: dep } }, "WED")!;
+    const eight = at("08:00");
+    // Leaving at 8:00, even a full charge is under half an hour early, so Rover says to leave earlier.
+    expect(eight.target).toBe(1);
+    expect(eight.short).toBe(true);
+    const early = at("07:30");
+    expect(early.target).toBe(0.9);
+    expect(early.short).toBe(false);
+    expect(early.atAbs).toBeLessThanOrEqual(early.deadlineAbs! - 30);
+    expect(early.lower).not.toBeNull();
+  });
+
+  it("splits a low morning into two fast stops instead of one charge to 100%", () => {
+    const input = { ...APP_DEFAULTS, efficiencyScale: 1.9 / 2.3, startSocByDay: { THU: 0.3 } };
+    const thu = daySchedule(planTrip(input), input, "THU");
+    const before = thu.stops.filter((s) => s.kind === "charge" && s.mile < 293);
+    expect(before.length).toBe(2);
+    for (const stop of before) expect(stop.departSoc).toBeLessThanOrEqual(0.85);
   });
 });

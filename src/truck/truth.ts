@@ -13,6 +13,11 @@ import type { LogEntry } from "../rover/log";
 import type { TruckReading } from "./client";
 
 const HIST_KEY = "cyberrover-truck-history-v1";
+/**
+ * What the truck showed on Dec 16 2026 on Self-Driving Hurry at about 76 mph: 10% over 23 miles, roughly 1.9 mi/kWh.
+ * Rover plans with it until it has learned the truck's own figure from 40 miles of readings.
+ */
+export const TRIP_OBSERVED_MI_PER_KWH = 1.9;
 const HIST_MAX = 600;
 
 export interface HistPoint {
@@ -124,6 +129,9 @@ export function truckTruth(args: {
   if (learned) {
     out.efficiencyScale = learned.miPerKwh / SCENARIOS.BASE.eff;
     notes.push(`Planning at ${learned.miPerKwh.toFixed(2)} mi/kWh, what the truck has driven over the last ${Math.round(learned.miles)} mi.`);
+  } else {
+    out.efficiencyScale = TRIP_OBSERVED_MI_PER_KWH / SCENARIOS.BASE.eff;
+    notes.push(`Planning at ${TRIP_OBSERVED_MI_PER_KWH} mi/kWh, what the truck showed Wednesday night at Hurry speeds, until Rover learns from today's driving.`);
   }
   const scale = out.efficiencyScale ?? 1;
   const r = args.reading;
