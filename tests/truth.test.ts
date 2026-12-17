@@ -85,3 +85,37 @@ describe("the truck's charge in the plan", () => {
     expect(truth.startSocByDay).toBeUndefined();
   });
 });
+
+describe("the truck's live charge after a charge today", () => {
+  const base = { ...APP_DEFAULTS, startSocWednesday: 0.55 };
+  const plan = planTrip(base);
+
+  it("re-traces the hotel arrival from the truck's charge on the road", () => {
+    const input = { ...base, liveAnchor: { dayId: "WED" as const, mile: 230, soc: 0.45 } };
+    const wed = daySchedule(plan, input, "WED");
+    const hotel = wed.stops[wed.stops.length - 1];
+    expect(hotel.arriveSoc).toBeCloseTo(0.45 - (wed.totalMiles - 230) / 2.3 / PACK_KWH, 2);
+    expect(wed.soc.end).toBeCloseTo(hotel.arriveSoc, 5);
+    // Stops behind the truck keep what they showed.
+    expect(wed.stops.find((s) => s.name.startsWith("Sebastian"))!.departSoc).toBeCloseTo(0.57, 2);
+  });
+
+  it("re-plans a charge still ahead from what the truck has", () => {
+    const input = { ...base, liveAnchor: { dayId: "WED" as const, mile: 150, soc: 0.7 } };
+    const wed = daySchedule(plan, input, "WED");
+    const daytona = wed.stops.find((s) => s.name.startsWith("Daytona"))!;
+    expect(daytona.arriveSoc).toBeCloseTo(0.7 - (daytona.mile - 150) / 2.3 / PACK_KWH, 2);
+    // Only what the last stretch needs: the hotel comes in at 20%, and the stop is shorter than the plan's.
+    expect(wed.stops[wed.stops.length - 1].arriveSoc).toBeCloseTo(0.2, 2);
+    expect(daytona.minutes).toBeLessThan(daySchedule(plan, base, "WED").stops.find((s) => s.name.startsWith("Daytona"))!.minutes);
+  });
+
+  it("anchors from a reading on the road after a charge", () => {
+    const schedules = schedulesFor(base);
+    const r = reading({ soc: 45, at: Date.parse("2026-12-16T23:30:00-05:00") });
+    const track = { dayId: "WED" as const, mile: 290, fraction: 0.9, offRouteMiles: 0.2, onRoute: true, offPlanClock: false, plannedAbs: 0, gapMinutes: 0, rawGapMinutes: 0 } as never;
+    const truth = truckTruth({ input: base, reading: r, now: r.at!, nowAbs: tripAbs(new Date(r.at!)), schedules, track, points: [] });
+    expect(truth.liveAnchor).toEqual({ dayId: "WED", mile: 290, soc: 0.45 });
+    expect(truth.startSocByDay).toBeUndefined();
+  });
+});

@@ -54,7 +54,10 @@ export default function App() {
   const nowAbs = tripAbs(new Date(now));
   const gps = useGps();
   const [drive, setDrive] = useState(false);
-  const truck = useTruckState(gps.on || drive);
+  const rawPlan = useMemo(() => planTrip(input), [input]);
+  // During a drive day (from half an hour before leaving to an hour after the latest arrival), keep the truck's reading fresh.
+  const driveDay = rawPlan.days.some((d) => nowAbs >= d.departAbs - 30 && nowAbs <= d.arriveAbs.worst + 60);
+  const truck = useTruckState(gps.on || drive || driveDay);
   // The phone's GPS comes first. Without it, a fresh reading from the truck stands in.
   const truckFix = !gps.point && freshReading(truck.reading, now) && truck.reading.lat != null && truck.reading.lon != null ? truck.reading : null;
   const fix = gps.point && gps.at
@@ -66,7 +69,6 @@ export default function App() {
   // The truck's own numbers go into the plan: its charge when a day starts (or carried back from the road before any
   // charge that day), and the miles per kWh it has actually driven. The settings stay as typed; this is laid over them.
   useEffect(() => recordReading(truck.reading), [truck.reading]);
-  const rawPlan = useMemo(() => planTrip(input), [input]);
   const rawSchedules = useMemo(() => {
     const out = {} as Record<DayId, DaySchedule>;
     for (const id of DAY_ORDER) out[id] = daySchedule(rawPlan, input, id);
@@ -88,7 +90,10 @@ export default function App() {
     [truck.link, truck.reading, nowMinute, rawSchedules, rawTrack, input],
   );
   const planInput = useMemo<PlanInput>(
-    () => (truth.startSocByDay || truth.efficiencyScale ? { ...input, startSocByDay: truth.startSocByDay, efficiencyScale: truth.efficiencyScale } : input),
+    () =>
+      truth.startSocByDay || truth.efficiencyScale || truth.liveAnchor
+        ? { ...input, startSocByDay: truth.startSocByDay, efficiencyScale: truth.efficiencyScale, liveAnchor: truth.liveAnchor }
+        : input,
     [input, truth],
   );
   const baseline = useMemo(() => planTrip(planInput), [planInput]);

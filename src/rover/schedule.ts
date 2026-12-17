@@ -560,11 +560,50 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   });
   stops[stops.length - 1].arriveSoc = trace.end;
   stops[stops.length - 1].departSoc = trace.end;
+  let endSoc = trace.end;
+  let lowest = trace.lowest;
+  let lowestStopId = trace.lowestIndex >= 0 ? middleStops[trace.lowestIndex].id : stops[stops.length - 1].id;
+  // The truck's live charge on the road: everything ahead of the truck is traced again from what it actually has,
+  // each stop ahead adding only what the next stretch needs, and the clock moves with the new charge times.
+  const anchor = input.liveAnchor?.dayId === dayId ? input.liveAnchor : null;
+  if (anchor && anchor.mile > 0 && anchor.mile < day.miles) {
+    const ahead = middleStops.filter((stop) => stop.mile > anchor.mile + 0.5);
+    const sub = traceSoc({
+      startSoc: anchor.soc,
+      justEnough: true,
+      legs: socLegs.filter((leg) => leg.endMile > anchor.mile).map((leg) => ({ endMile: leg.endMile - anchor.mile, eff: leg.eff })),
+      totalMiles: day.miles - anchor.mile,
+      stops: ahead.map((stop) => ({ mile: stop.mile - anchor.mile, kind: stop.kind as "charge" | "work", minutes: Math.max(stop.minutes, 1) })),
+    });
+    const kw = SCENARIOS[dayScenario(input, dayId)].chargeKw;
+    ahead.forEach((stop, j) => {
+      stop.arriveSoc = sub.stops[j].arrive;
+      stop.departSoc = sub.stops[j].depart;
+      if (stop.kind !== "charge") return;
+      const minutes = chargeMinutes(stop.arriveSoc, stop.departSoc, kw);
+      const delta = minutes - stop.minutes;
+      stop.minutes = minutes;
+      stop.chargeMin = minutes;
+      stop.departAbs += delta;
+      for (const later of stops.slice(stops.indexOf(stop) + 1)) {
+        later.arriveAbs += delta;
+        later.departAbs += delta;
+      }
+    });
+    endSoc = sub.end;
+    stops[stops.length - 1].arriveSoc = endSoc;
+    stops[stops.length - 1].departSoc = endSoc;
+    const behind = middleStops.filter((stop) => !ahead.includes(stop));
+    const candidates = [...behind.map((stop) => ({ id: stop.id, soc: stop.arriveSoc })), ...ahead.map((stop) => ({ id: stop.id, soc: stop.arriveSoc })), { id: stops[stops.length - 1].id, soc: endSoc }];
+    const low = candidates.reduce((a, b) => (b.soc < a.soc ? b : a));
+    lowest = low.soc;
+    lowestStopId = low.id;
+  }
   const soc: DaySoc = {
     start: startSoc,
-    end: trace.end,
-    lowest: trace.lowest,
-    lowestStopId: trace.lowestIndex >= 0 ? middleStops[trace.lowestIndex].id : stops[stops.length - 1].id,
+    end: endSoc,
+    lowest,
+    lowestStopId,
     buffer: SOC_TARGET,
     floor: SOC_FLOOR,
   };
@@ -653,7 +692,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   let lastFeed = day.departAbs;
   // The overnight charge starts from the final arrival time, so it's set after food and field time move the stops.
   const last = stops[stops.length - 1];
-  last.overnight = overnightCharge(last.nodeId, last.arriveAbs, trace.end, input, dayId);
+  last.overnight = overnightCharge(last.nodeId, last.arriveAbs, endSoc, input, dayId);
   stops.forEach((stop, i) => {
     const tasks: FamilyTask[] = [];
     if (i > 0) {

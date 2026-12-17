@@ -99,6 +99,7 @@ export function usableReading(r: TruckReading | null, now: number): r is TruckRe
 
 export interface TruckTruth {
   startSocByDay?: Partial<Record<DayId, number>>;
+  liveAnchor?: { dayId: DayId; mile: number; soc: number };
   efficiencyScale?: number;
   /** What Rover did with the truck's numbers, in words, for the truck row. */
   notes: string[];
@@ -156,7 +157,8 @@ export function truckTruth(args: {
       out.startSocByDay = { [t.dayId]: Math.min(1, soc + used) };
       notes.push(`Planned from the truck's ${Math.round(r.soc!)}% at mile ${Math.round(t.mile)}.`);
     } else {
-      notes.push(`After a charge today, Rover's stop plan can't restart mid-day, so the line above uses the truck's ${Math.round(r.soc!)}% directly.`);
+      out.liveAnchor = { dayId: t.dayId, mile: t.mile, soc };
+      notes.push(`Everything ahead is planned from the truck's ${Math.round(r.soc!)}% at mile ${Math.round(t.mile)}.`);
     }
   }
   return out;

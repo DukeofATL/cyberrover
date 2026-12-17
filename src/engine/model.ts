@@ -36,6 +36,11 @@ export interface PlanInput {
    * 1 or omitted keeps the planning figures. Rover sets it; it is never saved.
    */
   efficiencyScale?: number;
+  /**
+   * The truck's live charge at a mile on a day already past a charge: everything ahead of the truck is traced again
+   * from it. Rover sets it from the truck link; it is never saved. The engine ignores it; the day's schedule uses it.
+   */
+  liveAnchor?: { dayId: DayId; mile: number; soc: number };
   scenario: ScenarioId;
   /**
    * Days planned with the cold-weather numbers when the scenario is BASE. Omitted means
