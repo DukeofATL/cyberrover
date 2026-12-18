@@ -43,7 +43,7 @@ describe("every screen renders on every day", () => {
       expect(el.textContent).toContain("CHARGE STOPS");
       click(byText(el, ".toggle button", "Day"));
       click(byText(el, ".tabs .tab", "OPTIONS"));
-      expect(el.textContent).toContain("Trip odds: every day stays under 8.5 h");
+      expect(el.textContent).toContain("How to read these");
       click(byText(el, ".tabs .tab", "LOG"));
       expect(el.textContent).toContain("LIKELY NEXT");
     }

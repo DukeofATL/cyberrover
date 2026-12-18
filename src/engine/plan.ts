@@ -93,11 +93,12 @@ function excelRoundUp(n: number): number {
   return n > 0 ? Math.ceil(n - 1e-12) : Math.floor(n + 1e-12);
 }
 
-function chargeLeg(miles: number, startSoc: number, eff: number, kw: number): LegMath {
+function chargeLeg(miles: number, startSoc: number, eff: number, kw: number, rover = false): LegMath {
   const energyKwh = miles / eff;
   const arriveIfNone = startSoc - energyKwh / PACK_KWH;
   let stops = 0;
-  if (arriveIfNone < SOC_FLOOR) {
+  // The workbook lets a leg end down to the 10% floor without a stop; Rover holds the 20% buffer.
+  if (arriveIfNone < (rover ? SOC_TARGET : SOC_FLOOR)) {
     const raw =
       (energyKwh - (startSoc - SOC_FLOOR) * PACK_KWH - (SOC_MAX - SOC_TARGET) * PACK_KWH) /
         ((SOC_MAX - SOC_FLOOR) * PACK_KWH) +
@@ -259,7 +260,7 @@ function runDay(args: {
   const scenario = SCENARIOS[args.scenario];
   const k = args.scale ?? 1;
   const rover = args.rover ?? false;
-  let first = chargeLeg(args.leg1.miles, args.startSoc, (usable(args.eff1) ?? scenario.eff) * k, legChargeKw(args.leg1, args.scenario, rover));
+  let first = chargeLeg(args.leg1.miles, args.startSoc, (usable(args.eff1) ?? scenario.eff) * k, legChargeKw(args.leg1, args.scenario, rover), rover);
   let second: LegMath = { stops: 0, chargeMin: 0, arriveSoc: first.arriveSoc, energyKwh: 0 };
   let florenceBlock = 0;
   let florenceCharge = 0;
@@ -275,7 +276,7 @@ function runDay(args: {
     } else {
       florenceBlock = Math.max(args.workMinutes, florenceCharge);
     }
-    second = chargeLeg(args.leg2.miles, SOC_MAX, (usable(args.eff2) ?? scenario.eff) * k, legChargeKw(args.leg2, args.scenario, rover));
+    second = chargeLeg(args.leg2.miles, SOC_MAX, (usable(args.eff2) ?? scenario.eff) * k, legChargeKw(args.leg2, args.scenario, rover), rover);
     stops.push({ name: `${args.viaName} (live work)`, kind: "work", legId: args.leg2.id });
     stops.push(...sketchStops(args.leg2, args.scenario));
   }

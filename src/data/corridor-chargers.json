@@ -100,6 +100,11 @@
       "id": "SC_5783",
       "from": "FLORENCE",
       "route_mile": 562.3
+    },
+    {
+      "id": "SC_3719",
+      "from": "FLORENCE",
+      "route_mile": 373.5
     }
   ]
 }

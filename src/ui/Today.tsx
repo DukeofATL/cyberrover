@@ -493,7 +493,9 @@ export function Today(props: {
   const big = clockParts(arrive);
   const heroMid = tracked
     ? gapWords(beforeWork ? tracked.rawGapMinutes : tracked.gapMinutes)
-    : `Leave ${shortClock(day.departAbs)}${throwAtHome ? ` · roll ${shortClock(firstMove.departAbs)}` : ""}${day.pushedByRest ? " · held for rest" : ""}`;
+    : props.nowAbs >= day.departAbs && props.nowAbs <= last.arriveAbs + 60
+      ? "On the plan's clock. Turn on GPS or link the truck to track it."
+      : `Leave ${shortClock(day.departAbs)}${throwAtHome ? ` · roll ${shortClock(firstMove.departAbs)}` : ""}${day.pushedByRest ? " · held for rest" : ""}`;
 
   const gpsChip = gps.error ? "NO GPS" : props.fixSource === "truck" && !gps.on ? "TRUCK" : gps.on ? "GPS ON" : "GPS OFF";
 
@@ -918,7 +920,18 @@ export function NextStopPanel({ info, liveSetUp, onAdd }: { info: NextStopInfo; 
   const { stop } = info;
   const [adding, setAdding] = useState(false);
   const [charging, setCharging] = useState(false);
-  const kind = stop.kind === "arrive" ? "Hotel" : stop.kind === "work" ? "LIVE" : stop.kind === "charge" ? "Charge" : "Stop";
+  const kind =
+    stop.kind === "arrive"
+      ? stop.nodeId === "DEST"
+        ? "Bethany"
+        : stop.nodeId === "ORIGIN"
+          ? "Home"
+          : "Hotel"
+      : stop.kind === "work"
+        ? "LIVE"
+        : stop.kind === "charge"
+          ? "Charge"
+          : "Stop";
   const title = !info.started ? "First stop" : info.here ? "You're here" : "Next stop";
   const chargeTo = Math.round(stop.departSoc * 100);
   const chargeFrom = Math.round(stop.arriveSoc * 100);
@@ -927,7 +940,7 @@ export function NextStopPanel({ info, liveSetUp, onAdd }: { info: NextStopInfo; 
     <section className="panel next" aria-label="Next stop">
       <div className="row">
         <span className="label">{title}</span>
-        <span className={`chip kind-${kind.toLowerCase()}`}>{kind}</span>
+        <span className={`chip kind-${stop.kind === "arrive" ? "hotel" : kind.toLowerCase()}`}>{kind}</span>
       </div>
       <div className="next-name">{cleanName(stop.name)}</div>
       <div className="next-line">
@@ -1390,7 +1403,13 @@ function stopTiles(
       iconClass: "charge-text",
       value: `${socPct(night.fromSoc)} → ${socPct(to)} tonight`,
       valueClass: "charge-text",
-      lines: [`${cleanName(night.name)} · ${night.miles} mi`, `About ${Math.round(chargeMin + extra)} min`, ...why],
+      lines: night.hotelEv
+        ? [
+            "Plug in at the hotel's own chargers overnight. No trip needed if one works.",
+            `Backup: ${cleanName(night.name)} · ${night.miles} mi, about ${Math.round(chargeMin + extra)} min`,
+            ...why,
+          ]
+        : [`${cleanName(night.name)} · ${night.miles} mi`, `About ${Math.round(chargeMin + extra)} min`, ...why],
       bar: { from: night.fromSoc, to, buffer: socLines[0] },
       spot: { name: `Tesla Supercharger ${cleanName(night.name)}`, lat: night.point.lat, lon: night.point.lon, address: night.address ?? undefined },
     });

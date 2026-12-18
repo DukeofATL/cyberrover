@@ -718,13 +718,14 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     const nodes = chargerNodes();
     const named = corridorMiles(legs[1].from, legs[1].miles)
       .map((c) => ({ ...c, dayMile: workS.mile + c.mile, node: nodes.find((n) => n.id === c.id) }))
-      .filter((c) => c.node && c.dayMile > fromMile + 1);
+      // A charger the truck is sitting at (within a mile and a half) still counts: that's where it's charging.
+      .filter((c) => c.node && c.dayMile > fromMile - 1.5);
     const post = planAfterWork({
       departSoc: fromSoc,
       miles: day.miles - fromMile,
       eff: socLegs[socLegs.length - 1].eff,
       kw: sc.chargeKw,
-      chargers: named.map((c) => ({ id: c.id, mile: c.dayMile - fromMile })),
+      chargers: named.map((c) => ({ id: c.id, mile: Math.max(0.1, c.dayMile - fromMile) })),
     });
     const arriveStop = stops[stops.length - 1];
     const keep = stops.filter((stop) => !(stop.kind === "charge" && stop.mile > fromMile + 0.5));
@@ -958,6 +959,8 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     if (filled <= stop.departSoc + 0.005) continue;
     const gain = filled - stop.departSoc;
     stop.departSoc = filled;
+    // It's on the charger the whole stop now.
+    stop.chargeMin = stop.minutes;
     carry(i + 1, gain);
   }
   // 3. A charge stop that adds under 5% isn't worth the exit. Skip it when the next charger is still in reach,

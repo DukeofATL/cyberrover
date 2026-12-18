@@ -75,14 +75,13 @@ export function Options(props: {
     <div className="screen">
       <button className="keyline" onClick={() => setShowKey((v) => !v)} aria-expanded={showKey}>
         <Icon name="info" size={18} />
-        <span className="grow">Trip odds: every day stays under 8.5 h</span>
+        <span className="grow">How to read these: drive hours against the 8.5 h line</span>
         <Icon name="chev" size={16} />
       </button>
       {showKey && (
         <section className="panel">
           <p className="sub">
-            Each % is the share of 300 simulated runs, with drive times drawn from each day's best-to-worst window, where every day the pick touches stays under
-            8.5 hours of driving. Wednesday's picks also need Bethany before 7:00 PM on Friday. The bars show each of those days against the dashed 8.5-hour line.
+            The bars show the driving hours on each day a pick touches, against the dashed 8.5-hour line. A is the furthest hotel and C the shortest.
           </p>
           <p className="note">
             Other picks use typical traffic and charging. Your current pick shows its live ETA and hours, the same as Today, so it can differ from the typical
@@ -118,7 +117,7 @@ export function Options(props: {
             <RouteLine
               start={shortStop(schedules[d.id].stops[0])}
               toward={d.id === "MON" || d.id === "TUE" ? "Home" : "Bethany"}
-              ends={rows.map((r) => ({ letter: r.letter, label: shownLetter(d.id, r.letter), miles: r.day.miles, tone: oddsTone(r.pct), chosen: r.letter === choice }))}
+              ends={rows.map((r) => ({ letter: r.letter, label: shownLetter(d.id, r.letter), miles: r.day.miles, tone: hoursTone(Math.max(...d.scored.map((id) => dayById(r.source, id).driveHours.likely))), chosen: r.letter === choice }))}
               charges={schedules[d.id].stops.filter((s) => s.kind === "charge" || s.kind === "work").map((s) => s.mile)}
             />
             <div className="divider" />
@@ -150,10 +149,6 @@ export function Options(props: {
                       <Icon name="live" size={13} /> {r.liveTag}
                     </span>
                   )}
-                </span>
-                <span className={`odds st-${oddsTone(r.pct)}`} aria-label={`${r.pct}% trip odds`}>
-                  <Glyph tone={oddsTone(r.pct)} size={12} />
-                  {r.pct}%<small>trip</small>
                 </span>
                 <span className="daybars">
                   {d.scored.map((id) => {

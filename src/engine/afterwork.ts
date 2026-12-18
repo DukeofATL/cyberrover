@@ -67,7 +67,7 @@ export function planAfterWork(args: {
 }): AfterPlan {
   const { miles, eff, kw } = args;
   const use = (from: number, to: number) => (to - from) / eff / PACK_KWH;
-  let candidates = args.chargers.filter((c) => c.mile > 1 && c.mile < miles - 1);
+  let candidates = args.chargers.filter((c) => c.mile > 0 && c.mile < miles - 1);
   if (candidates.length === 0) {
     // Every 60 miles, so a hop is never longer than the pack allows.
     candidates = [];
@@ -79,7 +79,7 @@ export function planAfterWork(args: {
   let lowest = Infinity;
   for (let guard = 0; guard < 12; guard += 1) {
     if (soc - use(pos, miles) >= SOC_TARGET - 1e-6) break;
-    const ahead = candidates.filter((c) => c.mile > pos + 1);
+    const ahead = candidates.filter((c) => c.mile > pos + (stops.length === 0 ? 0 : 1));
     if (ahead.length === 0) break;
     const reachable = ahead.filter((c) => soc - use(pos, c.mile) >= SOC_TARGET - 1e-6);
     // Nothing in reach at 20%: take the nearest and let the low-charge flag say so.

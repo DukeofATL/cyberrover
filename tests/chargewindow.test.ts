@@ -14,7 +14,8 @@ describe("family time fits inside each charge", () => {
     for (const day of roverDays) {
       const s = daySchedule(plan, APP_DEFAULTS, day.id);
       const middle = s.stops.filter((st) => st.kind === "charge" || st.kind === "work");
-      middle.forEach((st, i) => expect(st.chargeMin).toBeCloseTo(day.family!.stopMinutes[i], 3));
+      // A stop held longer for the family charges the whole time, so it can only be at or above the engine's minutes.
+      middle.forEach((st, i) => expect(st.chargeMin).toBeGreaterThanOrEqual(day.family!.stopMinutes[i] - 1e-6));
     }
   });
 
