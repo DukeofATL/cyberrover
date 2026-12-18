@@ -95,3 +95,15 @@ describe("corridor fetch", () => {
     expect(alertHits).toBeLessThan(report.samples.length + 1);
   });
 });
+
+describe("temperature efficiency curve", () => {
+  it("slides from 2.3 at 60°F to 2.0 at 32°F instead of switching at 40°F", async () => {
+    const { tempEfficiencyFactor } = await import("../../src/conditions/corridor");
+    expect(2.3 * tempEfficiencyFactor(70, 2.3)).toBeCloseTo(2.3, 6);
+    expect(2.3 * tempEfficiencyFactor(60, 2.3)).toBeCloseTo(2.3, 6);
+    expect(2.3 * tempEfficiencyFactor(46, 2.3)).toBeCloseTo(2.15, 6);
+    expect(2.3 * tempEfficiencyFactor(32, 2.3)).toBeCloseTo(2.0, 6);
+    expect(2.3 * tempEfficiencyFactor(10, 2.3)).toBeCloseTo(2.0, 6);
+    expect(2.3 * tempEfficiencyFactor(41, 2.3)).toBeLessThan(2.3 * tempEfficiencyFactor(55, 2.3));
+  });
+});

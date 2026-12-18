@@ -6,7 +6,9 @@ export const NWS_HEADERS: HeadersInit = {
 };
 
 export async function fetchJson(url: string, init: RequestInit | undefined, fetcher: Fetcher = fetch): Promise<unknown> {
-  const response = await fetcher(url, init);
+  // A hanging cellular connection must not block every later refresh.
+  const timeout = typeof AbortSignal !== "undefined" && "timeout" in AbortSignal ? AbortSignal.timeout(15_000) : undefined;
+  const response = await fetcher(url, init?.signal || !timeout ? init : { ...init, signal: timeout });
   const path = url.split("?")[0];
   if (!response.ok) {
     let detail = "";

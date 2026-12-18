@@ -90,6 +90,24 @@ export function mergeBands(samples: CorridorSample[]): WeatherBand[] {
   return bands;
 }
 
+/** Mild weather: no range penalty at or above this temperature. */
+export const WARM_TEMP_F = 60;
+/** At or below this temperature the workbook's cold figure applies in full. */
+export const FREEZE_TEMP_F = 32;
+
+/**
+ * Efficiency multiplier at one temperature. Full baseline at 60°F and up, sliding
+ * in a straight line to the workbook's cold ratio (2.0 / 2.3) at 32°F, flat below.
+ * Replaces the old on/off switch at 40°F, which treated 41°F and 70°F the same.
+ */
+export function tempEfficiencyFactor(tempF: number, baselineEff: number): number {
+  const coldRatio = Math.min(1, COLD_EFF_MI_PER_KWH / baselineEff);
+  if (tempF >= WARM_TEMP_F) return 1;
+  if (tempF <= FREEZE_TEMP_F) return coldRatio;
+  const t = (tempF - FREEZE_TEMP_F) / (WARM_TEMP_F - FREEZE_TEMP_F);
+  return coldRatio + (1 - coldRatio) * t;
+}
+
 export function effectsForLeg(
   legId: string,
   samples: CorridorSample[],
@@ -99,8 +117,9 @@ export function effectsForLeg(
   if (mine.length === 0) return { legId, padding: 0, coldFraction: 0 };
   const padding = mine.reduce((sum, sample) => sum + sample.padding, 0) / mine.length;
   const coldFraction = mine.filter((sample) => sample.cold).length / mine.length;
-  const blended = baselineEff * (1 - coldFraction) + COLD_EFF_MI_PER_KWH * coldFraction;
-  const efficiency = Math.min(baselineEff, blended);
+  const factor =
+    mine.reduce((sum, sample) => sum + tempEfficiencyFactor(sample.tempF as number, baselineEff), 0) / mine.length;
+  const efficiency = Math.min(baselineEff, baselineEff * factor);
   return {
     legId,
     padding,

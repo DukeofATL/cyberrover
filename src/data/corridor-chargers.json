@@ -1,0 +1,110 @@
+{
+  "note": "Superchargers right off I-95 on Wednesday's drive, with miles from home along the route (exit number minus 42, checked against Daytona at 218.3). Used to name a stop that Rover would otherwise leave to the truck. Sebastian is the truck's own pick on Dec 16 2026. Thursday's legs from the Jacksonville hotel (WED_A) are measured from the hotel: I-95 exit numbers in SC plus 131. Legs from the Thursday LIVE stop (FLORENCE, now Santee at SC exit 98) are measured from Santee.",
+  "chargers": [
+    {
+      "id": "SC_2329",
+      "from": "ORIGIN",
+      "route_mile": 104.7
+    },
+    {
+      "id": "SC_SEBASTIAN",
+      "from": "ORIGIN",
+      "route_mile": 113.5
+    },
+    {
+      "id": "SC_2402",
+      "from": "WED_A",
+      "route_mile": 136.5
+    },
+    {
+      "id": "SC_8727",
+      "from": "WED_A",
+      "route_mile": 152.5
+    },
+    {
+      "id": "SC_3580",
+      "from": "WED_A",
+      "route_mile": 164.5
+    },
+    {
+      "id": "SC_4160",
+      "from": "WED_A",
+      "route_mile": 184.5
+    },
+    {
+      "id": "SC_9916",
+      "from": "WED_A",
+      "route_mile": 188.5
+    },
+    {
+      "id": "SC_3602",
+      "from": "WED_A",
+      "route_mile": 208.7
+    },
+    {
+      "id": "SC_FLORENCE_MALL",
+      "from": "FLORENCE",
+      "route_mile": 63.2
+    },
+    {
+      "id": "SC_FLORENCE_BUCEES",
+      "from": "FLORENCE",
+      "route_mile": 73.0
+    },
+    {
+      "id": "SC_7670",
+      "from": "FLORENCE",
+      "route_mile": 121.0
+    },
+    {
+      "id": "SC_7395",
+      "from": "FLORENCE",
+      "route_mile": 141.0
+    },
+    {
+      "id": "SC_WILSON",
+      "from": "FLORENCE",
+      "route_mile": 221.5
+    },
+    {
+      "id": "SC_3618",
+      "from": "FLORENCE",
+      "route_mile": 273.0
+    },
+    {
+      "id": "SC_COLHTS_TEMPLE",
+      "from": "FLORENCE",
+      "route_mile": 335.5
+    },
+    {
+      "id": "SC_8864",
+      "from": "FLORENCE",
+      "route_mile": 407.0
+    },
+    {
+      "id": "SC_9549",
+      "from": "FLORENCE",
+      "route_mile": 414.0
+    },
+    {
+      "id": "SC_LAUREL_RF",
+      "from": "FLORENCE",
+      "route_mile": 481.0
+    },
+    {
+      "id": "SC_6649",
+      "from": "FLORENCE",
+      "route_mile": 527.0
+    },
+    {
+      "id": "SC_5783",
+      "from": "FLORENCE",
+      "route_mile": 562.3
+    },
+    {
+      "id": "SC_3719",
+      "from": "FLORENCE",
+      "route_mile": 373.5
+    }
+  ]
+}

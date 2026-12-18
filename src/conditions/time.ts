@@ -5,17 +5,28 @@ const TRIP_YEAR = 2026;
 const TRIP_MONTH = 12;
 const TRIP_DAY = 16;
 
+// Building an Intl formatter is slow on phones, and these run on every render, so each zone's is built once.
+const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+function zoneFormatter(timeZone: string): Intl.DateTimeFormat {
+  let fmt = FORMATTERS.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+    FORMATTERS.set(timeZone, fmt);
+  }
+  return fmt;
+}
+
 export function timeZoneOffsetMinutes(instant: Date, timeZone = TIME_ZONE): number {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const fmt = zoneFormatter(timeZone);
   const parts = Object.fromEntries(fmt.formatToParts(instant).map((part) => [part.type, part.value]));
   const hour = parts.hour === "24" ? 0 : Number(parts.hour);
   const asUTC = Date.UTC(
@@ -47,16 +58,7 @@ export function zonedTime(
 }
 
 export function formatOffsetISO(instant: Date, timeZone = TIME_ZONE): string {
-  const fmt = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const fmt = zoneFormatter(timeZone);
   const parts = Object.fromEntries(fmt.formatToParts(instant).map((part) => [part.type, part.value]));
   const hour = parts.hour === "24" ? "00" : parts.hour;
   const offset = timeZoneOffsetMinutes(instant, timeZone);
@@ -87,4 +89,9 @@ export function addCalendarDays(ymd: string, days: number): string {
   const [year, month, day] = ymd.split("-").map(Number);
   const utc = new Date(Date.UTC(year, month - 1, day + days));
   return utc.toISOString().slice(0, 10);
+}
+
+/** An instant to engine absolute minutes (midnight Dec 16 Eastern = 0). */
+export function tripAbs(instant: Date): number {
+  return (instant.getTime() - tripMidnight.getTime()) / 60_000;
 }

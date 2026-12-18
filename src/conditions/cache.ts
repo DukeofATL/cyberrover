@@ -1,6 +1,7 @@
 /** Last responses, with timestamps. IndexedDB first, localStorage if that fails. */
 
-export const CACHE_PREFIX = "cyberrover-conditions";
+/** Bump the version whenever a cached result changes shape, so old entries are never read by new code. */
+export const CACHE_PREFIX = "cyberrover-conditions-v2";
 export const HOUR_MS = 60 * 60 * 1000;
 
 export interface KeyValueStore {
@@ -110,11 +111,12 @@ export function browserStore(globals?: CacheGlobals): KeyValueStore {
           saved = false;
         }
       }
+      // localStorage is only the fallback: filling it would crowd out the mission log.
+      if (saved) return;
       try {
         ls?.setItem(storageKey(key), value);
-        saved = true;
       } catch {
-        if (!saved) throw new Error("conditions cache is unavailable");
+        throw new Error("conditions cache is unavailable");
       }
     },
   };
@@ -133,5 +135,10 @@ export async function readCache<T>(store: KeyValueStore, key: string): Promise<C
 }
 
 export async function writeCache<T>(store: KeyValueStore, key: string, entry: CacheEntry<T>): Promise<void> {
-  await store.set(key, JSON.stringify(entry));
+  // Route polylines run to thousands of points and are only needed while a result is built,
+  // so the cache keeps each line's two ends.
+  const json = JSON.stringify(entry, (name, value) =>
+    name === "polyline" && Array.isArray(value) && value.length > 2 ? [value[0], value[value.length - 1]] : value,
+  );
+  await store.set(key, json);
 }

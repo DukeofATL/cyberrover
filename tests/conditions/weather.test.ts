@@ -135,3 +135,13 @@ describe("stop forecasts", () => {
     expect(report.stops[0].jacketLevel).toBe("light");
   });
 });
+
+describe("weather alerts", () => {
+  it("drops NWS test and exercise messages", async () => {
+    const { isRealAlert } = await import("../../src/conditions/weather");
+    expect(isRealAlert({ status: "Test", event: "Test Message" })).toBe(false);
+    expect(isRealAlert({ status: "Actual", event: "Test Message" })).toBe(false);
+    expect(isRealAlert({ status: "Exercise", event: "Winter Storm Warning" })).toBe(false);
+    expect(isRealAlert({ status: "Actual", event: "Winter Storm Warning", messageType: "Alert" })).toBe(true);
+  });
+});

@@ -1,6 +1,6 @@
-import { dayById, legRange, planTrip, type ChoiceDayId, type PlanInput, type TripPlan } from "../engine";
-import { SCENARIOS } from "../engine/model";
 import { API_LIMITS } from "./env";
+import { BYPASS_VIA, dayById, hasBypass, legRange, planTrip, type ChoiceDayId, type PlanInput, type RouteId, type TripPlan } from "../engine";
+import { SCENARIOS } from "../engine/model";
 import { chargerConfidence, type ChargerReport } from "./chargers";
 import { buildCorridor, type CorridorReport } from "./corridor";
 import { decisionDeadlines, type DecisionReport } from "./decisions";
@@ -14,8 +14,26 @@ import type { LatLon } from "./types";
 
 const CHOICE_DAYS: ChoiceDayId[] = ["WED", "THU", "MON", "TUE"];
 
+/** The leg the engine actually drives on this route (the bypass version when there is one). */
+function routedLeg(id: string, input: PlanInput) {
+  return legRecord(id, input.route ?? "I95", input.model === "ROVER");
+}
+
+/** Live minutes on both NYC routes for one leg, from the same traffic call. */
+export interface RouteCompare {
+  legId: string;
+  dayId: "FRI" | "MON";
+  bypassMinutes: number | null;
+  i95Minutes: number | null;
+  /** Positive means the Tappan Zee bypass is faster. */
+  bypassSavesMinutes: number | null;
+}
+
+export const I95_SUFFIX = "@I95";
+
 export interface LivePlanResult {
   plan: TripPlan;
+  routeCompare: RouteCompare[];
   baseline: TripPlan;
   traffic: TrafficReport | null;
   corridor: CorridorReport | null;
@@ -46,7 +64,7 @@ function schedule(input: PlanInput, plan: TripPlan): ScheduledLeg[] {
     let cursor = day.departAbs;
     for (let i = 0; i < chain.length - 1; i += 1) {
       const id = legId(chain[i], chain[i + 1]);
-      const record = legRecord(id);
+      const record = routedLeg(id, input);
       const planned = record ? legRange(record).likely : 0;
       out.push({ id, fromId: chain[i], toId: chain[i + 1], departAbs: cursor, plannedMinutes: planned });
       cursor += planned;
@@ -66,7 +84,7 @@ function choiceSchedule(input: PlanInput, plan: TripPlan, selected: ScheduledLeg
       let cursor = day.departAbs;
       for (let i = 0; i < chain.length - 1; i += 1) {
         const id = legId(chain[i], chain[i + 1]);
-        const record = legRecord(id);
+        const record = routedLeg(id, input);
         const planned = record ? legRange(record).likely : 0;
         if (!known.has(id)) {
           known.add(id);
@@ -80,12 +98,14 @@ function choiceSchedule(input: PlanInput, plan: TripPlan, selected: ScheduledLeg
   return extra;
 }
 
-function queryFor(leg: ScheduledLeg): TrafficLegQuery {
+function queryFor(leg: ScheduledLeg, route: RouteId | undefined): TrafficLegQuery {
+  const viaBridge = route === "BYPASS" && hasBypass(leg.id);
   return {
     id: leg.id,
     from: nodePoint(leg.fromId),
     to: nodePoint(leg.toId),
     departAt: formatOffsetISO(tripInstant(leg.departAbs)),
+    ...(viaBridge ? { waypoints: [{ lat: BYPASS_VIA.lat, lon: BYPASS_VIA.lon }] } : {}),
   };
 }
 
@@ -97,10 +117,22 @@ export async function buildLivePlan(
   const baseline = planTrip(input);
   const selected = schedule(input, baseline);
   const queried = [...selected, ...choiceSchedule(input, baseline, selected)];
-  const limitations: string[] = [...API_LIMITS];
+  // On the bypass, also price the selected Friday and Monday legs on I-95 so the app can show the saving.
+  const compareLegs =
+    input.route === "BYPASS"
+      ? selected.filter((leg) => hasBypass(leg.id)).map((leg) => ({ ...leg, id: leg.id + I95_SUFFIX }))
+      : [];
+  // API_LIMITS are notes for whoever maintains Rover; Kat gets plain notes built at the end.
+  const limitations: string[] = [];
   let traffic: TrafficReport | null = null;
   try {
-    traffic = await fetchTraffic(queried.map(queryFor), { fetcher: deps?.fetcher, key: deps?.tomtomKey });
+    traffic = await fetchTraffic(
+      [
+        ...queried.map((leg) => queryFor(leg, input.route)),
+        ...compareLegs.map((leg) => queryFor(leg, "I95")),
+      ],
+      { fetcher: deps?.fetcher, key: deps?.tomtomKey },
+    );
     if (traffic.errors.length > 0) {
       limitations.push(...traffic.errors.map((error) => `${error.legId}: ${error.message}`));
     }
@@ -123,7 +155,7 @@ export async function buildLivePlan(
       points,
       departAt: formatOffsetISO(tripInstant(leg.departAbs)),
       durationMinutes: duration,
-      miles: legRecord(leg.id)?.miles,
+      miles: routedLeg(leg.id, input)?.miles,
     };
   });
 
@@ -153,15 +185,50 @@ export async function buildLivePlan(
   );
   const plan = resolveLivePlan(input, adjustments);
   const legMinutes = Object.fromEntries(adjustments.map((leg) => [leg.legId, leg.minutes]));
+  const minutesOf = (id: string): number | null => {
+    const leg = byId.get(id);
+    return leg && !leg.error && leg.liveMinutes > 0 ? leg.liveMinutes : null;
+  };
+  const routeCompare: RouteCompare[] = compareLegs.map((leg) => {
+    const legIdBase = leg.id.slice(0, -I95_SUFFIX.length);
+    const bypassMinutes = minutesOf(legIdBase);
+    const i95Minutes = minutesOf(leg.id);
+    return {
+      legId: legIdBase,
+      dayId: legIdBase.endsWith(">DEST") ? "FRI" : "MON",
+      bypassMinutes,
+      i95Minutes,
+      bypassSavesMinutes: bypassMinutes != null && i95Minutes != null ? i95Minutes - bypassMinutes : null,
+    };
+  });
+  // In a dead zone nothing comes back. Fail so the cache keeps the last real snapshot,
+  // unless typed Tesla minutes give this result something real to show.
+  const anyTraffic = (traffic?.legs ?? []).some((leg) => Number.isFinite(leg.liveMinutes) && leg.liveMinutes > 0);
+  const anyWeather = (corridor?.samples ?? []).some((sample) => sample.tempF != null);
+  // A 4xx means a server answered (bad key, wrong referer); that is worth showing, not hiding.
+  const serverAnswered = (traffic?.errors ?? []).some((error) => /HTTP 4\d\d|referer/i.test(error.message));
+  if (!anyTraffic && !anyWeather && !serverAnswered && Object.keys(manualEta).length === 0) {
+    throw new Error("No live data reached the phone");
+  }
+  // The full road lines are only needed above; keeping tens of thousands of points in the app's state slows the phone.
+  const lightTraffic: TrafficReport | null = traffic
+    ? {
+        ...traffic,
+        legs: traffic.legs.map((leg) =>
+          leg.polyline.length > 2 ? { ...leg, polyline: [leg.polyline[0], leg.polyline[leg.polyline.length - 1]] } : leg,
+        ),
+      }
+    : null;
   return {
     plan,
+    routeCompare,
     baseline,
-    traffic,
+    traffic: lightTraffic,
     corridor,
     chargers: chargerConfidence(plan),
     decisions: decisionDeadlines(input, plan, { polylines, legMinutes }),
     manualEta,
-    limitations,
+    limitations: userNotes(limitations),
   };
 }
 
@@ -173,4 +240,47 @@ export function liveMinutesByLeg(traffic: TrafficReport | null): Record<string, 
     if (!leg.error && leg.liveMinutes > 0) out[leg.id] = leg.liveMinutes;
   }
   return out;
+}
+
+const DAY_WORDS = new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+
+function dayWords(key: string): string {
+  return DAY_WORDS.format(new Date(`${key}T12:00:00Z`));
+}
+
+/**
+ * Turn raw fetch notes into a few lines Kat can read: one line for days the forecast doesn't reach yet,
+ * one for legs without live traffic, and any other message once.
+ */
+export function userNotes(raw: string[]): string[] {
+  const missingDays = new Set<string>();
+  const trafficLegs = new Set<string>();
+  const other: string[] = [];
+  for (const line of raw) {
+    const forecast = /^No hourly forecast for (\d{4}-\d{2}-\d{2})/.exec(line);
+    if (forecast) {
+      missingDays.add(forecast[1]);
+      continue;
+    }
+    const leg = /^([^\s:>]+>[^\s:]+): /.exec(line);
+    if (leg) {
+      trafficLegs.add(leg[1]);
+      continue;
+    }
+    // Maintainer notes from older saved data never reach Kat.
+    if ((API_LIMITS as readonly string[]).includes(line)) continue;
+    if (!other.includes(line)) other.push(line);
+  }
+  const notes: string[] = [];
+  if (missingDays.size > 0) {
+    const days = [...missingDays].sort();
+    const span = days.length === 1 ? dayWords(days[0]) : `${dayWords(days[0])} to ${dayWords(days[days.length - 1])}`;
+    notes.push(`No road forecast yet for ${span}. Forecasts reach about two weeks out, so these fill in as the day gets closer.`);
+  }
+  if (trafficLegs.size > 0) {
+    notes.push(
+      `Live traffic didn't load for ${trafficLegs.size} ${trafficLegs.size === 1 ? "leg" : "legs"}, so ${trafficLegs.size === 1 ? "it uses" : "they use"} typical drive times.`,
+    );
+  }
+  return [...notes, ...other.slice(0, 3)];
 }

@@ -51,7 +51,8 @@ function profileFor(legId: string): Ratio {
 
 export function legRange(leg: GraphLeg): TimeRange {
   const likely = planningMinutes(leg);
-  const anchor = GOOGLE_RANGES[leg.id];
+  // Google windows were measured on I-95, so bypass legs scale from the road profile.
+  const anchor = leg.variant ? undefined : GOOGLE_RANGES[leg.id];
   const scaled = anchor
     ? { best: anchor.best, worst: anchor.worst }
     : { best: likely * profileFor(leg.id).best, worst: likely * profileFor(leg.id).worst };

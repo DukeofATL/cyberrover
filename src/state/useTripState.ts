@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { APP_DEFAULTS, type DayId, type Letter, type PlanInput, type ScenarioId } from "../engine";
+import { APP_DEFAULTS, COLD_DAYS_DEFAULT, DAY_ORDER, type DayId, type Letter, type PlanInput, type ScenarioId } from "../engine";
 
-const STORAGE_KEY = "cybertruck-trip-v1";
+const STORAGE_KEY = "cyberrover-trip-v2";
+const HOTEL_FULL_KEY = "cyberrover-hotel-full";
 
 function isLetter(value: unknown): value is Letter {
   return value === "A" || value === "B" || value === "C";
@@ -11,36 +12,74 @@ function isClock(value: unknown): value is string {
   return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
+const LIVE_SHORT_KEY = "cyberrover-live-santee-v1";
+const LIVE_130_KEY = "cyberrover-live-130-v1";
+const THU_PUSH_KEY = "cyberrover-thu-push-v1";
+
 function load(): PlanInput {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return APP_DEFAULTS;
     const parsed = JSON.parse(raw) as Partial<PlanInput>;
-    const selections = { ...APP_DEFAULTS.selections };
-    for (const day of ["WED", "THU", "MON", "TUE"] as const) {
-      const letter = parsed.selections?.[day];
-      if (isLetter(letter)) selections[day] = letter;
+    // Dec 8: hotels now charge to 100%. A phone still on the old 90% default moves up once.
+    if (localStorage.getItem(HOTEL_FULL_KEY) !== "done") {
+      if (parsed.morningSoc === 0.9) parsed.morningSoc = 1;
+      localStorage.setItem(HOTEL_FULL_KEY, "done");
     }
-    const departures = { ...APP_DEFAULTS.departures };
-    for (const day of Object.keys(departures) as DayId[]) {
-      const clock = parsed.departures?.[day];
-      if (isClock(clock)) departures[day] = clock;
+    // Dec 17: LIVE moved to Santee and runs about 30 minutes. A phone still on the old 1:00 to 3:00 window moves once.
+    if (localStorage.getItem(LIVE_SHORT_KEY) !== "done") {
+      if (parsed.workWindow?.start === "13:00" && parsed.workWindow?.end === "15:00") parsed.workWindow = { start: "13:00", end: "13:30" };
+      localStorage.setItem(LIVE_SHORT_KEY, "done");
     }
-    const scenario: ScenarioId = parsed.scenario === "COLD" ? "COLD" : "BASE";
-    const start = Number(parsed.startSocWednesday);
-    const morning = Number(parsed.morningSoc);
-    const florence = Number(parsed.florenceMinutes);
-    return {
-      selections,
-      departures,
-      scenario,
-      startSocWednesday: Number.isFinite(start) ? Math.min(1, Math.max(0.5, start)) : 1,
-      morningSoc: Number.isFinite(morning) ? Math.min(1, Math.max(0.5, morning)) : 0.9,
-      florenceMinutes: Number.isFinite(florence) ? Math.min(180, Math.max(30, florence)) : 90,
-    };
+    // Dec 17, 9:47 AM: Nate set Thursday as in place by 12:45, LIVE at 1:00, rolling at 1:30. Applied once to every phone.
+    if (localStorage.getItem(LIVE_130_KEY) !== "done") {
+      parsed.workWindow = { start: "13:00", end: "13:30" };
+      localStorage.setItem(LIVE_130_KEY, "done");
+    }
+    // Dec 17, 6:29 PM: Thursday's options became Newark DE (A), Columbia MD (B) and Colonial Heights (C). Nate leaned B.
+    if (localStorage.getItem(THU_PUSH_KEY) !== "done") {
+      parsed.selections = { ...APP_DEFAULTS.selections, ...(parsed.selections ?? {}), THU: "B" };
+      localStorage.setItem(THU_PUSH_KEY, "done");
+    }
+    return parseInput(parsed);
   } catch {
     return APP_DEFAULTS;
   }
+}
+
+/** Checks every field of a stored or shared plan, falling back to the defaults for anything missing or out of range. */
+export function parseInput(parsed: Partial<PlanInput>): PlanInput {
+  const selections = { ...APP_DEFAULTS.selections };
+  for (const day of ["WED", "THU", "MON", "TUE"] as const) {
+    const letter = parsed.selections?.[day];
+    if (isLetter(letter)) selections[day] = letter;
+  }
+  const departures = { ...APP_DEFAULTS.departures };
+  for (const day of Object.keys(departures) as DayId[]) {
+    const clock = parsed.departures?.[day];
+    if (isClock(clock)) departures[day] = clock;
+  }
+  const scenario: ScenarioId = parsed.scenario === "COLD" ? "COLD" : "BASE";
+  const start = Number(parsed.startSocWednesday);
+  const morning = Number(parsed.morningSoc);
+  const florence = Number(parsed.florenceMinutes);
+  return {
+    selections,
+    departures,
+    scenario,
+    coldDays: Array.isArray(parsed.coldDays)
+      ? (parsed.coldDays as unknown[]).filter((day): day is DayId => typeof day === "string" && (DAY_ORDER as string[]).includes(day))
+      : [...COLD_DAYS_DEFAULT],
+    startSocWednesday: Number.isFinite(start) ? Math.min(1, Math.max(0.5, start)) : 1,
+    morningSoc: Number.isFinite(morning) ? Math.min(1, Math.max(0.5, morning)) : 1,
+    florenceMinutes: Number.isFinite(florence) ? Math.min(180, Math.max(30, florence)) : 90,
+    route: parsed.route === "I95" ? "I95" : "BYPASS",
+    model: parsed.model === "WORKBOOK" ? "WORKBOOK" : "ROVER",
+    workWindow:
+      isClock(parsed.workWindow?.start) && isClock(parsed.workWindow?.end)
+        ? { start: parsed.workWindow.start, end: parsed.workWindow.end }
+        : { ...APP_DEFAULTS.workWindow! },
+  };
 }
 
 export function useTripState() {
@@ -49,7 +88,11 @@ export function useTripState() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(input));
+    } catch {
+      /* private mode or full storage: choices still work for this session */
+    }
     setReady(true);
   }, [input]);
 
