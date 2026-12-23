@@ -1,0 +1,39 @@
+{
+  "properties": {
+    "periods": [
+      {
+        "number": 1,
+        "startTime": "2026-12-16T17:00:00-05:00",
+        "endTime": "2026-12-16T18:00:00-05:00",
+        "temperature": 72,
+        "temperatureUnit": "F",
+        "windSpeed": "10 mph",
+        "shortForecast": "Partly Cloudy",
+        "probabilityOfPrecipitation": { "unitCode": "wmoUnit:percent", "value": 10 },
+        "relativeHumidity": { "unitCode": "wmoUnit:percent", "value": 55 }
+      },
+      {
+        "number": 2,
+        "startTime": "2026-12-16T18:00:00-05:00",
+        "endTime": "2026-12-16T19:00:00-05:00",
+        "temperature": 36,
+        "temperatureUnit": "F",
+        "windSpeed": "15 to 20 mph",
+        "shortForecast": "Heavy Snow",
+        "probabilityOfPrecipitation": { "unitCode": "wmoUnit:percent", "value": 80 },
+        "relativeHumidity": { "unitCode": "wmoUnit:percent", "value": 90 }
+      },
+      {
+        "number": 3,
+        "startTime": "2026-12-16T19:00:00-05:00",
+        "endTime": "2026-12-16T20:00:00-05:00",
+        "temperature": 34,
+        "temperatureUnit": "F",
+        "windSpeed": "10 mph",
+        "shortForecast": "Freezing Rain",
+        "probabilityOfPrecipitation": { "unitCode": "wmoUnit:percent", "value": 70 },
+        "relativeHumidity": { "unitCode": "wmoUnit:percent", "value": 95 }
+      }
+    ]
+  }
+}

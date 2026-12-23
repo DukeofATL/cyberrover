@@ -1,0 +1,2419 @@
+{
+ "version": "0.1",
+ "generated": "2026-12-06",
+ "sources": {
+  "routing": "OSRM public demo router.project-osrm.org (car profile; geometry not stored)",
+  "geocoding": "Nominatim (OpenStreetMap) with User-Agent",
+  "chargers": "supercharge.info allSites JSON (status OPEN)",
+  "itinerary": "Family Logistics Auditor and Trip Stress Tester transcripts (Dec 6, 2026), parent brief"
+ },
+ "vehicle_model": {
+  "vehicle": "Premium Cybertruck (dual motor)",
+  "usable_kwh": 123,
+  "payload_lb": 600,
+  "efficiency_mi_per_kwh": {
+   "baseline": 2.3,
+   "cold_headwind": 2.0
+  },
+  "avg_charge_kw": {
+   "baseline": 140,
+   "cold": 115,
+   "florence_v2_baseline": 100,
+   "florence_v2_cold": 85
+  },
+  "charge_overhead_min": 5,
+  "planning_speed_factor_on_osrm_minutes": 0.82,
+  "start_soc": {
+   "wednesday": 1.0,
+   "other_mornings": 0.9
+  },
+  "min_rest_minutes": 480,
+  "timezone": "America/New_York"
+ },
+ "scenarios": [
+  {
+   "id": "BASE",
+   "eff": 2.3,
+   "delay_min": 0
+  },
+  {
+   "id": "COLD",
+   "eff": 2.0,
+   "delay_min": 0
+  },
+  {
+   "id": "DELAY",
+   "eff": 2.3,
+   "delay_min": 60,
+   "delay_applies": "Wed and Thu departures"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "ORIGIN",
+   "name": "Home",
+   "type": "origin",
+   "lat": 26.32,
+   "lon": -80.13,
+   "address": "Home (Deerfield Beach, FL)",
+   "geo_quality": "exact (Nominatim)",
+   "notes": "User-provided",
+   "role": null
+  },
+  {
+   "id": "DEST",
+   "name": "Bethany CT \u2013 9 Dayton Rd",
+   "type": "destination",
+   "lat": 41.416319,
+   "lon": -72.99963,
+   "address": "9 Dayton Rd, Bethany, CT 06524",
+   "geo_quality": "exact (Nominatim)",
+   "notes": "User-provided",
+   "role": null
+  },
+  {
+   "id": "WED_A",
+   "name": "Tru by Hilton Jacksonville Airport I-95",
+   "type": "hotel",
+   "lat": 30.483075,
+   "lon": -81.650852,
+   "address": "1265 Airport Rd, Jacksonville, FL 32218",
+   "geo_quality": "exact (Nominatim)",
+   "notes": "Family Logistics Auditor report: 75 lb pet limit, $75, dog+cat OK; 6 Tesla Destination ports on site; crib not listed",
+   "role": "Wednesday option A"
+  },
+  {
+   "id": "WED_B",
+   "name": "St. Augustine area hotel (TBD)",
+   "type": "hotel",
+   "lat": 29.894695,
+   "lon": -81.314539,
+   "address": "TBD \u2013 near I-95 / SR-16, St. Augustine, FL",
+   "geo_quality": "PLACEHOLDER",
+   "notes": "No St. Augustine hotel was recorded. Coordinates set to the I-95/SR-16 Supercharger cluster (see charger node SC_STAUG).",
+   "role": "Wednesday option B"
+  },
+  {
+   "id": "WED_C",
+   "name": "Daytona Beach area hotel (TBD)",
+   "type": "hotel",
+   "lat": 29.210815,
+   "lon": -81.022833,
+   "address": "TBD \u2013 near I-95 / International Speedway Blvd, Daytona Beach, FL",
+   "geo_quality": "PLACEHOLDER",
+   "notes": "No Daytona hotel was recorded. Coordinates set to the I-95/ISB Supercharger cluster (see charger node SC_DAYTONA).",
+   "role": "Wednesday option C"
+  },
+  {
+   "id": "FLORENCE",
+   "name": "Florence SC \u2013 Magnolia Mall Supercharger (live work stop)",
+   "type": "charger",
+   "lat": 34.190914,
+   "lon": -79.833173,
+   "address": "2701 David H McLeod Blvd, Florence, SC 29501",
+   "geo_quality": "exact (Nominatim: Best Buy at same address; supercharge.info id 1350)",
+   "notes": "Locked Thursday live work stop. 18 V2 stalls, 150 kW peak (older, short cables). Faster alt: Buc-ee's V3 N Williston Rd (supercharge.info id 3974), 9.3 mi.",
+   "role": null
+  },
+  {
+   "id": "THU_A",
+   "name": "Hampton Inn Wilson NC",
+   "type": "hotel",
+   "lat": 35.737903,
+   "lon": -77.958905,
+   "address": "2806 Wolf Trap Dr NW, Wilson, NC 27893",
+   "geo_quality": "exact (Nominatim)",
+   "notes": "Auditor: 75 lb pet cap, $75, cribs listed; Supercharger 4934 Raleigh Rd Pkwy W (20 V3) ~3 mi. (Tru Wilson caps pets at 50 lb.)",
+   "role": "Thursday overnight A / return Monday night C"
+  },
+  {
+   "id": "THU_B",
+   "name": "Hampton Inn Emporia VA",
+   "type": "hotel",
+   "lat": 36.703111,
+   "lon": -77.554285,
+   "address": "898 Wiggins Rd, Emporia, VA 23847",
+   "geo_quality": "exact (Nominatim)",
+   "notes": "Auditor: pet fee $50, weight cap unclear (maybe 50 lb \u2013 call), cribs not listed; Supercharger 216 Market Dr (8 V4) ~0.7 mi",
+   "role": "Thursday overnight B / return Monday night B"
+  },
+  {
+   "id": "THU_C",
+   "name": "Hampton Inn Petersburg\u2013Southpark Mall (Colonial Heights VA)",
+   "type": "hotel",
+   "lat": 37.242403,
+   "lon": -77.386857,
+   "address": "403 E Roslyn Rd, Colonial Heights, VA 23834",
+   "geo_quality": "exact (Nominatim)",
+   "notes": "Auditor: 75 lb pet cap, $75, cribs listed, parking $5/day; Supercharger 1270 Temple Ave (12 V4) ~0.9 mi",
+   "role": "Thursday overnight C / return Monday night A"
+  },
+  {
+   "id": "TUE_A",
+   "name": "Hilton Garden Inn Florence SC",
+   "type": "hotel",
+   "lat": 34.18736,
+   "lon": -79.83522,
+   "address": "2671 Hospitality Blvd, Florence, SC 29501",
+   "geo_quality": "exact (Nominatim)",
+   "notes": "Return Tuesday night option A (Florence). Hotel NOT recorded as a pick; HGI was the Auditor's Florence fallback property. Pet policy unverified.",
+   "role": "Return Tuesday 2nd hotel A"
+  },
+  {
+   "id": "TUE_B",
+   "name": "Hampton Inn & Suites Savannah Airport (Pooler GA)",
+   "type": "hotel",
+   "lat": 32.110427,
+   "lon": -81.232079,
+   "address": "70 Stephen S Green Dr, Pooler, GA 31322",
+   "geo_quality": "approx (Waffle House at 8 Stephen S Green Dr)",
+   "notes": "Auditor best-balance pick: 75 lb pets, $75, cribs listed; Supercharger 439 Pooler Pkwy (8 V3) ~2.5 mi",
+   "role": "Return Tuesday 2nd hotel B"
+  },
+  {
+   "id": "TUE_C",
+   "name": "Tru by Hilton Jacksonville Airport I-95",
+   "type": "hotel",
+   "lat": 30.483075,
+   "lon": -81.650852,
+   "address": "1265 Airport Rd, Jacksonville, FL 32218",
+   "geo_quality": "exact (Nominatim)",
+   "notes": "Same property as Wednesday option A",
+   "role": "Return Tuesday 2nd hotel C"
+  },
+  {
+   "id": "SC_FLORENCE_MALL",
+   "name": "Supercharger Florence, SC",
+   "type": "charger",
+   "lat": 34.190371,
+   "lon": -79.832575,
+   "address": "2701 David H McLeod Blvd, Florence, SC 29501",
+   "stalls": 18,
+   "kw": 150,
+   "supercharge_info_id": 1350,
+   "geo_quality": "supercharge.info",
+   "notes": "Locked Thursday live work stop; 18 V2 stalls (older, short cables)"
+  },
+  {
+   "id": "SC_FLORENCE_BUCEES",
+   "name": "Supercharger Florence, SC - N Williston Rd",
+   "type": "charger",
+   "lat": 34.272076,
+   "lon": -79.703957,
+   "address": "3390 N Williston Rd, Florence, SC 29506",
+   "stalls": 16,
+   "kw": 250,
+   "supercharge_info_id": 3974,
+   "geo_quality": "supercharge.info",
+   "notes": "Faster alternative to the mall (V3, 16 stalls), 9.3 mi"
+  },
+  {
+   "id": "SC_JAX_CITYSTATION",
+   "name": "Supercharger Jacksonville, FL - City Station Dr",
+   "type": "charger",
+   "lat": 30.479424,
+   "lon": -81.642754,
+   "address": "13250 City Station Dr, Jacksonville, FL 32218",
+   "stalls": 12,
+   "kw": 325,
+   "supercharge_info_id": 10193,
+   "geo_quality": "supercharge.info",
+   "notes": "Nearest Supercharger to Tru Jacksonville (Auditor: Cracker Barrel site)"
+  },
+  {
+   "id": "SC_STAUG_SR16",
+   "name": "Supercharger St. Augustine, FL - 2441 FL-16",
+   "type": "charger",
+   "lat": 29.91532,
+   "lon": -81.413421,
+   "address": "2441 FL-16, St. Augustine, FL 32092",
+   "stalls": 24,
+   "kw": 325,
+   "supercharge_info_id": 9537,
+   "geo_quality": "supercharge.info",
+   "notes": "Placeholder for Wed B hotel area"
+  },
+  {
+   "id": "SC_DAYTONA_GATEWAY",
+   "name": "Supercharger Daytona Beach, FL - Gateway North Dr",
+   "type": "charger",
+   "lat": 29.223265,
+   "lon": -81.09972,
+   "address": "2330 Gateway N Dr, Daytona Beach, FL 32117",
+   "stalls": 32,
+   "kw": 250,
+   "supercharge_info_id": 3842,
+   "geo_quality": "supercharge.info",
+   "notes": "Placeholder for Wed C hotel area (I-95 / ISB)"
+  },
+  {
+   "id": "SC_WILSON",
+   "name": "Supercharger Wilson, NC",
+   "type": "charger",
+   "lat": 35.763439,
+   "lon": -77.999889,
+   "address": "4934 Raleigh Rd Pkwy W, Wilson, NC 27896",
+   "stalls": 20,
+   "kw": 250,
+   "supercharge_info_id": 5834,
+   "geo_quality": "supercharge.info",
+   "notes": "Nearest to Hampton Wilson, ~2.9 mi"
+  },
+  {
+   "id": "SC_EMPORIA",
+   "name": "Supercharger Emporia, VA",
+   "type": "charger",
+   "lat": 36.70499,
+   "lon": -77.542673,
+   "address": "216 Market Dr, Emporia, VA 23847",
+   "stalls": 8,
+   "kw": 325,
+   "supercharge_info_id": 8013,
+   "geo_quality": "supercharge.info",
+   "notes": "Nearest to Hampton Emporia, ~0.7 mi"
+  },
+  {
+   "id": "SC_COLHTS_TEMPLE",
+   "name": "Supercharger Colonial Heights, VA - 1270 Temple Ave",
+   "type": "charger",
+   "lat": 37.254614,
+   "lon": -77.383983,
+   "address": "1270 Temple Ave, Colonial Heights, VA 23834",
+   "stalls": 12,
+   "kw": 325,
+   "supercharge_info_id": 10022,
+   "geo_quality": "supercharge.info",
+   "notes": "Nearest to Hampton Colonial Heights, ~0.9 mi"
+  },
+  {
+   "id": "SC_POOLER_PKWY",
+   "name": "Supercharger Pooler, GA - Pooler Pkwy",
+   "type": "charger",
+   "lat": 32.135881,
+   "lon": -81.252544,
+   "address": "439 Pooler Pkwy, Pooler, GA 31322",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 7356,
+   "geo_quality": "supercharge.info",
+   "notes": "Nearest to Pooler Hampton, ~2.5 mi"
+  },
+  {
+   "id": "SC_BETHANY_HAMDEN",
+   "name": "Supercharger Hamden, CT - Dixwell Avenue",
+   "type": "charger",
+   "lat": 41.369666,
+   "lon": -72.919942,
+   "address": "2100 Dixwell Ave, Hamden, CT 06514",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 2596,
+   "geo_quality": "supercharge.info",
+   "notes": "Nearest to 9 Dayton Rd, 5.2 mi (none closer)"
+  },
+  {
+   "id": "SC_BETHANY_WATERBURY",
+   "name": "Supercharger Waterbury, CT",
+   "type": "charger",
+   "lat": 41.53713,
+   "lon": -73.005368,
+   "address": "160 Kukas Ln, Waterbury, CT 06705",
+   "stalls": 8,
+   "kw": 150,
+   "supercharge_info_id": 1733,
+   "geo_quality": "supercharge.info",
+   "notes": "Second nearest to 9 Dayton Rd, 8.4 mi (V2)"
+  },
+  {
+   "id": "SC_2276",
+   "name": "Supercharger Palm Coast, FL",
+   "type": "charger",
+   "lat": 29.476628,
+   "lon": -81.206267,
+   "address": "5600 FL-100 East, Palm Coast, FL 32164",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 2276,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_3602",
+   "name": "Supercharger St. George, SC",
+   "type": "charger",
+   "lat": 33.195556,
+   "lon": -80.599395,
+   "address": "5920 W Jim Bilton Blvd, St. George, SC 29477",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 3602,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_4160",
+   "name": "Supercharger Walterboro, SC",
+   "type": "charger",
+   "lat": 32.9333,
+   "lon": -80.6925,
+   "address": "2076 Bells Hwy, Walterboro, SC 29488",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 4160,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_3580",
+   "name": "Supercharger Yemassee, SC",
+   "type": "charger",
+   "lat": 32.634231,
+   "lon": -80.875183,
+   "address": "810 US-17, Yemassee, SC 29945",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 3580,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_2402",
+   "name": "Supercharger Hardeeville, SC",
+   "type": "charger",
+   "lat": 32.27051,
+   "lon": -81.080955,
+   "address": "16319 Whyte Hardee Blvd, Hardeeville, SC 29927",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 2402,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_2429",
+   "name": "Supercharger Brunswick, GA",
+   "type": "charger",
+   "lat": 31.245874,
+   "lon": -81.501667,
+   "address": "500 Millennium Blvd, Brunswick, GA 31525",
+   "stalls": 24,
+   "kw": 250,
+   "supercharge_info_id": 2429,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_4484",
+   "name": "Supercharger Woodbridge, VA - Daniel Stuart Sq",
+   "type": "charger",
+   "lat": 38.633037,
+   "lon": -77.276321,
+   "address": "2051 Daniel Stuart Square, Woodbridge, VA 22191",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 4484,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_8860",
+   "name": "Supercharger Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+   "type": "charger",
+   "lat": 40.192254,
+   "lon": -74.646725,
+   "address": "3817 Crosswicks Hamilton Square Rd, Hamilton Township, NJ 08691",
+   "stalls": 12,
+   "kw": 325,
+   "supercharge_info_id": 8860,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_8864",
+   "name": "Supercharger Fredericksburg, VA - Falcon Dr",
+   "type": "charger",
+   "lat": 38.249955,
+   "lon": -77.493108,
+   "address": "199 Falcon Dr, Fredericksburg, VA 22408",
+   "stalls": 8,
+   "kw": 325,
+   "supercharge_info_id": 8864,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_7875",
+   "name": "Supercharger Carneys Point, NJ",
+   "type": "charger",
+   "lat": 39.685164,
+   "lon": -75.483439,
+   "address": "327 Slapes Corner Rd, Carneys Point, NJ 08069",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 7875,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_5856",
+   "name": "Supercharger Fairfield, CT",
+   "type": "charger",
+   "lat": 41.149854,
+   "lon": -73.247068,
+   "address": "696 Post Road, Fairfield, CT 06824",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 5856,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_5818",
+   "name": "Supercharger Rosedale, MD - Pulaski Hwy",
+   "type": "charger",
+   "lat": 39.33621,
+   "lon": -76.481351,
+   "address": "8731 Pulaski Hwy, Rosedale, MD 21237",
+   "stalls": 12,
+   "kw": 325,
+   "supercharge_info_id": 5818,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_8979",
+   "name": "Supercharger Bronx, NY - East Gun Hill Rd",
+   "type": "charger",
+   "lat": 40.863621,
+   "lon": -73.833859,
+   "address": "1750 East Gun Hill Rd, Bronx, NY 10469",
+   "stalls": 26,
+   "kw": 325,
+   "supercharge_info_id": 8979,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_9401",
+   "name": "Supercharger Greenbelt, MD",
+   "type": "charger",
+   "lat": 38.997117,
+   "lon": -76.892224,
+   "address": "6600 Capitol Dr, Greenbelt, MD 20770",
+   "stalls": 12,
+   "kw": 325,
+   "supercharge_info_id": 9401,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_5795",
+   "name": "Supercharger Cranbury, NJ - Forsgate Drive",
+   "type": "charger",
+   "lat": 40.345495,
+   "lon": -74.483726,
+   "address": "420 Forsgate Dr, East Windsor, NJ 08512",
+   "stalls": 16,
+   "kw": 250,
+   "supercharge_info_id": 5795,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_5783",
+   "name": "Supercharger Newark, DE - E Chestnut Hill Rd",
+   "type": "charger",
+   "lat": 39.66205,
+   "lon": -75.73563,
+   "address": "274 E Chestnut Hill Rd, Newark, DE 19713",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 5783,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_8198",
+   "name": "Supercharger Trumbull, CT",
+   "type": "charger",
+   "lat": 41.233918,
+   "lon": -73.150834,
+   "address": "120 Hawley Ln, Trumbull, CT 06611",
+   "stalls": 12,
+   "kw": 325,
+   "supercharge_info_id": 8198,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_6649",
+   "name": "Supercharger Bel Air, MD - Tobin Crossing",
+   "type": "charger",
+   "lat": 39.489165,
+   "lon": -76.256099,
+   "address": "2692 Tobin Crossing, Bel Air, MD 21015",
+   "stalls": 12,
+   "kw": 325,
+   "supercharge_info_id": 6649,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_4622",
+   "name": "Supercharger Little Ferry, NJ",
+   "type": "charger",
+   "lat": 40.85506,
+   "lon": -74.03333,
+   "address": "260 Bergen Turnpike, Little Ferry, NJ 07643",
+   "stalls": 20,
+   "kw": 325,
+   "supercharge_info_id": 4622,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_3719",
+   "name": "Supercharger Ashland, VA",
+   "type": "charger",
+   "lat": 37.745769,
+   "lon": -77.472412,
+   "address": "12341 Washington Hwy, Ashland, VA 23005",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 3719,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_7168",
+   "name": "Supercharger Woolwich Township, NJ",
+   "type": "charger",
+   "lat": 39.76066,
+   "lon": -75.303429,
+   "address": "123 Paulsboro Rd, Woolwich Township, NJ 08085",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 7168,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_9549",
+   "name": "Supercharger Fredericksburg, VA - Warrenton Rd",
+   "type": "charger",
+   "lat": 38.35511,
+   "lon": -77.510419,
+   "address": "830 Warrenton Rd, Fredericksburg, VA 22406",
+   "stalls": 16,
+   "kw": 325,
+   "supercharge_info_id": 9549,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_3618",
+   "name": "Supercharger Halifax, NC",
+   "type": "charger",
+   "lat": 36.36593,
+   "lon": -77.673915,
+   "address": "10401 NC-903, Halifax, NC 27839",
+   "stalls": 60,
+   "kw": 325,
+   "supercharge_info_id": 3618,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_3879",
+   "name": "Supercharger Summerton, SC",
+   "type": "charger",
+   "lat": 33.587091,
+   "lon": -80.357191,
+   "address": "500 Buff Blvd, Summerton, SC 29148",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 3879,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_9902",
+   "name": "Supercharger Brunswick, GA - Warren Mason Blvd",
+   "type": "charger",
+   "lat": 31.218143,
+   "lon": -81.523709,
+   "address": "211 Warren Mason Blvd, Brunswick, GA 31520",
+   "stalls": 16,
+   "kw": 325,
+   "supercharge_info_id": 9902,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_7670",
+   "name": "Supercharger Lumberton, NC - W 5th St",
+   "type": "charger",
+   "lat": 34.622532,
+   "lon": -79.049624,
+   "address": "2950 W 5th St, Lumberton, NC 28358",
+   "stalls": 16,
+   "kw": 250,
+   "supercharge_info_id": 7670,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_9916",
+   "name": "Supercharger Walterboro, SC - Cane Branch Rd",
+   "type": "charger",
+   "lat": 32.878252,
+   "lon": -80.71842,
+   "address": "59 Cane Branch Rd, Walterboro, SC 29488",
+   "stalls": 20,
+   "kw": 325,
+   "supercharge_info_id": 9916,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_8973",
+   "name": "Supercharger Richmond Hill, GA",
+   "type": "charger",
+   "lat": 31.932168,
+   "lon": -81.323309,
+   "address": "3651 US-17, Richmond Hill, GA 31324",
+   "stalls": 8,
+   "kw": 325,
+   "supercharge_info_id": 8973,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_7395",
+   "name": "Supercharger Hope Mills, NC",
+   "type": "charger",
+   "lat": 34.936913,
+   "lon": -78.922576,
+   "address": "630 Chicken Foot Rd, Hope Mills, NC 28348",
+   "stalls": 24,
+   "kw": 325,
+   "supercharge_info_id": 7395,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_8727",
+   "name": "Supercharger Ridgeland, SC - E Main St",
+   "type": "charger",
+   "lat": 32.479204,
+   "lon": -80.974186,
+   "address": "8205 E Main St, Ridgeland, SC 29936",
+   "stalls": 16,
+   "kw": 325,
+   "supercharge_info_id": 8727,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_9542",
+   "name": "Supercharger Stuart, FL - SW Lost River Rd",
+   "type": "charger",
+   "lat": 27.111067,
+   "lon": -80.25928,
+   "address": "7461 SW Lost River Rd, Stuart, FL 34997",
+   "stalls": 20,
+   "kw": 325,
+   "supercharge_info_id": 9542,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_3783",
+   "name": "Supercharger St. Augustine, FL - 2222 FL-16",
+   "type": "charger",
+   "lat": 29.916767,
+   "lon": -81.403482,
+   "address": "2222 FL-16, St. Augustine, FL 32084",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 3783,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_2329",
+   "name": "Supercharger Vero Beach, FL",
+   "type": "charger",
+   "lat": 27.64018,
+   "lon": -80.513508,
+   "address": "9050 20th St, Vero Beach, FL 32966",
+   "stalls": 8,
+   "kw": 250,
+   "supercharge_info_id": 2329,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_2468",
+   "name": "Supercharger Daytona Beach, FL",
+   "type": "charger",
+   "lat": 29.183299,
+   "lon": -81.078877,
+   "address": "2380 W International Speedway Blvd, Daytona Beach, FL 32114",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 2468,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_6041",
+   "name": "Supercharger Lantana, FL",
+   "type": "charger",
+   "lat": 26.587844,
+   "lon": -80.064215,
+   "address": "1201 W Lantana Rd, Lantana, FL 33462",
+   "stalls": 12,
+   "kw": 250,
+   "supercharge_info_id": 6041,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "SC_9896",
+   "name": "Supercharger Melbourne, FL - Norfolk Pkwy",
+   "type": "charger",
+   "lat": 28.038724,
+   "lon": -80.662643,
+   "address": "4305 Norfolk Pkwy, Melbourne, FL 32904",
+   "stalls": 20,
+   "kw": 325,
+   "supercharge_info_id": 9896,
+   "geo_quality": "supercharge.info",
+   "notes": "Planned stop from routing (greedy planner); not a locked pick"
+  },
+  {
+   "id": "FIELD_FLORENCE_MCLEOD",
+   "name": "McLeod Park (fenced off-leash area)",
+   "type": "field",
+   "lat": null,
+   "lon": null,
+   "address": "920 S Santiago Dr, Florence, SC",
+   "geo_quality": "not geocoded",
+   "notes": "Auditor pick for the Thursday daytime field; Nominatim match found by park name (McLeod Park, Wren Creek)"
+  },
+  {
+   "id": "FIELD_JAX_LOVES",
+   "name": "Love's Travel Stop dog park (fenced, 24 h)",
+   "type": "field",
+   "lat": 30.516044,
+   "lon": -81.632819,
+   "address": "12921 Duval Rd, Jacksonville, FL",
+   "geo_quality": "Nominatim",
+   "notes": "Auditor pick; Nominatim matched the Love's stop (approx)"
+  },
+  {
+   "id": "FIELD_WILSON",
+   "name": "Wilson Dog Park",
+   "type": "field",
+   "lat": null,
+   "lon": null,
+   "address": "1413 Lawndale Dr, Wilson, NC",
+   "geo_quality": "not geocoded",
+   "notes": "Auditor pick; vaccination proof required; hours not verified"
+  },
+  {
+   "id": "FIELD_POOLER_TRIPLETT",
+   "name": "Tom Triplett Park",
+   "type": "field",
+   "lat": null,
+   "lon": null,
+   "address": "100 Tom Triplett Rd, Pooler, GA",
+   "geo_quality": "not geocoded",
+   "notes": "Auditor pick; opens 8 AM"
+  },
+  {
+   "id": "FIELD_COLHTS_EDINBOROUGH",
+   "name": "Edinborough Park",
+   "type": "field",
+   "lat": null,
+   "lon": null,
+   "address": "800 Edinborough Dr, Colonial Heights, VA",
+   "geo_quality": "not geocoded",
+   "notes": "Auditor pick; off-leash rules unchecked; alt Floral Ave Park (1007 Floral Ave)"
+  },
+  {
+   "id": "TAKEOUT_JAX_WAFFLEHOUSE",
+   "name": "Waffle House (24 h)",
+   "type": "takeout",
+   "lat": 30.481358,
+   "lon": -81.646615,
+   "address": "1072 Airport Rd, Jacksonville, FL",
+   "geo_quality": "Nominatim",
+   "notes": "Auditor: 24 h"
+  },
+  {
+   "id": "TAKEOUT_POOLER_WAFFLEHOUSE",
+   "name": "Waffle House / IHOP / Wawa (24 h)",
+   "type": "takeout",
+   "lat": null,
+   "lon": null,
+   "address": "8 Stephen S Green Dr, Pooler, GA",
+   "geo_quality": "not geocoded",
+   "notes": "Auditor: Waffle House, IHOP 421 Pooler Pkwy, Wawa 1480 Pooler Pkwy open 24 h"
+  },
+  {
+   "id": "TAKEOUT_WILSON_WAFFLEHOUSE",
+   "name": "Waffle House (24 h)",
+   "type": "takeout",
+   "lat": null,
+   "lon": null,
+   "address": "4930 Raleigh Rd Pkwy W, Wilson, NC",
+   "geo_quality": "not geocoded",
+   "notes": "Auditor: 24 h; Circle K next door"
+  },
+  {
+   "id": "TAKEOUT_EMPORIA_HUNTBROS",
+   "name": "Hunt Brothers Pizza (24 h) / Cornerstone Market",
+   "type": "takeout",
+   "lat": null,
+   "lon": null,
+   "address": "501 W Atlantic St, Emporia, VA",
+   "geo_quality": "not geocoded",
+   "notes": "Auditor: 24 h; Taco Bell open until 1 AM"
+  },
+  {
+   "id": "TAKEOUT_COLHTS_TBD",
+   "name": "Takeout near Colonial Heights hotel (not verified)",
+   "type": "takeout",
+   "lat": null,
+   "lon": null,
+   "address": "near 403 E Roslyn Rd, Colonial Heights, VA",
+   "geo_quality": "not geocoded",
+   "notes": "Auditor did not verify food here; a Waffle House exists on C Ave (Nominatim)"
+  }
+ ],
+ "legs": [
+  {
+   "id": "ORIGIN>WED_A",
+   "to": "WED_A",
+   "day": "Wed",
+   "direction": "north",
+   "miles": 317.8,
+   "base_minutes": 356.1,
+   "planning_minutes": 292.0,
+   "kwh_at_2_3": 138.2,
+   "kwh_at_2_0": 158.9,
+   "planned_charge_stops_2_3": [
+    "SC_2276"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_DAYTONA_GATEWAY"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 2276,
+      "name": "Palm Coast, FL",
+      "route_mile": 240.0,
+      "arrive_soc": 0.151,
+      "charge_to_soc": 0.477
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 3842,
+      "name": "Daytona Beach, FL - Gateway North Dr",
+      "route_mile": 221.1,
+      "arrive_soc": 0.101,
+      "charge_to_soc": 0.596
+     }
+    ]
+   },
+   "standalone_start_soc": 1.0,
+   "from": "ORIGIN"
+  },
+  {
+   "id": "ORIGIN>WED_B",
+   "to": "WED_B",
+   "day": "Wed",
+   "direction": "north",
+   "miles": 270.0,
+   "base_minutes": 307.7,
+   "planning_minutes": 252.3,
+   "kwh_at_2_3": 117.4,
+   "kwh_at_2_0": 135.0,
+   "planned_charge_stops_2_3": [
+    "SC_2276"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_DAYTONA_GATEWAY"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 2276,
+      "name": "Palm Coast, FL",
+      "route_mile": 240.0,
+      "arrive_soc": 0.151,
+      "charge_to_soc": 0.308
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 3842,
+      "name": "Daytona Beach, FL - Gateway North Dr",
+      "route_mile": 221.1,
+      "arrive_soc": 0.101,
+      "charge_to_soc": 0.402
+     }
+    ]
+   },
+   "standalone_start_soc": 1.0,
+   "from": "ORIGIN"
+  },
+  {
+   "id": "ORIGIN>WED_C",
+   "to": "WED_C",
+   "day": "Wed",
+   "direction": "north",
+   "miles": 220.1,
+   "base_minutes": 251.7,
+   "planning_minutes": 206.4,
+   "kwh_at_2_3": 95.7,
+   "kwh_at_2_0": 110.0,
+   "planned_charge_stops_2_3": [],
+   "planned_charge_stops_2_0": [],
+   "planned_stops_detail": {
+    "base": [],
+    "cold": []
+   },
+   "standalone_start_soc": 1.0,
+   "from": "ORIGIN"
+  },
+  {
+   "id": "WED_A>FLORENCE",
+   "to": "FLORENCE",
+   "day": "Thu",
+   "direction": "north",
+   "miles": 292.7,
+   "base_minutes": 318.4,
+   "planning_minutes": 261.1,
+   "kwh_at_2_3": 127.3,
+   "kwh_at_2_0": 146.4,
+   "planned_charge_stops_2_3": [
+    "SC_3602"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_4160"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 3602,
+      "name": "St. George, SC",
+      "route_mile": 208.7,
+      "arrive_soc": 0.162,
+      "charge_to_soc": 0.499
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 4160,
+      "name": "Walterboro, SC",
+      "route_mile": 189.4,
+      "arrive_soc": 0.13,
+      "charge_to_soc": 0.622
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "WED_A"
+  },
+  {
+   "id": "WED_B>FLORENCE",
+   "to": "FLORENCE",
+   "day": "Thu",
+   "direction": "north",
+   "miles": 340.2,
+   "base_minutes": 379.3,
+   "planning_minutes": 311.0,
+   "kwh_at_2_3": 147.9,
+   "kwh_at_2_0": 170.1,
+   "planned_charge_stops_2_3": [
+    "SC_3580"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_2402"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 3580,
+      "name": "Yemassee, SC",
+      "route_mile": 212.7,
+      "arrive_soc": 0.148,
+      "charge_to_soc": 0.653
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 2402,
+      "name": "Hardeeville, SC",
+      "route_mile": 184.5,
+      "arrive_soc": 0.15,
+      "charge_to_soc": 0.8
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "WED_B"
+  },
+  {
+   "id": "WED_C>FLORENCE",
+   "to": "FLORENCE",
+   "day": "Thu",
+   "direction": "north",
+   "miles": 391.4,
+   "base_minutes": 435.2,
+   "planning_minutes": 356.9,
+   "kwh_at_2_3": 170.2,
+   "kwh_at_2_0": 195.7,
+   "planned_charge_stops_2_3": [
+    "SC_POOLER_PKWY"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_2429",
+    "SC_3602"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 7356,
+      "name": "Pooler, GA - Pooler Pkwy",
+      "route_mile": 221.9,
+      "arrive_soc": 0.116,
+      "charge_to_soc": 0.8
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 2429,
+      "name": "Brunswick, GA",
+      "route_mile": 156.8,
+      "arrive_soc": 0.263,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 3602,
+      "name": "St. George, SC",
+      "route_mile": 307.6,
+      "arrive_soc": 0.187,
+      "charge_to_soc": 0.544
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "WED_C"
+  },
+  {
+   "id": "FLORENCE>THU_A",
+   "to": "THU_A",
+   "day": "Thu",
+   "direction": "north",
+   "miles": 161.9,
+   "base_minutes": 187.0,
+   "planning_minutes": 153.3,
+   "kwh_at_2_3": 70.4,
+   "kwh_at_2_0": 81.0,
+   "planned_charge_stops_2_3": [],
+   "planned_charge_stops_2_0": [],
+   "planned_stops_detail": {
+    "base": [],
+    "cold": []
+   },
+   "standalone_start_soc": 0.8,
+   "from": "FLORENCE"
+  },
+  {
+   "id": "FLORENCE>THU_B",
+   "to": "THU_B",
+   "day": "Thu",
+   "direction": "north",
+   "miles": 232.0,
+   "base_minutes": 259.0,
+   "planning_minutes": 212.4,
+   "kwh_at_2_3": 100.9,
+   "kwh_at_2_0": 116.0,
+   "planned_charge_stops_2_3": [
+    "SC_WILSON"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_WILSON"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 5834,
+      "name": "Wilson, NC",
+      "route_mile": 160.3,
+      "arrive_soc": 0.233,
+      "charge_to_soc": 0.454
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 5834,
+      "name": "Wilson, NC",
+      "route_mile": 160.3,
+      "arrive_soc": 0.148,
+      "charge_to_soc": 0.492
+     }
+    ]
+   },
+   "standalone_start_soc": 0.8,
+   "from": "FLORENCE"
+  },
+  {
+   "id": "FLORENCE>THU_C",
+   "to": "THU_C",
+   "day": "Thu",
+   "direction": "north",
+   "miles": 274.0,
+   "base_minutes": 305.5,
+   "planning_minutes": 250.5,
+   "kwh_at_2_3": 119.1,
+   "kwh_at_2_0": 137.0,
+   "planned_charge_stops_2_3": [
+    "SC_WILSON"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_WILSON"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 5834,
+      "name": "Wilson, NC",
+      "route_mile": 160.3,
+      "arrive_soc": 0.233,
+      "charge_to_soc": 0.602
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 5834,
+      "name": "Wilson, NC",
+      "route_mile": 160.3,
+      "arrive_soc": 0.148,
+      "charge_to_soc": 0.663
+     }
+    ]
+   },
+   "standalone_start_soc": 0.8,
+   "from": "FLORENCE"
+  },
+  {
+   "id": "THU_A>DEST",
+   "to": "DEST",
+   "day": "Fri",
+   "direction": "north",
+   "miles": 557.6,
+   "base_minutes": 674.7,
+   "planning_minutes": 553.3,
+   "kwh_at_2_3": 242.5,
+   "kwh_at_2_0": 278.8,
+   "planned_charge_stops_2_3": [
+    "SC_4484",
+    "SC_8860"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_8864",
+    "SC_7875",
+    "SC_5856"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 4484,
+      "name": "Woodbridge, VA - Daniel Stuart Sq",
+      "route_mile": 225.6,
+      "arrive_soc": 0.103,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 8860,
+      "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+      "route_mile": 418.5,
+      "arrive_soc": 0.118,
+      "charge_to_soc": 0.692
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 8864,
+      "name": "Fredericksburg, VA - Falcon Dr",
+      "route_mile": 195.1,
+      "arrive_soc": 0.107,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 7875,
+      "name": "Carneys Point, NJ",
+      "route_mile": 360.7,
+      "arrive_soc": 0.127,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 5856,
+      "name": "Fairfield, CT",
+      "route_mile": 529.7,
+      "arrive_soc": 0.113,
+      "charge_to_soc": 0.314
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_A"
+  },
+  {
+   "id": "THU_B>DEST",
+   "to": "DEST",
+   "day": "Fri",
+   "direction": "north",
+   "miles": 483.8,
+   "base_minutes": 594.1,
+   "planning_minutes": 487.2,
+   "kwh_at_2_3": 210.3,
+   "kwh_at_2_0": 241.9,
+   "planned_charge_stops_2_3": [
+    "SC_5818",
+    "SC_8979"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_9401",
+    "SC_5795"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 5818,
+      "name": "Rosedale, MD - Pulaski Hwy",
+      "route_mile": 223.7,
+      "arrive_soc": 0.109,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 8979,
+      "name": "Bronx, NY - East Gun Hill Rd",
+      "route_mile": 416.5,
+      "arrive_soc": 0.118,
+      "charge_to_soc": 0.437
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 9401,
+      "name": "Greenbelt, MD",
+      "route_mile": 188.8,
+      "arrive_soc": 0.133,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 5795,
+      "name": "Cranbury, NJ - Forsgate Drive",
+      "route_mile": 359.5,
+      "arrive_soc": 0.106,
+      "charge_to_soc": 0.705
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_B"
+  },
+  {
+   "id": "THU_C>DEST",
+   "to": "DEST",
+   "day": "Fri",
+   "direction": "north",
+   "miles": 436.7,
+   "base_minutes": 549.6,
+   "planning_minutes": 450.7,
+   "kwh_at_2_3": 189.9,
+   "kwh_at_2_0": 218.4,
+   "planned_charge_stops_2_3": [
+    "SC_5783",
+    "SC_8198"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_6649",
+    "SC_4622"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 5783,
+      "name": "Newark, DE - E Chestnut Hill Rd",
+      "route_mile": 225.1,
+      "arrive_soc": 0.104,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 8198,
+      "name": "Trumbull, CT",
+      "route_mile": 418.1,
+      "arrive_soc": 0.118,
+      "charge_to_soc": 0.266
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 6649,
+      "name": "Bel Air, MD - Tobin Crossing",
+      "route_mile": 192.7,
+      "arrive_soc": 0.117,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 4622,
+      "name": "Little Ferry, NJ",
+      "route_mile": 356.3,
+      "arrive_soc": 0.135,
+      "charge_to_soc": 0.527
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_C"
+  },
+  {
+   "id": "DEST>THU_A",
+   "to": "THU_A",
+   "day": "Mon",
+   "direction": "south",
+   "miles": 560.3,
+   "base_minutes": 678.1,
+   "planning_minutes": 556.0,
+   "kwh_at_2_3": 243.6,
+   "kwh_at_2_0": 280.1,
+   "planned_charge_stops_2_3": [
+    "SC_5783",
+    "SC_3719"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7168",
+    "SC_9549",
+    "SC_3618"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 5783,
+      "name": "Newark, DE - E Chestnut Hill Rd",
+      "route_mile": 213.3,
+      "arrive_soc": 0.146,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 3719,
+      "name": "Ashland, VA",
+      "route_mile": 400.2,
+      "arrive_soc": 0.14,
+      "charge_to_soc": 0.766
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7168,
+      "name": "Woolwich Township, NJ",
+      "route_mile": 187.0,
+      "arrive_soc": 0.14,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9549,
+      "name": "Fredericksburg, VA - Warrenton Rd",
+      "route_mile": 358.3,
+      "arrive_soc": 0.104,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 3618,
+      "name": "Halifax, NC",
+      "route_mile": 510.2,
+      "arrive_soc": 0.183,
+      "charge_to_soc": 0.404
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "DEST"
+  },
+  {
+   "id": "DEST>THU_B",
+   "to": "THU_B",
+   "day": "Mon",
+   "direction": "south",
+   "miles": 486.0,
+   "base_minutes": 596.6,
+   "planning_minutes": 489.2,
+   "kwh_at_2_3": 211.3,
+   "kwh_at_2_0": 243.0,
+   "planned_charge_stops_2_3": [
+    "SC_5783",
+    "SC_3719"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7168",
+    "SC_9549"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 5783,
+      "name": "Newark, DE - E Chestnut Hill Rd",
+      "route_mile": 213.5,
+      "arrive_soc": 0.145,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 3719,
+      "name": "Ashland, VA",
+      "route_mile": 400.8,
+      "arrive_soc": 0.138,
+      "charge_to_soc": 0.501
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7168,
+      "name": "Woolwich Township, NJ",
+      "route_mile": 187.0,
+      "arrive_soc": 0.14,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9549,
+      "name": "Fredericksburg, VA - Warrenton Rd",
+      "route_mile": 358.3,
+      "arrive_soc": 0.104,
+      "charge_to_soc": 0.719
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "DEST"
+  },
+  {
+   "id": "DEST>THU_C",
+   "to": "THU_C",
+   "day": "Mon",
+   "direction": "south",
+   "miles": 439.2,
+   "base_minutes": 552.8,
+   "planning_minutes": 453.3,
+   "kwh_at_2_3": 191.0,
+   "kwh_at_2_0": 219.6,
+   "planned_charge_stops_2_3": [
+    "SC_5783",
+    "SC_3719"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7168",
+    "SC_9549"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 5783,
+      "name": "Newark, DE - E Chestnut Hill Rd",
+      "route_mile": 213.5,
+      "arrive_soc": 0.145,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 3719,
+      "name": "Ashland, VA",
+      "route_mile": 400.8,
+      "arrive_soc": 0.138,
+      "charge_to_soc": 0.335
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7168,
+      "name": "Woolwich Township, NJ",
+      "route_mile": 187.0,
+      "arrive_soc": 0.14,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9549,
+      "name": "Fredericksburg, VA - Warrenton Rd",
+      "route_mile": 358.3,
+      "arrive_soc": 0.104,
+      "charge_to_soc": 0.529
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "DEST"
+  },
+  {
+   "id": "THU_A>TUE_A",
+   "to": "TUE_A",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 162.6,
+   "base_minutes": 187.3,
+   "planning_minutes": 153.6,
+   "kwh_at_2_3": 70.7,
+   "kwh_at_2_0": 81.3,
+   "planned_charge_stops_2_3": [],
+   "planned_charge_stops_2_0": [],
+   "planned_stops_detail": {
+    "base": [],
+    "cold": []
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_A"
+  },
+  {
+   "id": "THU_A>TUE_B",
+   "to": "TUE_B",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 332.9,
+   "base_minutes": 369.9,
+   "planning_minutes": 303.3,
+   "kwh_at_2_3": 144.7,
+   "kwh_at_2_0": 166.4,
+   "planned_charge_stops_2_3": [
+    "SC_3879"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_FLORENCE_BUCEES",
+    "SC_2402"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 3879,
+      "name": "Summerton, SC",
+      "route_mile": 214.0,
+      "arrive_soc": 0.144,
+      "charge_to_soc": 0.621
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 3974,
+      "name": "Florence, SC - N Williston Rd",
+      "route_mile": 151.3,
+      "arrive_soc": 0.285,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 2402,
+      "name": "Hardeeville, SC",
+      "route_mile": 316.9,
+      "arrive_soc": 0.127,
+      "charge_to_soc": 0.266
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_A"
+  },
+  {
+   "id": "THU_A>TUE_C",
+   "to": "TUE_C",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 452.9,
+   "base_minutes": 498.7,
+   "planning_minutes": 409.0,
+   "kwh_at_2_3": 196.9,
+   "kwh_at_2_0": 226.4,
+   "planned_charge_stops_2_3": [
+    "SC_3879",
+    "SC_9902"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_FLORENCE_BUCEES",
+    "SC_2402"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 3879,
+      "name": "Summerton, SC",
+      "route_mile": 214.0,
+      "arrive_soc": 0.144,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9902,
+      "name": "Brunswick, GA - Warren Mason Blvd",
+      "route_mile": 398.5,
+      "arrive_soc": 0.148,
+      "charge_to_soc": 0.394
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 3974,
+      "name": "Florence, SC - N Williston Rd",
+      "route_mile": 151.3,
+      "arrive_soc": 0.285,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 2402,
+      "name": "Hardeeville, SC",
+      "route_mile": 316.9,
+      "arrive_soc": 0.127,
+      "charge_to_soc": 0.755
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_A"
+  },
+  {
+   "id": "THU_B>TUE_A",
+   "to": "TUE_A",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 232.2,
+   "base_minutes": 258.7,
+   "planning_minutes": 212.1,
+   "kwh_at_2_3": 101.0,
+   "kwh_at_2_0": 116.1,
+   "planned_charge_stops_2_3": [
+    "SC_FLORENCE_BUCEES"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7670"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 3974,
+      "name": "Florence, SC - N Williston Rd",
+      "route_mile": 221.1,
+      "arrive_soc": 0.118,
+      "charge_to_soc": 0.24
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7670,
+      "name": "Lumberton, NC - W 5th St",
+      "route_mile": 175.8,
+      "arrive_soc": 0.185,
+      "charge_to_soc": 0.43
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_B"
+  },
+  {
+   "id": "THU_B>TUE_B",
+   "to": "TUE_B",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 402.5,
+   "base_minutes": 441.3,
+   "planning_minutes": 361.9,
+   "kwh_at_2_3": 175.0,
+   "kwh_at_2_0": 201.2,
+   "planned_charge_stops_2_3": [
+    "SC_FLORENCE_BUCEES"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7670",
+    "SC_9916"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 3974,
+      "name": "Florence, SC - N Williston Rd",
+      "route_mile": 221.1,
+      "arrive_soc": 0.118,
+      "charge_to_soc": 0.8
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7670,
+      "name": "Lumberton, NC - W 5th St",
+      "route_mile": 175.8,
+      "arrive_soc": 0.185,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9916,
+      "name": "Walterboro, SC - Cane Branch Rd",
+      "route_mile": 338.3,
+      "arrive_soc": 0.139,
+      "charge_to_soc": 0.462
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_B"
+  },
+  {
+   "id": "THU_B>TUE_C",
+   "to": "TUE_C",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 522.5,
+   "base_minutes": 570.2,
+   "planning_minutes": 467.5,
+   "kwh_at_2_3": 227.2,
+   "kwh_at_2_0": 261.3,
+   "planned_charge_stops_2_3": [
+    "SC_FLORENCE_BUCEES",
+    "SC_8973"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7670",
+    "SC_9916",
+    "SC_9902"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 3974,
+      "name": "Florence, SC - N Williston Rd",
+      "route_mile": 221.1,
+      "arrive_soc": 0.118,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 8973,
+      "name": "Richmond Hill, GA",
+      "route_mile": 416.7,
+      "arrive_soc": 0.109,
+      "charge_to_soc": 0.576
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7670,
+      "name": "Lumberton, NC - W 5th St",
+      "route_mile": 175.8,
+      "arrive_soc": 0.185,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9916,
+      "name": "Walterboro, SC - Cane Branch Rd",
+      "route_mile": 338.3,
+      "arrive_soc": 0.139,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9902,
+      "name": "Brunswick, GA - Warren Mason Blvd",
+      "route_mile": 468.2,
+      "arrive_soc": 0.272,
+      "charge_to_soc": 0.423
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_B"
+  },
+  {
+   "id": "THU_C>TUE_A",
+   "to": "TUE_A",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 274.6,
+   "base_minutes": 305.9,
+   "planning_minutes": 250.9,
+   "kwh_at_2_3": 119.4,
+   "kwh_at_2_0": 137.3,
+   "planned_charge_stops_2_3": [
+    "SC_7670"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7395"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 7670,
+      "name": "Lumberton, NC - W 5th St",
+      "route_mile": 218.3,
+      "arrive_soc": 0.128,
+      "charge_to_soc": 0.4
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7395,
+      "name": "Hope Mills, NC",
+      "route_mile": 194.1,
+      "arrive_soc": 0.111,
+      "charge_to_soc": 0.528
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_C"
+  },
+  {
+   "id": "THU_C>TUE_B",
+   "to": "TUE_B",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 444.9,
+   "base_minutes": 488.5,
+   "planning_minutes": 400.6,
+   "kwh_at_2_3": 193.4,
+   "kwh_at_2_0": 222.5,
+   "planned_charge_stops_2_3": [
+    "SC_7670",
+    "SC_8727"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7395",
+    "SC_3602"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 7670,
+      "name": "Lumberton, NC - W 5th St",
+      "route_mile": 218.3,
+      "arrive_soc": 0.128,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 8727,
+      "name": "Ridgeland, SC - E Main St",
+      "route_mile": 413.4,
+      "arrive_soc": 0.11,
+      "charge_to_soc": 0.313
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7395,
+      "name": "Hope Mills, NC",
+      "route_mile": 194.1,
+      "arrive_soc": 0.111,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 3602,
+      "name": "St. George, SC",
+      "route_mile": 357.4,
+      "arrive_soc": 0.136,
+      "charge_to_soc": 0.557
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_C"
+  },
+  {
+   "id": "THU_C>TUE_C",
+   "to": "TUE_C",
+   "day": "Tue",
+   "direction": "south",
+   "miles": 564.9,
+   "base_minutes": 617.4,
+   "planning_minutes": 506.3,
+   "kwh_at_2_3": 245.6,
+   "kwh_at_2_0": 282.5,
+   "planned_charge_stops_2_3": [
+    "SC_7670",
+    "SC_8727"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_7395",
+    "SC_3602",
+    "SC_9902"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 7670,
+      "name": "Lumberton, NC - W 5th St",
+      "route_mile": 218.3,
+      "arrive_soc": 0.128,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 8727,
+      "name": "Ridgeland, SC - E Main St",
+      "route_mile": 413.4,
+      "arrive_soc": 0.11,
+      "charge_to_soc": 0.738
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 7395,
+      "name": "Hope Mills, NC",
+      "route_mile": 194.1,
+      "arrive_soc": 0.111,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 3602,
+      "name": "St. George, SC",
+      "route_mile": 357.4,
+      "arrive_soc": 0.136,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9902,
+      "name": "Brunswick, GA - Warren Mason Blvd",
+      "route_mile": 510.7,
+      "arrive_soc": 0.177,
+      "charge_to_soc": 0.423
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "THU_C"
+  },
+  {
+   "id": "TUE_A>ORIGIN",
+   "to": "ORIGIN",
+   "day": "Wed-ret",
+   "direction": "south",
+   "miles": 611.1,
+   "base_minutes": 672.4,
+   "planning_minutes": 551.4,
+   "kwh_at_2_3": 265.7,
+   "kwh_at_2_0": 305.6,
+   "planned_charge_stops_2_3": [
+    "SC_8973",
+    "SC_2276",
+    "SC_9542"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_8973",
+    "SC_3783",
+    "SC_2329"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 8973,
+      "name": "Richmond Hill, GA",
+      "route_mile": 186.7,
+      "arrive_soc": 0.24,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 2276,
+      "name": "Palm Coast, FL",
+      "route_mile": 371.1,
+      "arrive_soc": 0.148,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 9542,
+      "name": "Stuart, FL - SW Lost River Rd",
+      "route_mile": 550.9,
+      "arrive_soc": 0.165,
+      "charge_to_soc": 0.417
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 8973,
+      "name": "Richmond Hill, GA",
+      "route_mile": 186.7,
+      "arrive_soc": 0.141,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 3783,
+      "name": "St. Augustine, FL - 2222 FL-16",
+      "route_mile": 338.0,
+      "arrive_soc": 0.185,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 2329,
+      "name": "Vero Beach, FL",
+      "route_mile": 508.8,
+      "arrive_soc": 0.106,
+      "charge_to_soc": 0.621
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "TUE_A"
+  },
+  {
+   "id": "TUE_B>ORIGIN",
+   "to": "ORIGIN",
+   "day": "Wed-ret",
+   "direction": "south",
+   "miles": 439.6,
+   "base_minutes": 488.0,
+   "planning_minutes": 400.1,
+   "kwh_at_2_3": 191.1,
+   "kwh_at_2_0": 219.8,
+   "planned_charge_stops_2_3": [
+    "SC_2468",
+    "SC_6041"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_3783",
+    "SC_2329"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 2468,
+      "name": "Daytona Beach, FL",
+      "route_mile": 221.2,
+      "arrive_soc": 0.118,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 6041,
+      "name": "Lantana, FL",
+      "route_mile": 418.9,
+      "arrive_soc": 0.101,
+      "charge_to_soc": 0.277
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 3783,
+      "name": "St. Augustine, FL - 2222 FL-16",
+      "route_mile": 166.2,
+      "arrive_soc": 0.225,
+      "charge_to_soc": 0.8
+     },
+     {
+      "supercharge_info_id": 2329,
+      "name": "Vero Beach, FL",
+      "route_mile": 337.0,
+      "arrive_soc": 0.106,
+      "charge_to_soc": 0.621
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "TUE_B"
+  },
+  {
+   "id": "TUE_C>ORIGIN",
+   "to": "ORIGIN",
+   "day": "Wed-ret",
+   "direction": "south",
+   "miles": 319.7,
+   "base_minutes": 358.9,
+   "planning_minutes": 294.3,
+   "kwh_at_2_3": 139.0,
+   "kwh_at_2_0": 159.8,
+   "planned_charge_stops_2_3": [
+    "SC_2329"
+   ],
+   "planned_charge_stops_2_0": [
+    "SC_9896"
+   ],
+   "planned_stops_detail": {
+    "base": [
+     {
+      "supercharge_info_id": 2329,
+      "name": "Vero Beach, FL",
+      "route_mile": 216.8,
+      "arrive_soc": 0.134,
+      "charge_to_soc": 0.566
+     }
+    ],
+    "cold": [
+     {
+      "supercharge_info_id": 9896,
+      "name": "Melbourne, FL - Norfolk Pkwy",
+      "route_mile": 187.0,
+      "arrive_soc": 0.14,
+      "charge_to_soc": 0.743
+     }
+    ]
+   },
+   "standalone_start_soc": 0.9,
+   "from": "TUE_C"
+  }
+ ],
+ "days": [
+  {
+   "id": "WED",
+   "date": "2026-12-16",
+   "weekday": "Wednesday",
+   "direction": "north",
+   "locked": true,
+   "depart_local": "16:15 (assumed; owner said after ~4 PM)",
+   "from_node": "ORIGIN",
+   "via": null,
+   "options": [
+    {
+     "letter": "A",
+     "node": "WED_A",
+     "label": "North Jacksonville / Airport (Tru Jacksonville Airport I-95)",
+     "locked_approx_miles": 311,
+     "locked_hours": "4.5-5"
+    },
+    {
+     "letter": "B",
+     "node": "WED_B",
+     "label": "St. Augustine area (hotel TBD)",
+     "locked_approx_miles": 277,
+     "locked_hours": "4.2-4.5"
+    },
+    {
+     "letter": "C",
+     "node": "WED_C",
+     "label": "Daytona Beach area (hotel TBD)",
+     "locked_approx_miles": 210,
+     "locked_hours": "3.2-3.5"
+    }
+   ],
+   "notes": "Entire day is after dark (sunset ~5:29 PM). Walk Nash before leaving."
+  },
+  {
+   "id": "THU",
+   "date": "2026-12-17",
+   "weekday": "Thursday",
+   "direction": "north",
+   "locked": true,
+   "depart_local": "08:00 (assumed)",
+   "from_node": "previous overnight",
+   "via": "FLORENCE",
+   "via_block_minutes": 90,
+   "options": [
+    {
+     "letter": "A",
+     "node": "THU_A",
+     "label": "Wilson NC (Hampton Inn)"
+    },
+    {
+     "letter": "B",
+     "node": "THU_B",
+     "label": "Emporia VA (Hampton Inn)"
+    },
+    {
+     "letter": "C",
+     "node": "THU_C",
+     "label": "Colonial Heights VA (Hampton Inn Petersburg-Southpark)"
+    }
+   ],
+   "notes": "Live work stop at Florence Magnolia Mall Supercharger (cabin, Camp Mode, phone hotspot; bed is not allowed for passengers or pets). Option letters assume the order given: A Wilson, B Emporia, C Colonial Heights."
+  },
+  {
+   "id": "FRI",
+   "date": "2026-12-18",
+   "weekday": "Friday",
+   "direction": "north",
+   "locked": true,
+   "depart_local": "06:30 (lock 6:00-6:30 AM)",
+   "from_node": "Thursday overnight",
+   "via": null,
+   "options": [
+    {
+     "letter": "-",
+     "node": "DEST",
+     "label": "9 Dayton Rd, Bethany CT"
+    }
+   ],
+   "arrival_target_local": "17:00 (assumed)",
+   "notes": "Sunset in Bethany ~4:24 PM; early-departure lock."
+  },
+  {
+   "id": "MON",
+   "date": "2026-12-28",
+   "weekday": "Monday",
+   "direction": "south",
+   "depart_local": "08:00",
+   "from_node": "DEST",
+   "via": null,
+   "options": [
+    {
+     "letter": "A",
+     "node": "THU_C",
+     "label": "Colonial Heights VA"
+    },
+    {
+     "letter": "B",
+     "node": "THU_B",
+     "label": "Emporia VA"
+    },
+    {
+     "letter": "C",
+     "node": "THU_A",
+     "label": "Wilson NC"
+    }
+   ]
+  },
+  {
+   "id": "TUE",
+   "date": "2026-12-29",
+   "weekday": "Tuesday",
+   "direction": "south",
+   "depart_local": "07:00",
+   "from_node": "Monday night",
+   "via": null,
+   "rule": "Tuesday ALWAYS ends at a second hotel (no push-home).",
+   "options": [
+    {
+     "letter": "A",
+     "node": "TUE_A",
+     "label": "Florence SC"
+    },
+    {
+     "letter": "B",
+     "node": "TUE_B",
+     "label": "Pooler GA (Hampton Savannah Airport)"
+    },
+    {
+     "letter": "C",
+     "node": "TUE_C",
+     "label": "North Jacksonville (Tru Airport)"
+    }
+   ]
+  },
+  {
+   "id": "WEDR",
+   "date": "2026-12-30",
+   "weekday": "Wednesday",
+   "direction": "south",
+   "depart_local": "08:30 (assumed)",
+   "from_node": "Tuesday night",
+   "via": null,
+   "options": [
+    {
+     "letter": "-",
+     "node": "ORIGIN",
+     "label": "Home, Deerfield Beach"
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "id": "SOFT_LIMIT_8_5H",
+   "name": "8.5-hour soft limit",
+   "status": "locked",
+   "applies_to": [
+    "WED",
+    "THU",
+    "FRI",
+    "MON",
+    "TUE",
+    "WEDR"
+   ],
+   "metric": "driving_hours (planning minutes); switchable to driving+charging+work block",
+   "threshold_hours": 8.5,
+   "severity": "hard",
+   "consequence": {
+    "WED": "Arrive after Brody's bedtime and Thursday starts late; pick a shorter option.",
+    "THU": "Second hotel is too far: add a night (reach Bethany Sat Dec 19) or drop the 90-min Florence work block.",
+    "FRI": "Bethany arrival late and in the dark: add a Friday night stop and arrive Saturday.",
+    "MON": "Too far for the first night: use Colonial Heights or add a night.",
+    "TUE": "No push-home allowed: use a closer second hotel or accept an extra night.",
+    "WEDR": "Not a second-hotel night: pick a closer Tuesday hotel (Pooler or N Jax)."
+   }
+  },
+  {
+   "id": "TUESDAY_SECOND_HOTEL",
+   "name": "Tuesday second hotel only",
+   "status": "locked",
+   "applies_to": [
+    "TUE"
+   ],
+   "description": "Tuesday (return) always ends at a second hotel; never push home from Colonial Heights (884 mi).",
+   "severity": "rule",
+   "consequence": "Any Tuesday leg over 8.5 h needs an extra night."
+  },
+  {
+   "id": "FRIDAY_EARLY_LOCK",
+   "name": "Friday early-departure lock",
+   "status": "locked (stated for Colonial Heights; applied to all Thursday overnights)",
+   "applies_to": [
+    "FRI"
+   ],
+   "depart_local_window": [
+    "06:00",
+    "06:30"
+   ],
+   "min_rest_minutes": 480,
+   "arrival_soft_local": "17:00",
+   "arrival_hard_local": "19:00",
+   "severity": "soft/hard",
+   "consequence": "Rest under 8 h before 6:30 AM, or Bethany arrival after 5 PM (dark; after 7 PM = lock failed)."
+  },
+  {
+   "id": "DAYLIGHT_FIELDS",
+   "name": "Dog fields daytime only",
+   "status": "locked",
+   "applies_to": [
+    "WED",
+    "THU",
+    "FRI",
+    "MON",
+    "TUE",
+    "WEDR"
+   ],
+   "block_minutes": 20,
+   "placement": "midpoint of the day",
+   "daylight": "sunrise to sunset at route midpoint (NOAA formula, Eastern)",
+   "sunset_reference": {
+    "2026-12-16 Deerfield": "17:29",
+    "2026-12-18 Colonial Heights-Bethany": "~16:37-16:41",
+    "2026-12-30 Deerfield": "17:37"
+   },
+   "severity": "soft",
+   "consequence": "No field that day: walk Nash before leaving or use leashed walks at a lit lot."
+  },
+  {
+   "id": "SOC_FLOOR",
+   "name": "Arrival charge",
+   "status": "locked",
+   "min_soc": 0.1,
+   "flag_below_soc": 0.2,
+   "charge_window": [
+    0.1,
+    0.8
+   ],
+   "planning_arrival_soc_when_charging": 0.2,
+   "severity": "soft (hard if <10%)",
+   "consequence": "No buffer for a full or slow charger: add a top-up stop (~15-30 min) or accept the risk."
+  },
+  {
+   "id": "SUPERCHARGER_PROXIMITY",
+   "name": "Supercharger near every hotel",
+   "status": "locked",
+   "max_hotel_to_supercharger_miles": 3.5,
+   "description": "Hotels within a few minutes of a Supercharger. Routed: Jax 0.5 mi, Emporia 0.7, CH 0.9, Wilson 2.9, Pooler 2.5 (Auditor hotel-to-charger drive of 4-6 min)."
+  },
+  {
+   "id": "TAKEOUT",
+   "name": "All food is takeout",
+   "status": "locked",
+   "block_minutes": 25,
+   "assumption": true
+  },
+  {
+   "id": "DOG_FRIENDLY_HOTEL",
+   "name": "Hotel must take a dog and a cat",
+   "status": "locked",
+   "notes": "Hampton Pooler/Richmond Hill/CH and Tru Jacksonville: 75 lb, $75. Tru Wilson 50 lb cap; Tru Savannah dogs only 25 lb (excluded); Emporia cap unconfirmed. Nash weight unknown."
+  }
+ ]
+}

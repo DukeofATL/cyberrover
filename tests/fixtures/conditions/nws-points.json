@@ -1,0 +1,10 @@
+{
+  "properties": {
+    "gridId": "MLB",
+    "gridX": 37,
+    "gridY": 99,
+    "forecastHourly": "https://api.weather.gov/gridpoints/MLB/37,99/forecast/hourly",
+    "timeZone": "America/New_York",
+    "relativeLocation": { "properties": { "city": "Daytona Beach", "state": "FL" } }
+  }
+}
