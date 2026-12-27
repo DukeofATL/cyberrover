@@ -512,6 +512,39 @@
         ]
       },
       "note": "Dec 26 2026, Nate's B: the same Cuomo Bridge and North Brunswick route, ending at the Hilton in Newark DE. North Brunswick to 75%, so the truck still has about 20% when it reaches the Abingdon Wawa Sunday morning."
+    },
+    {
+      "id": "DEST>MON_LQ",
+      "from": "DEST",
+      "to": "MON_LQ",
+      "variant": "BYPASS",
+      "miles": 281.0,
+      "base_minutes": 338.0,
+      "i95_miles": 242.7,
+      "i95_base_minutes": 290.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 155.0,
+            "arrive_soc": 0.27,
+            "charge_to_soc": 0.75,
+            "charge_to_min": 0.75
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 155.0,
+            "arrive_soc": 0.27,
+            "charge_to_soc": 0.75,
+            "charge_to_min": 0.75
+          }
+        ]
+      },
+      "note": "Dec 26 2026, 11:06 PM: the truck's route (Cuomo Bridge, no GWB), North Brunswick Milltown Rd at about 11:45 PM with 27%, charge to 75%, La Quinta Aberdeen at about 2:30 AM with about 22%."
     }
   ]
 }
