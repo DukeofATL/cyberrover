@@ -20,7 +20,8 @@ describe("food spots at every stop", () => {
   it("every planned food stop has at least three places open when you get there", () => {
     for (const day of DAY_ORDER) {
       for (const stop of daySchedule(plan, APP_DEFAULTS, day).stops) {
-        if (!stop.food) continue;
+        // Halftime picks the stop nearest the middle of Sunday; with nothing scouted there it shows Find food links.
+        if (!stop.food || (stop.halftime && placesFor(stop.nodeId).food == null)) continue;
         const rows = foodAt(placesFor(stop.nodeId).food, stop.arriveAbs, Math.max(stop.departAbs, stop.arriveAbs));
         const open = rows.filter((r) => r.state === "open" || r.state === "closing");
         expect(open.length, `${day} ${stop.name}`).toBeGreaterThanOrEqual(3);

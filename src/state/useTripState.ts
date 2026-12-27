@@ -15,6 +15,7 @@ function isClock(value: unknown): value is string {
 const LIVE_SHORT_KEY = "cyberrover-live-santee-v1";
 const LIVE_130_KEY = "cyberrover-live-130-v1";
 const THU_PUSH_KEY = "cyberrover-thu-push-v1";
+const HOME_EARLY_KEY = "cyberrover-home-early-v1";
 
 function load(): PlanInput {
   try {
@@ -40,6 +41,14 @@ function load(): PlanInput {
     if (localStorage.getItem(THU_PUSH_KEY) !== "done") {
       parsed.selections = { ...APP_DEFAULTS.selections, ...(parsed.selections ?? {}), THU: "B" };
       localStorage.setItem(THU_PUSH_KEY, "done");
+    }
+    // Dec 26, 8:58 PM: leaving Bethany now. About four hours tonight, ten to eleven Sunday with a 90-minute halftime,
+    // five to six Monday. Saturday 9:00 PM to Newark DE, Sunday to Pooler, home Monday.
+    if (localStorage.getItem(HOME_EARLY_KEY) !== "done") {
+      parsed.departures = { ...APP_DEFAULTS.departures, ...(parsed.departures ?? {}), MON: "21:00", TUE: "08:30", WEDR: "08:30" };
+      parsed.selections = { ...APP_DEFAULTS.selections, ...(parsed.selections ?? {}), MON: "B", TUE: "B" };
+      parsed.halftime = { TUE: 90 };
+      localStorage.setItem(HOME_EARLY_KEY, "done");
     }
     return parseInput(parsed);
   } catch {
@@ -79,6 +88,12 @@ export function parseInput(parsed: Partial<PlanInput>): PlanInput {
       isClock(parsed.workWindow?.start) && isClock(parsed.workWindow?.end)
         ? { start: parsed.workWindow.start, end: parsed.workWindow.end }
         : { ...APP_DEFAULTS.workWindow! },
+    halftime:
+      parsed.halftime && typeof parsed.halftime === "object"
+        ? Object.fromEntries(
+            Object.entries(parsed.halftime).filter(([day, min]) => (DAY_ORDER as string[]).includes(day) && typeof min === "number" && min >= 0 && min <= 240),
+          )
+        : { ...APP_DEFAULTS.halftime },
   };
 }
 

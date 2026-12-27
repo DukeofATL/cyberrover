@@ -969,6 +969,17 @@
       "geo_quality": "Google Places, Dec 17 2026",
       "role": null,
       "kw": 150
+    },
+    {
+      "id": "MON_NJ",
+      "name": "Hampton Inn Cranbury",
+      "type": "hotel",
+      "lat": 40.325163,
+      "lon": -74.501081,
+      "address": "1261 S River Rd, Cranbury, NJ 08512",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Saturday night C on the way home (added Dec 26)",
+      "phone": "609-642-6440"
     }
   ],
   "legs": [

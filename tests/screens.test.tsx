@@ -227,6 +227,12 @@ describe("what-if on Traverse", () => {
 
   it("opens a pick from Options on the map without changing the plan", async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    // Before the trip, so Thursday's night is still open to change.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T12:00:00-05:00"));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     localStorage.clear();
     const el = document.createElement("div");
     document.body.appendChild(el);

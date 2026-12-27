@@ -659,6 +659,772 @@
         ]
       },
       "note": "Dec 17 2026: Colonial Heights to Bethany less the first 229 miles."
+    },
+    {
+      "id": "THU_MD>TUE_A",
+      "from": "THU_MD",
+      "to": "TUE_A",
+      "fixed": true,
+      "miles": 427.4,
+      "base_minutes": 467.1,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Colonial Heights, VA - 1270 Temple Ave",
+            "route_mile": 154.5,
+            "arrive_soc": 0.339,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Wilson, NC",
+            "route_mile": 268.5,
+            "arrive_soc": 0.312,
+            "charge_to_soc": 0.88
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Colonial Heights, VA - 1270 Temple Ave",
+            "route_mile": 154.5,
+            "arrive_soc": 0.339,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Wilson, NC",
+            "route_mile": 268.5,
+            "arrive_soc": 0.312,
+            "charge_to_soc": 0.88
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "THU_MD>TUE_B",
+      "from": "THU_MD",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 596.4,
+      "base_minutes": 651.8,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Colonial Heights, VA - 1270 Temple Ave",
+            "route_mile": 154.5,
+            "arrive_soc": 0.339,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Wilson, NC",
+            "route_mile": 268.5,
+            "arrive_soc": 0.312,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7670,
+            "name": "Lumberton, NC - W 5th St",
+            "route_mile": 371.1,
+            "arrive_soc": 0.361,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3602,
+            "name": "St. George, SC",
+            "route_mile": 510.2,
+            "arrive_soc": 0.205,
+            "charge_to_soc": 0.569
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Colonial Heights, VA - 1270 Temple Ave",
+            "route_mile": 154.5,
+            "arrive_soc": 0.339,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Wilson, NC",
+            "route_mile": 268.5,
+            "arrive_soc": 0.312,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7670,
+            "name": "Lumberton, NC - W 5th St",
+            "route_mile": 371.1,
+            "arrive_soc": 0.361,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3602,
+            "name": "St. George, SC",
+            "route_mile": 510.2,
+            "arrive_soc": 0.205,
+            "charge_to_soc": 0.569
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "THU_MD>TUE_C",
+      "from": "THU_MD",
+      "to": "TUE_C",
+      "fixed": true,
+      "miles": 717.7,
+      "base_minutes": 784.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Colonial Heights, VA - 1270 Temple Ave",
+            "route_mile": 154.5,
+            "arrive_soc": 0.339,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Wilson, NC",
+            "route_mile": 268.5,
+            "arrive_soc": 0.312,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7670,
+            "name": "Lumberton, NC - W 5th St",
+            "route_mile": 371.1,
+            "arrive_soc": 0.361,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3602,
+            "name": "St. George, SC",
+            "route_mile": 510.2,
+            "arrive_soc": 0.205,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 2402,
+            "name": "Hardeeville, SC",
+            "route_mile": 583.0,
+            "arrive_soc": 0.488,
+            "charge_to_soc": 0.776
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Colonial Heights, VA - 1270 Temple Ave",
+            "route_mile": 154.5,
+            "arrive_soc": 0.339,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Wilson, NC",
+            "route_mile": 268.5,
+            "arrive_soc": 0.312,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7670,
+            "name": "Lumberton, NC - W 5th St",
+            "route_mile": 371.1,
+            "arrive_soc": 0.361,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3602,
+            "name": "St. George, SC",
+            "route_mile": 510.2,
+            "arrive_soc": 0.205,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 2402,
+            "name": "Hardeeville, SC",
+            "route_mile": 583.0,
+            "arrive_soc": 0.488,
+            "charge_to_soc": 0.776
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "THU_DE>TUE_A",
+      "from": "THU_DE",
+      "to": "TUE_A",
+      "fixed": true,
+      "miles": 503.6,
+      "base_minutes": 550.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 8864,
+            "name": "Fredericksburg, VA - Falcon Dr",
+            "route_mile": 159.2,
+            "arrive_soc": 0.319,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 293.2,
+            "arrive_soc": 0.227,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 423.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 8864,
+            "name": "Fredericksburg, VA - Falcon Dr",
+            "route_mile": 159.2,
+            "arrive_soc": 0.319,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 293.2,
+            "arrive_soc": 0.227,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 423.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "THU_DE>TUE_B",
+      "from": "THU_DE",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 672.6,
+      "base_minutes": 735.1,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 8864,
+            "name": "Fredericksburg, VA - Falcon Dr",
+            "route_mile": 159.2,
+            "arrive_soc": 0.319,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 293.2,
+            "arrive_soc": 0.227,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 423.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 503.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 642.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 8864,
+            "name": "Fredericksburg, VA - Falcon Dr",
+            "route_mile": 159.2,
+            "arrive_soc": 0.319,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 293.2,
+            "arrive_soc": 0.227,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 423.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 503.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 642.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "THU_DE>TUE_C",
+      "from": "THU_DE",
+      "to": "TUE_C",
+      "fixed": true,
+      "miles": 793.9,
+      "base_minutes": 867.7,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 8864,
+            "name": "Fredericksburg, VA - Falcon Dr",
+            "route_mile": 159.2,
+            "arrive_soc": 0.319,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 293.2,
+            "arrive_soc": 0.227,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 423.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 503.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 642.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 8864,
+            "name": "Fredericksburg, VA - Falcon Dr",
+            "route_mile": 159.2,
+            "arrive_soc": 0.319,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 293.2,
+            "arrive_soc": 0.227,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 423.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 503.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 642.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "MON_NJ>TUE_A",
+      "from": "MON_NJ",
+      "to": "TUE_A",
+      "fixed": true,
+      "miles": 583.6,
+      "base_minutes": 637.8,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 165.2,
+            "arrive_soc": 0.293,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 272.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 373.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 503.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 165.2,
+            "arrive_soc": 0.293,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 272.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 373.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 503.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "MON_NJ>TUE_B",
+      "from": "MON_NJ",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 752.6,
+      "base_minutes": 822.5,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 165.2,
+            "arrive_soc": 0.293,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 272.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 373.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 503.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 583.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 722.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 165.2,
+            "arrive_soc": 0.293,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 272.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 373.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 503.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 583.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 722.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "MON_NJ>TUE_C",
+      "from": "MON_NJ",
+      "to": "TUE_C",
+      "fixed": true,
+      "miles": 873.9,
+      "base_minutes": 955.1,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 165.2,
+            "arrive_soc": 0.293,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 272.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 373.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 503.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 583.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 722.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 165.2,
+            "arrive_soc": 0.293,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 272.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 373.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 503.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 583.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 722.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel along I-95; stops picked at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "DEST>THU_MD",
+      "from": "DEST",
+      "to": "THU_MD",
+      "fixed": true,
+      "miles": 283.7,
+      "base_minutes": 357.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 136.7,
+            "arrive_soc": 0.15,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 8860,
+            "name": "Hamilton Township, NJ - Crosswicks Hamilton Sq Rd",
+            "route_mile": 136.7,
+            "arrive_soc": 0.2,
+            "charge_to_soc": 0.8
+          }
+        ]
+      },
+      "note": "Dec 26 2026: reverse of Friday's leg."
+    },
+    {
+      "id": "DEST>THU_DE",
+      "from": "DEST",
+      "to": "THU_DE",
+      "fixed": true,
+      "miles": 207.7,
+      "base_minutes": 261.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 124.7,
+            "arrive_soc": 0.4,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 124.7,
+            "arrive_soc": 0.3,
+            "charge_to_soc": 0.8
+          }
+        ]
+      },
+      "note": "Dec 26 2026: reverse of Friday's leg."
+    },
+    {
+      "id": "DEST>MON_NJ",
+      "from": "DEST",
+      "to": "MON_NJ",
+      "fixed": true,
+      "miles": 127.7,
+      "base_minutes": 160.7,
+      "planned_stops_detail": {
+        "base": [],
+        "cold": []
+      },
+      "note": "Dec 26 2026: Bethany to Cranbury NJ, Turnpike exit 8A."
     }
   ]
 }

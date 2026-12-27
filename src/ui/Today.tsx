@@ -1470,7 +1470,19 @@ function stopTiles(
     });
     if (coffee.backup) backups.push(`coffee: ${coffee.backup.name}`);
   }
-  if (stop.field) {
+  if (stop.halftime) {
+    // Halftime wants a park with a path, which the field list doesn't cover, so Maps finds one around the charger.
+    const point = stop.point ?? (node ? { lat: node.lat, lon: node.lon } : null);
+    const fields = places.field ?? [];
+    tiles.push({
+      key: "park",
+      icon: "paw",
+      value: fields[0] ? fields[0].name : "Park with a walking path",
+      lines: [`Halftime walk for Nash, ${Math.round(stop.minutes)} min stop`, fields[0] ? "Or find a park with a path nearby" : "Maps shows parks with trails around the charger"],
+      links: [{ label: "Find a park", url: nearbyUrl("park", point) }],
+      spot: fields[0] && (fields[0].address || fields[0].lat != null) ? fields[0] : undefined,
+    });
+  } else if (stop.field) {
     const fields = places.field ?? [];
     tiles.push(
       fields.length > 0

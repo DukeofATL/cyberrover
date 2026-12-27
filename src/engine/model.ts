@@ -57,6 +57,8 @@ export interface PlanInput {
    * ignores them; the day's schedule puts them in, moves the times after them, and counts any charge picked up there.
    */
   extraStops?: ExtraStop[];
+  /** A long midday break by day, minutes (Sunday's 90-minute lunch and walk). Rover puts it at the charge stop nearest the day's halfway point. */
+  halftime?: Partial<Record<DayId, number>>;
   scenario: ScenarioId;
   /**
    * Days planned with the cold-weather numbers when the scenario is BASE. Omitted means
@@ -248,9 +250,10 @@ export const DAY_META: Record<
   WED: { date: "2026-12-16", weekday: "Wednesday", shortLabel: "Wed 16", index: 0, delay: true, sleepChain: false },
   THU: { date: "2026-12-17", weekday: "Thursday", shortLabel: "Thu 17", index: 1, delay: true, sleepChain: true },
   FRI: { date: "2026-12-18", weekday: "Friday", shortLabel: "Fri 18", index: 2, delay: false, sleepChain: false },
-  MON: { date: "2026-12-28", weekday: "Monday", shortLabel: "Mon 28", index: 12, delay: false, sleepChain: false },
-  TUE: { date: "2026-12-29", weekday: "Tuesday", shortLabel: "Tue 29", index: 13, delay: false, sleepChain: false },
-  WEDR: { date: "2026-12-30", weekday: "Wednesday", shortLabel: "Wed 30", index: 14, delay: false, sleepChain: false },
+  // Dec 26: the drive home moved up two days. The ids stay MON, TUE and WEDR; the days are Sat 26, Sun 27 and Mon 28.
+  MON: { date: "2026-12-26", weekday: "Saturday", shortLabel: "Sat 26", index: 10, delay: false, sleepChain: false },
+  TUE: { date: "2026-12-27", weekday: "Sunday", shortLabel: "Sun 27", index: 11, delay: false, sleepChain: false },
+  WEDR: { date: "2026-12-28", weekday: "Monday", shortLabel: "Mon 28", index: 12, delay: false, sleepChain: false },
 };
 
 export const DAY_ORDER: DayId[] = ["WED", "THU", "FRI", "MON", "TUE", "WEDR"];
@@ -259,14 +262,15 @@ const NODE: Record<ChoiceDayId, Record<Letter, string>> = {
   WED: { A: "WED_A", B: "WED_B", C: "WED_C" },
   // Dec 17: Rover's Thursday options push past DC (Columbia MD) and Baltimore (Newark DE). The workbook keeps Wilson and Emporia.
   THU: { A: "THU_DE", B: "THU_MD", C: "THU_C" },
-  MON: { A: "THU_C", B: "THU_B", C: "THU_A" },
+  // Dec 26: leaving Bethany at 9 PM Saturday, the first night is short: Columbia MD, Newark DE or Cranbury NJ.
+  MON: { A: "THU_MD", B: "THU_DE", C: "MON_NJ" },
   TUE: { A: "TUE_A", B: "TUE_B", C: "TUE_C" },
 };
 
 export const SHORT_PLACE: Record<ChoiceDayId, Record<Letter, string>> = {
   WED: { A: "Jacksonville", B: "St. Augustine", C: "Daytona" },
   THU: { A: "Newark DE", B: "Columbia MD", C: "Colonial Heights" },
-  MON: { A: "Colonial Heights", B: "Emporia", C: "Wilson" },
+  MON: { A: "Columbia MD", B: "Newark DE", C: "Cranbury NJ" },
   TUE: { A: "Florence", B: "Pooler", C: "Jacksonville" },
 };
 
@@ -294,10 +298,12 @@ export function isPlaceholder(id: string): boolean {
 }
 
 const WORKBOOK_THU: Record<Letter, string> = { A: "THU_A", B: "THU_B", C: "THU_C" };
+const WORKBOOK_MON: Record<Letter, string> = { A: "THU_C", B: "THU_B", C: "THU_A" };
 
 /** The hotel node behind a night's option. Only Rover (model "ROVER") has the Dec 17 Thursday hotels. */
 export function choiceNode(day: ChoiceDayId, letter: Letter, model?: PlanInput["model"]): string {
   if (day === "THU" && model !== "ROVER") return WORKBOOK_THU[letter];
+  if (day === "MON" && model !== "ROVER") return WORKBOOK_MON[letter];
   return NODE[day][letter];
 }
 
@@ -395,8 +401,10 @@ export const SHEET_DEPARTURES: Record<DayId, string> = {
 
 /** App default. Wednesday is 5:00 PM; the stress-test workbook used 4:15 PM. */
 export const APP_DEFAULTS: PlanInput = {
-  selections: { WED: "A", THU: "B", MON: "A", TUE: "B" },
-  departures: { ...SHEET_DEPARTURES, WED: "17:00" },
+  selections: { WED: "A", THU: "B", MON: "B", TUE: "B" },
+  halftime: { TUE: 90 },
+  // Dec 26: the drive home starts Saturday at 9:00 PM; Sunday and Monday leave at 8:30 AM.
+  departures: { ...SHEET_DEPARTURES, WED: "17:00", MON: "21:00", TUE: "08:30", WEDR: "08:30" },
   startSocWednesday: 1,
   morningSoc: 1,
   scenario: "BASE",

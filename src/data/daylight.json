@@ -150,5 +150,53 @@
  "THU_DE>DEST": {
   "sunrise": 436.3,
   "sunset": 997.4
+ },
+ "THU_MD>TUE_A": {
+  "sunrise": 441.0,
+  "sunset": 1026.7
+ },
+ "THU_MD>TUE_B": {
+  "sunrise": 442.3,
+  "sunset": 1031.6
+ },
+ "THU_MD>TUE_C": {
+  "sunrise": 442.1,
+  "sunset": 1033.1
+ },
+ "THU_DE>TUE_A": {
+  "sunrise": 441.0,
+  "sunset": 1026.7
+ },
+ "THU_DE>TUE_B": {
+  "sunrise": 442.3,
+  "sunset": 1031.6
+ },
+ "THU_DE>TUE_C": {
+  "sunrise": 442.1,
+  "sunset": 1033.1
+ },
+ "MON_NJ>TUE_A": {
+  "sunrise": 441.0,
+  "sunset": 1026.7
+ },
+ "MON_NJ>TUE_B": {
+  "sunrise": 442.3,
+  "sunset": 1031.6
+ },
+ "MON_NJ>TUE_C": {
+  "sunrise": 442.1,
+  "sunset": 1033.1
+ },
+ "DEST>THU_MD": {
+  "sunrise": 440.7,
+  "sunset": 1002.2
+ },
+ "DEST>THU_DE": {
+  "sunrise": 440.7,
+  "sunset": 1002.2
+ },
+ "DEST>MON_NJ": {
+  "sunrise": 440.7,
+  "sunset": 1002.2
  }
 }

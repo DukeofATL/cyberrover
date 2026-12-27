@@ -10,7 +10,7 @@ import { parseClock } from "../engine/model";
 import type { DayId, DayPlan, PlanInput, TripPlan } from "../engine";
 import { chainsForPlan, chargerNodes, maybeNode, nodePoint } from "../conditions/graph";
 import type { LatLon } from "../conditions/types";
-import { hasField } from "./places";
+import { foodAt, hasField, placesFor } from "./places";
 import { BREAK_MIN, suggestBreak, type BreakSuggestion } from "./breaks";
 
 /**
@@ -53,6 +53,8 @@ export interface ScheduleStop {
   point: LatLon | null;
   food: boolean;
   field: boolean;
+  /** The day's long midday break (lunch and a walk) is here. */
+  halftime?: boolean;
   tasks: FamilyTask[];
   /** State of charge (0 to 1) when the truck pulls in, and when it leaves. Same value at home and the hotel. */
   arriveSoc: number;
@@ -951,6 +953,52 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     moveTimes(nextIndex + 1, extra.minutes);
     if (departSoc > arriveSoc) carry(nextIndex + 1, departSoc - arriveSoc);
   }
+  // Late at night (9 PM to 5 AM) the family has eaten and nothing much is open, so no food run or dog field is planned.
+  stops.forEach((stop, i) => {
+    const clock = clockOf(stop.arriveAbs);
+    if (!(clock >= 21 * 60 || clock < 5 * 60) || !(stop.food || stop.field)) return;
+    stop.food = false;
+    stop.field = false;
+    // The stop was held for them; without them it's only as long as the charge.
+    if (stop.kind === "charge" && stop.minutes > stop.chargeMin + 0.5) {
+      const cut = stop.minutes - stop.chargeMin;
+      stop.minutes = stop.chargeMin;
+      stop.departAbs -= cut;
+      moveTimes(i + 1, -cut);
+    }
+  });
+  // Halftime: a long midday break (Sunday's 90 minutes for lunch and a walk with Nash) at the charge stop nearest the
+  // day's halfway point. It takes over lunch and the walk from any stop near it, and the truck charges the whole time.
+  const halfMin = input.halftime?.[dayId];
+  if (halfMin && halfMin > 0) {
+    // Halfway through the day, but it's lunch too, so no later than 1:00 PM.
+    const dayStart = stops[0].departAbs - clockOf(stops[0].departAbs);
+    const mid = Math.min((stops[0].departAbs + stops[stops.length - 1].arriveAbs) / 2, dayStart + 13 * 60);
+    // Nearest the middle, but a stop with three places open for lunch wins if it's within 75 minutes of the nearest.
+    const openFood = (stop: ScheduleStop) =>
+      foodAt(placesFor(stop.nodeId).food, stop.arriveAbs, stop.arriveAbs + halfMin).filter((r) => r.state === "open" || r.state === "closing").length;
+    const score = (stop: ScheduleStop) => Math.abs(stop.arriveAbs - mid) - (openFood(stop) >= 3 ? 75 : 0);
+    let best = -1;
+    stops.forEach((stop, i) => {
+      if (stop.kind === "charge" && (best < 0 || score(stop) < score(stops[best]))) best = i;
+    });
+    if (best > 0) {
+      const stop = stops[best];
+      for (const other of stops) {
+        if (other !== stop && Math.abs(other.arriveAbs - stop.arriveAbs) < 180) {
+          other.food = false;
+          other.field = false;
+        }
+      }
+      const more = Math.max(0, halfMin - stop.minutes);
+      stop.minutes += more;
+      stop.departAbs += more;
+      stop.food = true;
+      stop.field = true;
+      stop.halftime = true;
+      moveTimes(best + 1, more);
+    }
+  }
   // 2. Parked time is charging time: a stop held past its charge for food or the throw keeps charging, to 90%.
   for (let i = 0; i < stops.length; i += 1) {
     const stop = stops[i];
@@ -963,40 +1011,84 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     stop.chargeMin = stop.minutes;
     carry(i + 1, gain);
   }
+  const mergeTiny = () => {
   // 3. A charge stop that adds under 5% isn't worth the exit. Skip it when the next charger is still in reach,
-  //    or fold its charge into the stop before.
-  for (let i = 1; i < stops.length - 1; i += 1) {
-    const stop = stops[i];
-    if (stop.kind !== "charge" || stop.food || stop.field) continue;
-    const gain = stop.departSoc - stop.arriveSoc;
-    if (gain >= 0.05) continue;
-    const next = stops[i + 1];
-    const floorNext = SOC_TARGET - 0.005;
-    let prevIndex = -1;
-    for (let k = i - 1; k > 0; k -= 1) if (stops[k].kind === "charge") { prevIndex = k; break; }
-    const prev = prevIndex > 0 ? stops[prevIndex] : null;
-    if (next.arriveSoc - gain >= floorNext) {
-      stops.splice(i, 1);
-      moveTimes(i, -stop.minutes);
-      carry(i, -gain);
-      i -= 1;
-    } else if (prev && prev.departSoc + gain <= PARKED_FILL_MAX) {
-      const before = prev.chargeMin;
-      prev.departSoc += gain;
-      prev.chargeMin = chargeMinutes(prev.arriveSoc, prev.departSoc, kwAt(prev));
-      const more = Math.max(0, prev.chargeMin - Math.max(before, prev.minutes));
-      prev.minutes += more;
-      prev.departAbs += more;
-      moveTimes(prevIndex + 1, more);
-      for (let k = prevIndex + 1; k < i; k += 1) {
-        stops[k].arriveSoc += gain;
-        stops[k].departSoc += gain;
+    //    or fold its charge into the stop before.
+    for (let i = 1; i < stops.length - 1; i += 1) {
+      const stop = stops[i];
+      if (stop.kind !== "charge" || stop.food || stop.field) continue;
+      const gain = stop.departSoc - stop.arriveSoc;
+      if (gain >= 0.05) continue;
+      const next = stops[i + 1];
+      const floorNext = SOC_TARGET - 0.005;
+      let prevIndex = -1;
+      for (let k = i - 1; k > 0; k -= 1) if (stops[k].kind === "charge") { prevIndex = k; break; }
+      const prev = prevIndex > 0 ? stops[prevIndex] : null;
+      if (next.arriveSoc - gain >= floorNext) {
+        stops.splice(i, 1);
+        moveTimes(i, -stop.minutes);
+        carry(i, -gain);
+        i -= 1;
+      } else if (prev && prev.departSoc + gain <= PARKED_FILL_MAX) {
+        const before = prev.chargeMin;
+        prev.departSoc += gain;
+        prev.chargeMin = chargeMinutes(prev.arriveSoc, prev.departSoc, kwAt(prev));
+        const more = Math.max(0, prev.chargeMin - Math.max(before, prev.minutes));
+        prev.minutes += more;
+        prev.departAbs += more;
+        moveTimes(prevIndex + 1, more);
+        for (let k = prevIndex + 1; k < i; k += 1) {
+          stops[k].arriveSoc += gain;
+          stops[k].departSoc += gain;
+        }
+        stops.splice(i, 1);
+        moveTimes(i, -stop.minutes);
+        i -= 1;
       }
-      stops.splice(i, 1);
-      moveTimes(i, -stop.minutes);
-      i -= 1;
     }
+  };
+  mergeTiny();
+  // 4. A hop that would land under the 20% buffer gets a charger the truck picks, where the charge reaches 20%, sized
+  //    for the rest of that hop. It covers legs whose named stops were spaced for a better efficiency than today's.
+  //    Only on the way home and only without the truck's live charge, which shows what's really happening.
+  const fillGaps = (dayId === "MON" || dayId === "TUE" || dayId === "WEDR") && !(anchor && anchor.dayId === dayId);
+  for (let i = 1; fillGaps && i < stops.length; i += 1) {
+    const stop = stops[i];
+    const prev = stops[i - 1];
+    if (stop.arriveSoc >= SOC_TARGET - 0.005 || prev.departSoc <= SOC_TARGET || stop.mile - prev.mile < 20) continue;
+    const rate = (prev.departSoc - stop.arriveSoc) / (stop.mile - prev.mile);
+    if (rate <= 0) continue;
+    const mile = prev.mile + (prev.departSoc - SOC_TARGET) / rate;
+    if (mile - prev.mile < 10 || stop.mile - mile < 5) continue;
+    // Enough for the rest of this hop, or for the rest of the day if that still fits in the fast range.
+    const toEnd = SOC_TARGET + rate * (stops[stops.length - 1].mile - mile) + 0.005;
+    const depart = Math.min(SOC_MAX, toEnd <= SOC_MAX ? toEnd : SOC_TARGET + rate * (stop.mile - mile) + 0.005);
+    const sc = SCENARIOS[dayScenario(input, dayId)];
+    const minutes = chargeMinutes(SOC_TARGET, depart, sc.chargeKw);
+    const frac = (mile - prev.mile) / (stop.mile - prev.mile);
+    const arriveAbs = prev.departAbs + (stop.arriveAbs - prev.departAbs) * frac;
+    stops.splice(i, 0, {
+      id: "",
+      nodeId: null,
+      kind: "charge",
+      name: "Supercharger, picked by the truck",
+      mile,
+      arriveAbs,
+      minutes,
+      chargeMin: minutes,
+      departAbs: arriveAbs + minutes,
+      point: null,
+      food: false,
+      field: false,
+      tasks: [],
+      arriveSoc: SOC_TARGET,
+      departSoc: depart,
+      care: [],
+    });
+    moveTimes(i + 1, minutes);
+    carry(i + 1, depart - rate * (stop.mile - mile) - stop.arriveSoc);
   }
+  mergeTiny();
   stops.forEach((stop, i) => {
     stop.id = `${dayId}-${i}`;
   });
@@ -1041,7 +1133,13 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         lastFeed = stop.arriveAbs;
       }
       const dark = clockOf(stop.arriveAbs) > day.sunset || clockOf(stop.arriveAbs) < day.sunrise;
-      if (stop.kind === "work" && day.workArrive?.windowEnd != null) {
+      if (stop.halftime) {
+        tasks.splice(tasks[0]?.stretch ? 1 : 0, 0, {
+          who: "Everyone",
+          text: `Halftime: ${Math.round(stop.minutes)} min for lunch and a walk. The truck charges the whole time, so the stops after it get shorter.`,
+        });
+        tasks.push({ who: "Nash", text: dark ? "Leashed walk in a lit area." : "A real walk on a park path (Find a park, above), plus a few throws if there's grass." });
+      } else if (stop.kind === "work" && day.workArrive?.windowEnd != null) {
         tasks.push({ who: "Nash", text: "Kat walks him on the leash with Brody along. No throw today." });
       } else if (stop.field) {
         tasks.push(

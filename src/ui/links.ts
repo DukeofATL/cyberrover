@@ -39,8 +39,8 @@ export function spotText(spot: Spot): string {
  * A Google Maps search for food or coffee around a stop that has no scouted places. With the charger's point it searches
  * around the charger; with no point (a stop the truck picks) it searches around the phone, which is where the truck is.
  */
-export function nearbyUrl(what: "food" | "coffee", point?: { lat: number; lon: number } | null): string {
-  const term = what === "food" ? "restaurants" : "coffee";
+export function nearbyUrl(what: "food" | "coffee" | "park", point?: { lat: number; lon: number } | null): string {
+  const term = what === "food" ? "restaurants" : what === "park" ? "park with walking trail" : "coffee";
   const query = point ? `${term} near ${point.lat.toFixed(5)},${point.lon.toFixed(5)}` : `${term} near me`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
