@@ -559,6 +559,17 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       if (enroute.length > 1 && fits(without)) enroute.splice(k, 1);
     }
   }
+  // A hotel whose morning charger is down the road (Elkton to Aberdeen): the night's last charge leaves enough to get
+  // there the next morning with the 20% buffer, as the engine plans it.
+  {
+    const endMorning = morningAt(chain[chain.length - 1]);
+    const lastStop = [...enroute].filter((stop) => stop.kind === "charge").sort((a, b) => b.mile - a.mile)[0];
+    if (endMorning && endMorning.chargerMile > 1 && lastStop) {
+      const eff = SCENARIOS[dayScenario(input, dayId)].eff * effScale(input);
+      const need = SOC_TARGET + (day.miles - lastStop.mile + endMorning.chargerMile) / eff / PACK_KWH;
+      lastStop.minDepart = Math.max(lastStop.minDepart ?? 0, Math.min(0.9, need));
+    }
+  }
   let splitByNeed = false;
   // Charge minutes follow the engine's totals (before and after the work stop on Thursday), split stop by
   // stop by what each stop has to add so the stretch after it arrives at 20% or better.

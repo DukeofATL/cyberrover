@@ -327,6 +327,13 @@ function runDay(args: {
       (a, b) => a.mile - b.mile,
     );
     const legs = [{ endMile: leg1Miles, eff: eff1 }, ...(args.leg2 ? [{ endMile: total, eff: eff2 }] : [])];
+    // A hotel whose morning charger is down the road (Elkton to Aberdeen): the night's last charge leaves enough to get
+    // there the next morning with the 20% buffer.
+    const reachMorning = morningChargerMiles((args.leg2 ?? args.leg1).to);
+    if (reachMorning > 1) {
+      const last = [...all].reverse().find((stop) => stop.kind === "charge") as { mile: number; minDepart?: number } | undefined;
+      if (last) last.minDepart = Math.max(last.minDepart ?? 0, Math.min(0.9, SOC_TARGET + (total - last.mile + reachMorning) / (args.leg2 ? eff2 : eff1) / PACK_KWH));
+    }
     const trace = traceSoc({ startSoc: args.startSoc, legs, totalMiles: total, stops: all });
     let before = 0;
     let after = 0;
@@ -490,6 +497,13 @@ export function morningMinutes(hotelId: string, fromSoc: number, departAbs: numb
   }
   // The road from the hotel past the charger was already counted.
   return done - departAbs - morning.toChargerMin;
+}
+
+/** Miles from a hotel to its morning charger, when the hotel has a morning planned (0 when not). */
+export function morningChargerMiles(hotelId: string): number {
+  const nodes = (graphJson as unknown as { nodes: { id: string; type?: string; morning?: { chargerMile?: number } }[] }).nodes;
+  const hotel = nodes.find((n) => n.id === hotelId);
+  return hotel?.type === "hotel" ? hotel.morning?.chargerMile ?? 0 : 0;
 }
 
 function morningToSoc(hotelId: string): number {
