@@ -259,6 +259,8 @@ function runDay(args: {
   rover?: boolean;
   /** Minutes at the hotel before the road (a morning charge over breakfast), counted in the day. */
   morningMinutes?: number;
+  /** On the way home: every charge goes to 60% at the least (Nate, Dec 26 2026). */
+  fuller?: boolean;
 }): DayMath {
   const scenario = SCENARIOS[args.scenario];
   const k = args.scale ?? 1;
@@ -309,7 +311,7 @@ function runDay(args: {
       minutes: 1,
       name: sketchNames[i] ?? "a charge stop Tesla picks",
       nodeId: sketchIds[i] ?? null,
-      minDepart: sketchDetail[i]?.charge_to_min as number | undefined,
+      minDepart: Math.max((sketchDetail[i]?.charge_to_min as number | undefined) ?? 0, rover && args.fuller ? 0.6 : 0) || undefined,
       floor: sketchDetail[i]?.arrive_floor as number | undefined,
     }));
     // Leaving under 100% can put the first sketched stop out of reach; stop where the battery still holds 20%.
@@ -608,6 +610,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const monLeg = leg("DEST", monNode, route);
   const mon = runDay({
     id: "MON",
+    fuller: true,
     leg1: monLeg,
     startSoc: startSocFor(input, "MON"),
     scenario: dayScenario(input, "MON"),
@@ -625,6 +628,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const tueMorning = input.model === "ROVER" && input.startSocByDay?.TUE == null ? morningMinutes(monNode, mon.arrivalSoc, tueReq, dayScenario(input, "TUE"), effScale(input)) : 0;
   const tue = runDay({
     id: "TUE",
+    fuller: true,
     leg1: tueLeg,
     startSoc: tueMorning > 0 ? morningToSoc(monNode) : startSocFor(input, "TUE"),
     scenario: dayScenario(input, "TUE"),
@@ -641,6 +645,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const homeLeg = leg(tueNode, "ORIGIN");
   const home = runDay({
     id: "WEDR",
+    fuller: true,
     leg1: homeLeg,
     startSoc: startSocFor(input, "WEDR"),
     scenario: dayScenario(input, "WEDR"),

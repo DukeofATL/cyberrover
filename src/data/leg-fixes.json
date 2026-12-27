@@ -2874,14 +2874,8 @@
             "name": "Florence, SC",
             "route_mile": 492.0,
             "arrive_soc": 0.458,
-            "charge_to_soc": 0.8
-          },
-          {
-            "supercharge_info_id": 8727,
-            "name": "Ridgeland, SC - E Main St",
-            "route_mile": 631.4,
-            "arrive_soc": 0.204,
-            "charge_to_soc": 0.329
+            "charge_to_soc": 0.85,
+            "charge_to_min": 0.85
           }
         ],
         "cold": [
@@ -2912,18 +2906,12 @@
             "name": "Florence, SC",
             "route_mile": 492.0,
             "arrive_soc": 0.458,
-            "charge_to_soc": 0.8
-          },
-          {
-            "supercharge_info_id": 8727,
-            "name": "Ridgeland, SC - E Main St",
-            "route_mile": 631.4,
-            "arrive_soc": 0.204,
-            "charge_to_soc": 0.329
+            "charge_to_soc": 0.85,
+            "charge_to_min": 0.85
           }
         ]
       },
-      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85. Dec 26 2026, 11:42 PM: Nate's halftime is Potomac Mills (indoor mall) at about 11 AM, charged to 100%; Ashland dropped."
+      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85. Dec 26 2026, 11:42 PM: Nate's halftime is Potomac Mills (indoor mall) at about 11 AM, charged to 100%; Ashland dropped. Dec 26 2026, 11:52 PM: Nate wants 60% at the least and 80% when another stop follows; with fuller charges Ridgeland drops out and Florence goes to 85% to reach Pooler."
     },
     {
       "id": "MON_EL>TUE_C",

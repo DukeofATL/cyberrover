@@ -91,3 +91,16 @@ describe("Saturday night B, Newark DE", () => {
     expect(sun.stops.some((s) => /dispensary/i.test(s.name))).toBe(false);
   });
 });
+
+describe("charging on the way home", () => {
+  it("takes every Saturday-to-Monday charge to 60% at the least, and to 80% when another stop follows", () => {
+    for (const id of ["MON", "TUE", "WEDR"] as const) {
+      const s = daySchedule(plan, APP_DEFAULTS, id);
+      const charges = s.stops.filter((st) => st.kind === "charge" && !st.morning);
+      charges.forEach((st, i) => {
+        expect(st.departSoc, `${id} ${st.name}`).toBeGreaterThanOrEqual(0.595);
+        if (i < charges.length - 1) expect(st.departSoc, `${id} ${st.name}`).toBeGreaterThanOrEqual(0.795);
+      });
+    }
+  });
+});

@@ -190,6 +190,10 @@ export function morningAt(hotelId: string | null): MorningPlan | undefined {
   return node?.type === "hotel" ? node.morning : undefined;
 }
 
+/** Days on the way home where every charge goes to 60% at the least and 80% when another stop follows. */
+export const FULLER_DAYS: DayId[] = ["MON", "TUE", "WEDR"];
+export const FULLER_MIN = 0.6;
+
 /** The day before, for a morning that starts from the last night's arrival. */
 const PREV_DAY: Partial<Record<DayId, DayId>> = { TUE: "MON", WEDR: "TUE" };
 
@@ -585,6 +589,12 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     const work = raws.find((raw) => raw.kind === "work");
     const ordered = [...enroute, ...(work ? [work] : [])].sort((a, b) => a.mile - b.mile);
     splitByNeed = splitLong || (!work && enroute.some((stop) => corridor.chargers.some((c) => c.id === stop.nodeId)));
+    // Dec 26 2026, Nate: on the way home every charge goes to 60% at the least, and to 80% when another stop follows,
+    // for range in the cold, not just enough to reach the next charger.
+    if (FULLER_DAYS.includes(dayId)) {
+      splitByNeed = false;
+      for (const stop of enroute) if (stop.kind === "charge") stop.minDepart = Math.max(stop.minDepart ?? 0, FULLER_MIN);
+    }
     const trace0 = traceSoc({
       startSoc: startSoc0,
       justEnough: splitByNeed,
