@@ -1003,19 +1003,12 @@
       "role": "Saturday night A on the way home (added Dec 26)",
       "phone": "410-273-0202",
       "morning": {
-        "note": "Dec 26 2026, Nate: leave the hotel 7:30, breakfast eaten on the charger, then the dispensary before the road. No charge the night before.",
+        "note": "Dec 26 2026, Nate: leave the hotel 7:30, breakfast eaten on the charger. No charge the night before.",
         "charger": "SC_ABERDEEN_RF",
         "chargerMile": 0.7,
         "toChargerMin": 3,
         "toSoc": 0.9,
-        "breakfast": "Breakfast: grab the Hampton's breakfast to go and eat it here while the truck charges.",
-        "errand": {
-          "label": "Ascend Aberdeen (dispensary), opens 8:00 AM, 226 S Philadelphia Blvd",
-          "opens": "08:00",
-          "minutes": 15,
-          "driveMin": 7,
-          "rejoinMin": 7
-        }
+        "breakfast": "Breakfast: grab the Hampton's breakfast to go and eat it here while the truck charges."
       }
     },
     {
@@ -1063,19 +1056,12 @@
       "role": "Saturday night A on the way home (Dec 26, 9:50 PM: replaced Aberdeen on reviews; dogs and cats, $75 a stay)",
       "phone": "410-670-6000",
       "morning": {
-        "note": "Dec 26 2026, Nate: leave the hotel 7:30, breakfast eaten on the charger, then the dispensary on the way to I-95. No charge the night before.",
+        "note": "Dec 26 2026, Nate: leave the hotel 7:30, breakfast eaten on the charger. No charge the night before.",
         "charger": "SC_ABINGDON_WAWA",
         "chargerMile": 1.0,
         "toChargerMin": 3,
         "toSoc": 0.9,
-        "breakfast": "Breakfast: grab the Hampton's breakfast to go, or Wawa inside, and eat it here while the truck charges.",
-        "errand": {
-          "label": "RISE Joppa (dispensary), opens 8:00 AM, 702 Pulaski Hwy, then I-95 at exit 74",
-          "opens": "08:00",
-          "minutes": 15,
-          "driveMin": 8,
-          "rejoinMin": 3
-        }
+        "breakfast": "Breakfast: grab the Hampton's breakfast to go, or Wawa inside, and eat it here while the truck charges."
       }
     },
     {
@@ -1100,19 +1086,12 @@
       "role": "Saturday night B on the way home (Dec 26: Hilton in place of the Hampton next door on reviews; on Hilton's pet-friendly list)",
       "phone": "302-454-1500",
       "morning": {
-        "note": "Dec 26 2026, Nate's B: no charge the night before or in Newark (Delaware's dispensaries open at noon Sunday). Leave 7:30, drive 37 mi to the Abingdon Wawa, charge over breakfast, then RISE Joppa and I-95 at exit 74.",
+        "note": "Dec 26 2026, Nate's B: no charge the night before or in Newark. Leave 7:30, drive 37 mi to the Abingdon Wawa and charge over breakfast, then I-95.",
         "charger": "SC_ABINGDON_WAWA",
         "chargerMile": 37.0,
         "toChargerMin": 38,
         "toSoc": 0.9,
-        "breakfast": "Breakfast: eat at the Wawa while the truck charges.",
-        "errand": {
-          "label": "RISE Joppa (dispensary), opens 8:00 AM, 702 Pulaski Hwy, then I-95 at exit 74",
-          "opens": "08:00",
-          "minutes": 15,
-          "driveMin": 8,
-          "rejoinMin": 3
-        }
+        "breakfast": "Breakfast: eat at the Wawa while the truck charges."
       }
     }
   ],

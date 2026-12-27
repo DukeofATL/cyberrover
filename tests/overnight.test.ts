@@ -28,25 +28,21 @@ describe("overnight charge", () => {
     expect(n!.totalMin).toBeGreaterThan(40);
   });
 
-  it("skips the night trip at Edgewood and charges over breakfast at the Abingdon Wawa, then RISE Joppa, before Sunday's road", () => {
+  it("skips the night trip at Edgewood and charges over breakfast at the Abingdon Wawa before Sunday's road, with no other stop", () => {
     const sat = night("MON");
     expect(sat.n).toBeUndefined();
     expect(sat.s.stops[sat.s.stops.length - 1].tasks.some((t) => t.text.startsWith("No charge tonight"))).toBe(true);
     const sun = daySchedule(plan, APP_DEFAULTS, "TUE");
-    const [start, charge, errand] = sun.stops;
+    const [start, charge, next] = sun.stops;
     expect(start.departSoc).toBeCloseTo(sat.s.soc.end, 5);
     expect(sun.soc.start).toBeCloseTo(sat.s.soc.end, 5);
     expect(charge.morning).toBe("charge");
     expect(charge.name).toMatch(/Abingdon/);
     expect(charge.departSoc).toBeCloseTo(0.9, 5);
     expect(charge.tasks.some((t) => /breakfast/i.test(t.text))).toBe(true);
-    expect(errand.morning).toBe("errand");
-    expect(errand.name).toMatch(/RISE Joppa/);
-    const clock = ((errand.arriveAbs % 1440) + 1440) % 1440;
-    expect(clock).toBeGreaterThanOrEqual(8 * 60);
-    expect(errand.arriveAbs).toBeGreaterThanOrEqual(charge.departAbs);
-    expect(sun.stops[3].arriveAbs).toBeGreaterThan(errand.departAbs);
-    expect(sun.stops[3].arriveSoc).toBeLessThan(0.9);
+    expect(sun.stops.some((s) => s.morning === "errand" || /dispensary/i.test(s.name))).toBe(false);
+    expect(next.arriveAbs).toBeGreaterThan(charge.departAbs);
+    expect(next.arriveSoc).toBeLessThan(0.9);
     expect(sun.checklist.find((c) => c.who === "Truck")!.text).toMatch(/not charged last night/);
   });
 
@@ -79,18 +75,18 @@ describe("Saturday night to Edgewood", () => {
 });
 
 describe("Saturday night B, Newark DE", () => {
-  it("ends at the Hilton, then drives to the Abingdon Wawa for breakfast and RISE Joppa on Sunday", () => {
+  it("ends at the Hilton, then drives to the Abingdon Wawa for breakfast on Sunday, with no other stop", () => {
     const input = { ...APP_DEFAULTS, selections: { ...APP_DEFAULTS.selections, MON: "B" as const } };
     const p = planTrip(input);
     const sat = daySchedule(p, input, "MON");
     expect(sat.stops[sat.stops.length - 1].name).toMatch(/Hilton Wilmington/);
     expect(sat.stops.filter((s) => s.kind === "charge")[0].departSoc).toBeCloseTo(0.75, 5);
     const sun = daySchedule(p, input, "TUE");
-    const [, charge, errand] = sun.stops;
+    const [, charge] = sun.stops;
     expect(charge.name).toMatch(/Abingdon/);
     expect(charge.mile).toBeCloseTo(37, 5);
     expect(charge.arriveSoc).toBeLessThan(sat.soc.end - 0.1);
     expect(charge.arriveSoc).toBeGreaterThanOrEqual(0.195);
-    expect(errand.name).toMatch(/RISE Joppa/);
+    expect(sun.stops.some((s) => /dispensary/i.test(s.name))).toBe(false);
   });
 });

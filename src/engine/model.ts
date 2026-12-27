@@ -408,9 +408,9 @@ export const SHEET_DEPARTURES: Record<DayId, string> = {
 export const APP_DEFAULTS: PlanInput = {
   selections: { WED: "A", THU: "B", MON: "A", TUE: "B" },
   halftime: { TUE: 90 },
-  // Dec 26: the drive home starts Saturday at 9:00 PM. Saturday night is Aberdeen (A); Sunday leaves the hotel at 7:30 AM
-  // for breakfast on the charger and the dispensary, Monday at 8:30 AM.
-  departures: { ...SHEET_DEPARTURES, WED: "17:00", MON: "21:00", TUE: "07:30", WEDR: "08:30" },
+  // Dec 26: the drive home starts Saturday at 9:00 PM. Saturday night is Aberdeen (A); Sunday leaves the hotel at 8:00 AM
+  // for breakfast on the charger, Monday at 8:30 AM.
+  departures: { ...SHEET_DEPARTURES, WED: "17:00", MON: "21:00", TUE: "08:00", WEDR: "08:30" },
   startSocWednesday: 1,
   morningSoc: 1,
   scenario: "BASE",
