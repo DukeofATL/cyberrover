@@ -395,30 +395,33 @@
       "from": "DEST",
       "to": "MON_AB",
       "variant": "BYPASS",
-      "miles": 253.5,
-      "base_minutes": 321.2,
+      "miles": 279.0,
+      "base_minutes": 306.6,
       "i95_miles": 242.7,
-      "i95_base_minutes": 305.4,
+      "i95_base_minutes": 272.0,
       "planned_stops_detail": {
         "base": [
           {
-            "supercharge_info_id": 5795,
-            "name": "Cranbury, NJ - Forsgate Drive",
-            "route_mile": 135.5,
-            "arrive_soc": 0.4,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 154.0,
+            "arrive_soc": 0.33,
+            "charge_to_soc": 0.8,
+            "charge_to_min": 0.8
           }
         ],
         "cold": [
           {
-            "supercharge_info_id": 5795,
-            "name": "Cranbury, NJ - Forsgate Drive",
-            "route_mile": 135.5,
-            "arrive_soc": 0.3,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 154.0,
+            "arrive_soc": 0.33,
+            "charge_to_soc": 0.8,
+            "charge_to_min": 0.8
           }
         ]
-      }
+      },
+      "note": "Dec 26 2026, 9:45 PM: the truck's route skips the GWB on I-287 west through Bridgewater, so it runs about 279 mi. North Brunswick Milltown Rd at about 11:37 PM with 33%, where Nate charges to 80% and skips the truck's second stop at Carneys Point. Drive minutes set to the truck's pace."
     },
     {
       "id": "DEST>MON_ML",

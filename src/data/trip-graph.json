@@ -1039,6 +1039,18 @@
       "geo_quality": "Google Places, Dec 26 2026",
       "role": null,
       "kw": 250
+    },
+    {
+      "id": "SC_NBRUNSWICK_MILLTOWN",
+      "name": "Supercharger North Brunswick Township, NJ - Milltown Road",
+      "type": "charger",
+      "lat": 40.465712,
+      "lon": -74.450698,
+      "address": "560 Milltown Rd, North Brunswick Township, NJ 08902",
+      "stalls": 16,
+      "kw": 325,
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Saturday night stop on the way to Aberdeen; the truck's own pick, avoiding the GWB (added Dec 26)"
     }
   ],
   "legs": [

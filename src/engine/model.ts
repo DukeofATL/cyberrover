@@ -182,6 +182,8 @@ interface GraphStop {
   route_mile: number;
   arrive_soc: number;
   charge_to_soc: number;
+  /** Nate's own charge level at this stop (Saturday's North Brunswick stop to 80%). */
+  charge_to_min?: number;
 }
 
 export interface GraphLeg {

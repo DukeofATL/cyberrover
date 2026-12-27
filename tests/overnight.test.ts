@@ -66,3 +66,14 @@ describe("overnight charge", () => {
     expect(night("FRI").s.checklist.some((c) => c.text.includes("LIVE"))).toBe(false);
   });
 });
+
+describe("Saturday night to Aberdeen", () => {
+  it("charges at North Brunswick Milltown Rd to Nate's 80%, with no second stop", () => {
+    const sat = daySchedule(plan, APP_DEFAULTS, "MON");
+    const charges = sat.stops.filter((s) => s.kind === "charge");
+    expect(charges).toHaveLength(1);
+    expect(charges[0].name).toMatch(/North Brunswick/);
+    expect(charges[0].departSoc).toBeCloseTo(0.8, 5);
+    expect(sat.soc.end).toBeGreaterThan(0.25);
+  });
+});

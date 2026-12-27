@@ -301,13 +301,15 @@ function runDay(args: {
     ];
     const sketchNames = [...sketchStops(args.leg1, args.scenario), ...(args.leg2 ? sketchStops(args.leg2, args.scenario) : [])].map((stop) => stop.name);
     const detailOf = (leg: GraphLeg) => (args.scenario === "COLD" ? leg.planned_stops_detail.cold : leg.planned_stops_detail.base) ?? [];
-    const sketchIds = [...detailOf(args.leg1), ...(args.leg2 ? detailOf(args.leg2) : [])].map((stop) => stopNodeId(stop));
+    const sketchDetail = [...detailOf(args.leg1), ...(args.leg2 ? detailOf(args.leg2) : [])];
+    const sketchIds = sketchDetail.map((stop) => stopNodeId(stop));
     const charge = fillStopMiles(sketch, total, first.stops + second.stops).map((mile, i) => ({
       mile,
       kind: "charge" as const,
       minutes: 1,
       name: sketchNames[i] ?? "a charge stop Tesla picks",
       nodeId: sketchIds[i] ?? null,
+      minDepart: sketchDetail[i]?.charge_to_min as number | undefined,
     }));
     // Leaving under 100% can put the first sketched stop out of reach; stop where the battery still holds 20%.
     const reach = reachStop({
@@ -318,7 +320,7 @@ function runDay(args: {
     });
     if (reach) {
       if (reach.dropIndex != null) charge.splice(reach.dropIndex, 1);
-      charge.push({ mile: reach.mile, kind: "charge", minutes: 1, name: "a charge stop Tesla picks", nodeId: null });
+      charge.push({ mile: reach.mile, kind: "charge", minutes: 1, name: "a charge stop Tesla picks", nodeId: null, minDepart: undefined });
     }
     const all = [...charge, ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const, minutes: 0, name: args.viaName ?? "the work stop", nodeId: args.leg1.to }] : [])].sort(
       (a, b) => a.mile - b.mile,

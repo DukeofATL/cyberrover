@@ -28,6 +28,8 @@ export interface SocStopIn {
   kind: "charge" | "work";
   /** Engine charge minutes for the stop. Zero means the plan doesn't charge here. */
   minutes: number;
+  /** Nate's own charge level for this stop: it fills at least this far, whatever the next stretch needs. */
+  minDepart?: number;
 }
 
 export interface SocStopOut {
@@ -104,7 +106,7 @@ export function traceSoc(args: { startSoc: number; legs: SocLeg[]; totalMiles: n
       const need = SOC_TARGET + kwhBetween(legs, stop.mile, target.mile) / PACK_KWH;
       // A parked work block always fills to 80%: the truck sits there anyway.
       const want = stop.kind === "work" || (!args.justEnough && target.isStop) ? Math.max(SOC_MAX, need) : need;
-      depart = Math.max(arrive, Math.min(SOC_FULL, want));
+      depart = Math.max(arrive, Math.min(SOC_FULL, Math.max(want, stop.minDepart ?? 0)));
     }
     soc = depart;
     out.push({ arrive, depart });

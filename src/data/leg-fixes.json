@@ -1928,28 +1928,30 @@
       "to": "MON_AB",
       "fixed": true,
       "miles": 242.7,
-      "base_minutes": 305.4,
+      "base_minutes": 272.0,
       "planned_stops_detail": {
         "base": [
           {
-            "supercharge_info_id": 5795,
-            "name": "Cranbury, NJ - Forsgate Drive",
-            "route_mile": 124.7,
-            "arrive_soc": 0.4,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 117.7,
+            "arrive_soc": 0.43,
+            "charge_to_soc": 0.8,
+            "charge_to_min": 0.8
           }
         ],
         "cold": [
           {
-            "supercharge_info_id": 5795,
-            "name": "Cranbury, NJ - Forsgate Drive",
-            "route_mile": 124.7,
-            "arrive_soc": 0.3,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 117.7,
+            "arrive_soc": 0.43,
+            "charge_to_soc": 0.8,
+            "charge_to_min": 0.8
           }
         ]
       },
-      "note": "Dec 26 2026: Bethany to Aberdeen MD, Newark DE leg plus about 35 I-95 miles."
+      "note": "Dec 26 2026, 9:44 PM: the truck's route (Tappan Zee, no GWB) stops at North Brunswick Milltown Rd at about 11:19 PM with 43%. Nate charges to 80% there. Night drive minutes cut to the truck's pace (Rover's were about 30 min slow)."
     },
     {
       "id": "DEST>MON_ML",

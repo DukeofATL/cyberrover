@@ -57,6 +57,8 @@ export interface ScheduleStop {
   halftime?: boolean;
   /** Part of a morning planned at the hotel: the breakfast charge, or the stop on the way out. */
   morning?: "charge" | "errand";
+  /** Nate's own charge level here: the stop fills at least this far. */
+  minDepart?: number;
   tasks: FamilyTask[];
   /** State of charge (0 to 1) when the truck pulls in, and when it leaves. Same value at home and the hotel. */
   arriveSoc: number;
@@ -317,6 +319,8 @@ interface Raw {
   mile: number;
   minutes: number;
   point: LatLon | null;
+  /** Nate's own charge level for the stop, from the leg's sketch. */
+  minDepart?: number;
 }
 
 export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): DaySchedule {
@@ -360,6 +364,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         mile: legStart + stop.route_mile,
         minutes: 0,
         point: node ? { lat: node.lat, lon: node.lon } : null,
+        minDepart: stop.charge_to_min,
       });
     }
     legStart += leg.miles;
@@ -569,7 +574,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       justEnough: splitByNeed,
       legs: socLegs0,
       totalMiles: day.miles,
-      stops: ordered.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.kind === "work" ? 0 : 1 })),
+      stops: ordered.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.kind === "work" ? 0 : 1, minDepart: stop.minDepart })),
     });
     const weight = new Map<Raw, number>();
     ordered.forEach((stop, i) => {
@@ -645,6 +650,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       chargeMin: raw.minutes,
       departAbs: clock + raw.minutes,
       point: raw.point,
+      minDepart: raw.minDepart,
       food: false,
       field: false,
       tasks: [],
@@ -670,7 +676,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     justEnough: splitByNeed,
     legs: socLegs,
     totalMiles: day.miles,
-    stops: middleStops.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.minutes })),
+    stops: middleStops.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", minutes: stop.minutes, minDepart: stop.minDepart })),
   });
   stops[0].arriveSoc = startSoc;
   stops[0].departSoc = startSoc;
@@ -693,7 +699,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       justEnough: true,
       legs: socLegs.filter((leg) => leg.endMile > anchor.mile).map((leg) => ({ endMile: leg.endMile - anchor.mile, eff: leg.eff })),
       totalMiles: day.miles - anchor.mile,
-      stops: ahead.map((stop) => ({ mile: stop.mile - anchor.mile, kind: stop.kind as "charge" | "work", minutes: Math.max(stop.minutes, 1) })),
+      stops: ahead.map((stop) => ({ mile: stop.mile - anchor.mile, kind: stop.kind as "charge" | "work", minutes: Math.max(stop.minutes, 1), minDepart: stop.minDepart })),
     });
     const kw = SCENARIOS[dayScenario(input, dayId)].chargeKw;
     ahead.forEach((stop, j) => {
