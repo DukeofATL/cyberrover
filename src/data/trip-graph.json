@@ -1124,12 +1124,12 @@
       "phone": "410-994-7571",
       "role": "Saturday night A on the way home (Dec 26, 11:10 PM: Nate picked it for about a 2:05 AM arrival; 4.4, 24-hour desk, cats and dogs, free hot breakfast)",
       "morning": {
-        "note": "Dec 26 2026, 11:16 PM, Nate: breakfast first, then charge and go (no drop-offs). Free hot breakfast at the La Quinta, leave 8:00, charge at Chesapeake House 12 mi down I-95.",
+        "note": "Dec 26 2026, 11:20 PM, Nate: leave 8:00, breakfast at the Wendy's in Chesapeake House and coffee while the truck charges, and walk Nash there.",
         "charger": "SC_CHESAPEAKE_HOUSE",
         "chargerMile": 12.0,
         "toChargerMin": 13,
         "toSoc": 0.9,
-        "breakfast": "Breakfast is done: you ate the La Quinta's free hot breakfast before leaving. Here: restrooms, Peet's Coffee for the road and a pet area for Nash while it charges."
+        "breakfast": "Breakfast at the Wendy's inside Chesapeake House (opens 6 AM) and coffee at Peet's while the truck charges. Walk Nash in the pet area."
       }
     },
     {
