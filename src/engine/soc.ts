@@ -160,14 +160,14 @@ export function reachStop(args: {
   startSoc: number;
   legs: SocLeg[];
   totalMiles: number;
-  stops: { mile: number; kind: "charge" | "work" }[];
+  stops: { mile: number; kind: "charge" | "work"; floor?: number }[];
 }): { mile: number; dropIndex: number | null } | null {
   const { startSoc, legs, totalMiles } = args;
   const ordered = args.stops.map((stop, index) => ({ ...stop, index })).sort((a, b) => a.mile - b.mile);
   if (ordered.length === 0) return null;
   const socAt = (mile: number) => startSoc - kwhBetween(legs, 0, mile) / PACK_KWH;
   const first = ordered[0];
-  if (socAt(first.mile) >= SOC_TARGET - 1e-4) return null;
+  if (socAt(first.mile) >= (first.floor ?? SOC_TARGET) - 1e-4) return null;
   let lo = 0;
   let hi = first.mile;
   for (let i = 0; i < 40; i += 1) {

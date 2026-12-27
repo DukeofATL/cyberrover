@@ -59,6 +59,8 @@ export interface ScheduleStop {
   morning?: "charge" | "errand";
   /** Nate's own charge level here: the stop fills at least this far. */
   minDepart?: number;
+  /** Lowest arrival taken here (the truck's own plan), in place of the 20% buffer. */
+  floor?: number;
   tasks: FamilyTask[];
   /** State of charge (0 to 1) when the truck pulls in, and when it leaves. Same value at home and the hotel. */
   arriveSoc: number;
@@ -321,6 +323,8 @@ interface Raw {
   point: LatLon | null;
   /** Nate's own charge level for the stop, from the leg's sketch. */
   minDepart?: number;
+  /** Lowest arrival taken at this stop (the truck's own plan), in place of the 20% buffer. */
+  floor?: number;
 }
 
 export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): DaySchedule {
@@ -365,6 +369,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         minutes: 0,
         point: node ? { lat: node.lat, lon: node.lon } : null,
         minDepart: stop.charge_to_min,
+        floor: stop.arrive_floor,
       });
     }
     legStart += leg.miles;
@@ -430,7 +435,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     }
     const work = raws.find((raw) => raw.kind === "work");
     const ahead = [...enroute, ...(work ? [work] : [])];
-    const reach = reachStop({ startSoc: startSoc0, legs: reachLegs, totalMiles: day.miles, stops: ahead.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work" })) });
+    const reach = reachStop({ startSoc: startSoc0, legs: reachLegs, totalMiles: day.miles, stops: ahead.map((stop) => ({ mile: stop.mile, kind: stop.kind as "charge" | "work", floor: stop.floor })) });
     // Only where the engine has charging to give before that point; a stop with nothing to add would just sit there.
     const firstMile = Math.min(...ahead.map((stop) => stop.mile));
     const budget = work && firstMile < work.mile && day.workArrive ? day.workArrive.chargeMinutes : day.enrouteChargeMinutes;
@@ -651,6 +656,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       departAbs: clock + raw.minutes,
       point: raw.point,
       minDepart: raw.minDepart,
+      floor: raw.floor,
       food: false,
       field: false,
       tasks: [],
@@ -1155,7 +1161,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
   for (let i = 1; fillGaps && i < stops.length; i += 1) {
     const stop = stops[i];
     const prev = stops[i - 1];
-    if (stop.arriveSoc >= SOC_TARGET - 0.005 || prev.departSoc <= SOC_TARGET || stop.mile - prev.mile < 20) continue;
+    if (stop.arriveSoc >= (stop.floor ?? SOC_TARGET) - 0.005 || prev.departSoc <= SOC_TARGET || stop.mile - prev.mile < 20) continue;
     const rate = (prev.departSoc - stop.arriveSoc) / (stop.mile - prev.mile);
     if (rate <= 0) continue;
     const mile = prev.mile + (prev.departSoc - SOC_TARGET) / rate;

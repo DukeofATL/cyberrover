@@ -184,6 +184,8 @@ interface GraphStop {
   charge_to_soc: number;
   /** Nate's own charge level at this stop (Saturday's North Brunswick stop to 80%). */
   charge_to_min?: number;
+  /** The lowest arrival Nate takes at this stop when it's the truck's own plan (Carneys Point at 9%); else the 20% buffer. */
+  arrive_floor?: number;
 }
 
 export interface GraphLeg {
@@ -266,14 +268,14 @@ const NODE: Record<ChoiceDayId, Record<Letter, string>> = {
   THU: { A: "THU_DE", B: "THU_MD", C: "THU_C" },
   // Dec 26: leaving Bethany at 9 PM Saturday, the first night is short: Columbia MD, Newark DE or Cranbury NJ.
   // Dec 26, 9:16 PM: A about 2:00 to 2:30 AM (Aberdeen MD), B about 1:30 to 1:45 (Newark DE), C about 12:45 to 1:00 (Mount Laurel NJ).
-  MON: { A: "MON_AB", B: "THU_DE", C: "MON_ML" },
+  MON: { A: "MON_ED", B: "THU_DE", C: "MON_ML" },
   TUE: { A: "TUE_A", B: "TUE_B", C: "TUE_C" },
 };
 
 export const SHORT_PLACE: Record<ChoiceDayId, Record<Letter, string>> = {
   WED: { A: "Jacksonville", B: "St. Augustine", C: "Daytona" },
   THU: { A: "Newark DE", B: "Columbia MD", C: "Colonial Heights" },
-  MON: { A: "Aberdeen MD", B: "Newark DE", C: "Mount Laurel NJ" },
+  MON: { A: "Edgewood MD", B: "Newark DE", C: "Mount Laurel NJ" },
   TUE: { A: "Florence", B: "Pooler", C: "Jacksonville" },
 };
 

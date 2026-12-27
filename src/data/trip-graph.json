@@ -1051,6 +1051,43 @@
       "kw": 325,
       "geo_quality": "Google Places, Dec 26 2026",
       "role": "Saturday night stop on the way to Aberdeen; the truck's own pick, avoiding the GWB (added Dec 26)"
+    },
+    {
+      "id": "MON_ED",
+      "name": "Hampton Inn & Suites Edgewood/Aberdeen-South",
+      "type": "hotel",
+      "lat": 39.4540522,
+      "lon": -76.3112828,
+      "address": "2110 Emmorton Park Rd, Edgewood, MD 21040",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Saturday night A on the way home (Dec 26, 9:50 PM: replaced Aberdeen on reviews; dogs and cats, $75 a stay)",
+      "phone": "410-670-6000",
+      "morning": {
+        "note": "Dec 26 2026, Nate: leave the hotel 7:30, breakfast eaten on the charger, then the dispensary on the way to I-95. No charge the night before.",
+        "charger": "SC_ABINGDON_WAWA",
+        "chargerMile": 1.0,
+        "toChargerMin": 3,
+        "toSoc": 0.9,
+        "breakfast": "Breakfast: grab the Hampton's breakfast to go, or Wawa inside, and eat it here while the truck charges.",
+        "errand": {
+          "label": "RISE Joppa (dispensary), opens 8:00 AM, 702 Pulaski Hwy, then I-95 at exit 74",
+          "opens": "08:00",
+          "minutes": 15,
+          "driveMin": 8,
+          "rejoinMin": 3
+        }
+      }
+    },
+    {
+      "id": "SC_ABINGDON_WAWA",
+      "name": "Supercharger Abingdon, MD - Woodsdale Rd (Wawa)",
+      "type": "charger",
+      "lat": 39.4655887,
+      "lon": -76.3110868,
+      "address": "3500 Woodsdale Rd, Abingdon, MD 21009",
+      "kw": 250,
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Sunday breakfast charge from Edgewood"
     }
   ],
   "legs": [

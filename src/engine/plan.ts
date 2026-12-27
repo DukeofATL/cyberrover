@@ -310,17 +310,18 @@ function runDay(args: {
       name: sketchNames[i] ?? "a charge stop Tesla picks",
       nodeId: sketchIds[i] ?? null,
       minDepart: sketchDetail[i]?.charge_to_min as number | undefined,
+      floor: sketchDetail[i]?.arrive_floor as number | undefined,
     }));
     // Leaving under 100% can put the first sketched stop out of reach; stop where the battery still holds 20%.
     const reach = reachStop({
       startSoc: args.startSoc,
       legs: [{ endMile: leg1Miles, eff: eff1 }, ...(args.leg2 ? [{ endMile: total, eff: eff2 }] : [])],
       totalMiles: total,
-      stops: [...charge.map((stop) => ({ mile: stop.mile, kind: "charge" as const })), ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const }] : [])],
+      stops: [...charge.map((stop) => ({ mile: stop.mile, kind: "charge" as const, floor: stop.floor })), ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const }] : [])],
     });
     if (reach) {
       if (reach.dropIndex != null) charge.splice(reach.dropIndex, 1);
-      charge.push({ mile: reach.mile, kind: "charge", minutes: 1, name: "a charge stop Tesla picks", nodeId: null, minDepart: undefined });
+      charge.push({ mile: reach.mile, kind: "charge", minutes: 1, name: "a charge stop Tesla picks", nodeId: null, minDepart: undefined, floor: undefined });
     }
     const all = [...charge, ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const, minutes: 0, name: args.viaName ?? "the work stop", nodeId: args.leg1.to }] : [])].sort(
       (a, b) => a.mile - b.mile,

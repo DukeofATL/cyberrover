@@ -395,33 +395,35 @@
       "from": "DEST",
       "to": "MON_AB",
       "variant": "BYPASS",
-      "miles": 279.0,
-      "base_minutes": 306.6,
+      "miles": 274.0,
+      "base_minutes": 311.0,
       "i95_miles": 242.7,
       "i95_base_minutes": 272.0,
       "planned_stops_detail": {
         "base": [
           {
-            "supercharge_info_id": null,
-            "name": "North Brunswick Township, NJ - Milltown Road",
-            "route_mile": 154.0,
-            "arrive_soc": 0.33,
-            "charge_to_soc": 0.8,
-            "charge_to_min": 0.8
+            "supercharge_info_id": 7875,
+            "name": "Carneys Point, NJ",
+            "route_mile": 229.0,
+            "arrive_soc": 0.09,
+            "charge_to_soc": 0.5,
+            "charge_to_min": 0.5,
+            "arrive_floor": 0.05
           }
         ],
         "cold": [
           {
-            "supercharge_info_id": null,
-            "name": "North Brunswick Township, NJ - Milltown Road",
-            "route_mile": 154.0,
-            "arrive_soc": 0.33,
-            "charge_to_soc": 0.8,
-            "charge_to_min": 0.8
+            "supercharge_info_id": 7875,
+            "name": "Carneys Point, NJ",
+            "route_mile": 229.0,
+            "arrive_soc": 0.09,
+            "charge_to_soc": 0.5,
+            "charge_to_min": 0.5,
+            "arrive_floor": 0.05
           }
         ]
       },
-      "note": "Dec 26 2026, 9:45 PM: the truck's route skips the GWB on I-287 west through Bridgewater, so it runs about 279 mi. North Brunswick Milltown Rd at about 11:37 PM with 33%, where Nate charges to 80% and skips the truck's second stop at Carneys Point. Drive minutes set to the truck's pace."
+      "note": "Dec 26 2026, 9:49 PM: the truck's final route (I-287, no GWB, I-295 past Trenton). One stop, Carneys Point at about 12:56 AM with 9%, 15 minutes, then the Hampton at about 1:54 AM with 31%. Nate follows the truck. The 9% arrival is the truck's own call, so Rover's 20% buffer gives way at this stop only."
     },
     {
       "id": "DEST>MON_ML",
@@ -444,6 +446,39 @@
           }
         ]
       }
+    },
+    {
+      "id": "DEST>MON_ED",
+      "from": "DEST",
+      "to": "MON_ED",
+      "variant": "BYPASS",
+      "miles": 290.0,
+      "base_minutes": 349.0,
+      "i95_miles": 251.7,
+      "i95_base_minutes": 300.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 155.0,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.85,
+            "charge_to_min": 0.85
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 155.0,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.85,
+            "charge_to_min": 0.85
+          }
+        ]
+      },
+      "note": "Dec 26 2026, 10:05 PM, the truck's final route: Cuomo Bridge (no GWB), North Brunswick Milltown Rd at about 11:56 PM with 37%, Edgewood Hampton. Nate charges to 85% there (the truck asked for 16 minutes, which lands at 10%), for about 2:55 AM with about 30%."
     }
   ]
 }

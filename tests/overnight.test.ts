@@ -28,7 +28,7 @@ describe("overnight charge", () => {
     expect(n!.totalMin).toBeGreaterThan(40);
   });
 
-  it("skips the night trip at Aberdeen and charges over breakfast, then Ascend, before Sunday's road", () => {
+  it("skips the night trip at Edgewood and charges over breakfast at the Abingdon Wawa, then RISE Joppa, before Sunday's road", () => {
     const sat = night("MON");
     expect(sat.n).toBeUndefined();
     expect(sat.s.stops[sat.s.stops.length - 1].tasks.some((t) => t.text.startsWith("No charge tonight"))).toBe(true);
@@ -37,11 +37,11 @@ describe("overnight charge", () => {
     expect(start.departSoc).toBeCloseTo(sat.s.soc.end, 5);
     expect(sun.soc.start).toBeCloseTo(sat.s.soc.end, 5);
     expect(charge.morning).toBe("charge");
-    expect(charge.name).toMatch(/Royal Farms/);
+    expect(charge.name).toMatch(/Abingdon/);
     expect(charge.departSoc).toBeCloseTo(0.9, 5);
     expect(charge.tasks.some((t) => /breakfast/i.test(t.text))).toBe(true);
     expect(errand.morning).toBe("errand");
-    expect(errand.name).toMatch(/Ascend/);
+    expect(errand.name).toMatch(/RISE Joppa/);
     const clock = ((errand.arriveAbs % 1440) + 1440) % 1440;
     expect(clock).toBeGreaterThanOrEqual(8 * 60);
     expect(errand.arriveAbs).toBeGreaterThanOrEqual(charge.departAbs);
@@ -67,13 +67,13 @@ describe("overnight charge", () => {
   });
 });
 
-describe("Saturday night to Aberdeen", () => {
-  it("charges at North Brunswick Milltown Rd to Nate's 80%, with no second stop", () => {
+describe("Saturday night to Edgewood", () => {
+  it("charges at North Brunswick Milltown Rd to Nate's 85%, with no second stop", () => {
     const sat = daySchedule(plan, APP_DEFAULTS, "MON");
     const charges = sat.stops.filter((s) => s.kind === "charge");
     expect(charges).toHaveLength(1);
     expect(charges[0].name).toMatch(/North Brunswick/);
-    expect(charges[0].departSoc).toBeCloseTo(0.8, 5);
+    expect(charges[0].departSoc).toBeCloseTo(0.85, 5);
     expect(sat.soc.end).toBeGreaterThan(0.25);
   });
 });
