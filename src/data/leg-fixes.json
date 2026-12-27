@@ -2793,22 +2793,30 @@
             "name": "Woodbridge, VA - Potomac Mills",
             "route_mile": 116.0,
             "arrive_soc": 0.46,
-            "charge_to_soc": 1.0,
-            "charge_to_min": 1.0
+            "charge_to_soc": 0.95,
+            "charge_to_min": 0.95
           },
           {
             "supercharge_info_id": 3618,
             "name": "Halifax, NC",
             "route_mile": 282.2,
             "arrive_soc": 0.37,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%.",
+              "Rain from here to South Carolina: a flood watch runs from 1 PM to 7 AM, with storms likely after 4 PM. Watch the truck's map for closures through Lumberton, and never drive through standing water. Rain and wind cost range, so trust the truck's arrival estimate over Rover's."
+            ]
           },
           {
             "supercharge_info_id": 7395,
             "name": "Hope Mills, NC",
             "route_mile": 412.1,
             "arrive_soc": 0.244,
-            "charge_to_soc": 0.544
+            "charge_to_soc": 0.544,
+            "notes": [
+              "Unplug at 80%. If a storm cell is right on top of you, stay 15 to 20 minutes longer and let it pass; the extra charge helps.",
+              "Keep a towel up front for Nash: this walk will probably be wet."
+            ]
           }
         ],
         "cold": [
@@ -2817,22 +2825,30 @@
             "name": "Woodbridge, VA - Potomac Mills",
             "route_mile": 116.0,
             "arrive_soc": 0.46,
-            "charge_to_soc": 1.0,
-            "charge_to_min": 1.0
+            "charge_to_soc": 0.95,
+            "charge_to_min": 0.95
           },
           {
             "supercharge_info_id": 3618,
             "name": "Halifax, NC",
             "route_mile": 282.2,
             "arrive_soc": 0.37,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%.",
+              "Rain from here to South Carolina: a flood watch runs from 1 PM to 7 AM, with storms likely after 4 PM. Watch the truck's map for closures through Lumberton, and never drive through standing water. Rain and wind cost range, so trust the truck's arrival estimate over Rover's."
+            ]
           },
           {
             "supercharge_info_id": 7395,
             "name": "Hope Mills, NC",
             "route_mile": 412.1,
             "arrive_soc": 0.244,
-            "charge_to_soc": 0.544
+            "charge_to_soc": 0.544,
+            "notes": [
+              "Unplug at 80%. If a storm cell is right on top of you, stay 15 to 20 minutes longer and let it pass; the extra charge helps.",
+              "Keep a towel up front for Nash: this walk will probably be wet."
+            ]
           }
         ]
       },
@@ -2852,22 +2868,30 @@
             "name": "Woodbridge, VA - Potomac Mills",
             "route_mile": 116.0,
             "arrive_soc": 0.46,
-            "charge_to_soc": 1.0,
-            "charge_to_min": 1.0
+            "charge_to_soc": 0.95,
+            "charge_to_min": 0.95
           },
           {
             "supercharge_info_id": 3618,
             "name": "Halifax, NC",
             "route_mile": 282.2,
             "arrive_soc": 0.37,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%.",
+              "Rain from here to South Carolina: a flood watch runs from 1 PM to 7 AM, with storms likely after 4 PM. Watch the truck's map for closures through Lumberton, and never drive through standing water. Rain and wind cost range, so trust the truck's arrival estimate over Rover's."
+            ]
           },
           {
             "supercharge_info_id": 7395,
             "name": "Hope Mills, NC",
             "route_mile": 412.1,
             "arrive_soc": 0.244,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%. If a storm cell is right on top of you, stay 15 to 20 minutes longer and let it pass; the extra charge helps.",
+              "Keep a towel up front for Nash: this walk will probably be wet."
+            ]
           },
           {
             "supercharge_info_id": null,
@@ -2875,7 +2899,12 @@
             "route_mile": 492.0,
             "arrive_soc": 0.458,
             "charge_to_soc": 0.85,
-            "charge_to_min": 0.85
+            "charge_to_min": 0.85,
+            "stay_min": 60,
+            "notes": [
+              "About an hour here, for dinner and to let the rain ease. Charge to at least 85%, and keep charging until the truck shows 20% or more on arrival at the Hampton Inn. The rain should be easing by now, and the last stretch runs behind it.",
+              "Towel for Nash after his walk."
+            ]
           }
         ],
         "cold": [
@@ -2884,22 +2913,30 @@
             "name": "Woodbridge, VA - Potomac Mills",
             "route_mile": 116.0,
             "arrive_soc": 0.46,
-            "charge_to_soc": 1.0,
-            "charge_to_min": 1.0
+            "charge_to_soc": 0.95,
+            "charge_to_min": 0.95
           },
           {
             "supercharge_info_id": 3618,
             "name": "Halifax, NC",
             "route_mile": 282.2,
             "arrive_soc": 0.37,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%.",
+              "Rain from here to South Carolina: a flood watch runs from 1 PM to 7 AM, with storms likely after 4 PM. Watch the truck's map for closures through Lumberton, and never drive through standing water. Rain and wind cost range, so trust the truck's arrival estimate over Rover's."
+            ]
           },
           {
             "supercharge_info_id": 7395,
             "name": "Hope Mills, NC",
             "route_mile": 412.1,
             "arrive_soc": 0.244,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%. If a storm cell is right on top of you, stay 15 to 20 minutes longer and let it pass; the extra charge helps.",
+              "Keep a towel up front for Nash: this walk will probably be wet."
+            ]
           },
           {
             "supercharge_info_id": null,
@@ -2907,7 +2944,12 @@
             "route_mile": 492.0,
             "arrive_soc": 0.458,
             "charge_to_soc": 0.85,
-            "charge_to_min": 0.85
+            "charge_to_min": 0.85,
+            "stay_min": 60,
+            "notes": [
+              "About an hour here, for dinner and to let the rain ease. Charge to at least 85%, and keep charging until the truck shows 20% or more on arrival at the Hampton Inn. The rain should be easing by now, and the last stretch runs behind it.",
+              "Towel for Nash after his walk."
+            ]
           }
         ]
       },
@@ -2927,29 +2969,43 @@
             "name": "Woodbridge, VA - Potomac Mills",
             "route_mile": 116.0,
             "arrive_soc": 0.46,
-            "charge_to_soc": 1.0,
-            "charge_to_min": 1.0
+            "charge_to_soc": 0.95,
+            "charge_to_min": 0.95
           },
           {
             "supercharge_info_id": 3618,
             "name": "Halifax, NC",
             "route_mile": 282.2,
             "arrive_soc": 0.37,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%.",
+              "Rain from here to South Carolina: a flood watch runs from 1 PM to 7 AM, with storms likely after 4 PM. Watch the truck's map for closures through Lumberton, and never drive through standing water. Rain and wind cost range, so trust the truck's arrival estimate over Rover's."
+            ]
           },
           {
             "supercharge_info_id": 7395,
             "name": "Hope Mills, NC",
             "route_mile": 412.1,
             "arrive_soc": 0.244,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%. If a storm cell is right on top of you, stay 15 to 20 minutes longer and let it pass; the extra charge helps.",
+              "Keep a towel up front for Nash: this walk will probably be wet."
+            ]
           },
           {
             "supercharge_info_id": null,
             "name": "Florence, SC",
             "route_mile": 492.0,
             "arrive_soc": 0.458,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "stay_min": 60,
+            "charge_to_min": 0.85,
+            "notes": [
+              "About an hour here, for dinner and to let the rain ease. Charge to at least 85%, and keep charging until the truck shows 20% or more on arrival at the next charger. The rain should be easing by now, and the last stretch runs behind it.",
+              "Towel for Nash after his walk."
+            ]
           },
           {
             "supercharge_info_id": 8727,
@@ -2965,29 +3021,43 @@
             "name": "Woodbridge, VA - Potomac Mills",
             "route_mile": 116.0,
             "arrive_soc": 0.46,
-            "charge_to_soc": 1.0,
-            "charge_to_min": 1.0
+            "charge_to_soc": 0.95,
+            "charge_to_min": 0.95
           },
           {
             "supercharge_info_id": 3618,
             "name": "Halifax, NC",
             "route_mile": 282.2,
             "arrive_soc": 0.37,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%.",
+              "Rain from here to South Carolina: a flood watch runs from 1 PM to 7 AM, with storms likely after 4 PM. Watch the truck's map for closures through Lumberton, and never drive through standing water. Rain and wind cost range, so trust the truck's arrival estimate over Rover's."
+            ]
           },
           {
             "supercharge_info_id": 7395,
             "name": "Hope Mills, NC",
             "route_mile": 412.1,
             "arrive_soc": 0.244,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "notes": [
+              "Unplug at 80%. If a storm cell is right on top of you, stay 15 to 20 minutes longer and let it pass; the extra charge helps.",
+              "Keep a towel up front for Nash: this walk will probably be wet."
+            ]
           },
           {
             "supercharge_info_id": null,
             "name": "Florence, SC",
             "route_mile": 492.0,
             "arrive_soc": 0.458,
-            "charge_to_soc": 0.8
+            "charge_to_soc": 0.8,
+            "stay_min": 60,
+            "charge_to_min": 0.85,
+            "notes": [
+              "About an hour here, for dinner and to let the rain ease. Charge to at least 85%, and keep charging until the truck shows 20% or more on arrival at the next charger. The rain should be easing by now, and the last stretch runs behind it.",
+              "Towel for Nash after his walk."
+            ]
           },
           {
             "supercharge_info_id": 8727,

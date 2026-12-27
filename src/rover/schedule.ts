@@ -61,6 +61,10 @@ export interface ScheduleStop {
   minDepart?: number;
   /** Lowest arrival taken here (the truck's own plan), in place of the 20% buffer. */
   floor?: number;
+  /** Nate's planned minutes here (Sunday's hour at Florence); the truck keeps charging while you stay. */
+  stayMin?: number;
+  /** Nate's notes for this stop: the charge level to watch for and the weather. */
+  notes?: string[];
   tasks: FamilyTask[];
   /** State of charge (0 to 1) when the truck pulls in, and when it leaves. Same value at home and the hotel. */
   arriveSoc: number;
@@ -329,6 +333,8 @@ interface Raw {
   minDepart?: number;
   /** Lowest arrival taken at this stop (the truck's own plan), in place of the 20% buffer. */
   floor?: number;
+  stayMin?: number;
+  notes?: string[];
 }
 
 export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): DaySchedule {
@@ -374,6 +380,8 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         point: node ? { lat: node.lat, lon: node.lon } : null,
         minDepart: stop.charge_to_min,
         floor: stop.arrive_floor,
+        stayMin: stop.stay_min,
+        notes: stop.notes,
       });
     }
     legStart += leg.miles;
@@ -678,6 +686,8 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       point: raw.point,
       minDepart: raw.minDepart,
       floor: raw.floor,
+      stayMin: raw.stayMin,
+      notes: raw.notes,
       food: false,
       field: false,
       tasks: [],
@@ -1131,6 +1141,16 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       moveTimes(best + 1, more);
     }
   }
+  // A stop Nate planned a set stay for (Sunday's hour at Florence): it's the dinner stop, held at least that long.
+  stops.forEach((stop, i) => {
+    if (stop.kind !== "charge" || !stop.stayMin) return;
+    stop.food = true;
+    const more = Math.max(0, stop.stayMin - stop.minutes);
+    if (more <= 0) return;
+    stop.minutes += more;
+    stop.departAbs += more;
+    moveTimes(i + 1, more);
+  });
   // 2. Parked time is charging time: a stop held past its charge for food or the throw keeps charging, to 90%.
   for (let i = 0; i < stops.length; i += 1) {
     const stop = stops[i];
@@ -1337,6 +1357,10 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         who: "Everyone",
         text: "No charge tonight. Straight to bed: the truck charges in the morning at the Supercharger nearby, over breakfast.",
       });
+    }
+    if (stop.notes?.length) {
+      const at = tasks[0]?.stretch ? 1 : 0;
+      tasks.splice(at, 0, ...stop.notes.map((text) => ({ who: "Everyone" as const, text })));
     }
     stop.tasks = tasks;
     stop.care = careFor(stop, i > 0 ? stop.arriveAbs - stops[i - 1].departAbs : 0, tasks, day, windowedWork(stop));

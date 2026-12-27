@@ -186,6 +186,10 @@ interface GraphStop {
   charge_to_min?: number;
   /** The lowest arrival Nate takes at this stop when it's the truck's own plan (Carneys Point at 9%); else the 20% buffer. */
   arrive_floor?: number;
+  /** Nate's planned minutes at this stop, past the charge (Sunday's hour at Florence). */
+  stay_min?: number;
+  /** Nate's notes for this stop: the charge level to watch for and the weather. */
+  notes?: string[];
 }
 
 export interface GraphLeg {
@@ -407,7 +411,7 @@ export const SHEET_DEPARTURES: Record<DayId, string> = {
 /** App default. Wednesday is 5:00 PM; the stress-test workbook used 4:15 PM. */
 export const APP_DEFAULTS: PlanInput = {
   selections: { WED: "A", THU: "B", MON: "A", TUE: "B" },
-  halftime: { TUE: 90 },
+  halftime: { TUE: 60 },
   // Dec 26: the drive home starts Saturday at 9:00 PM. Saturday night is Aberdeen (A); Sunday leaves the hotel at 8:00 AM
   // for breakfast on the charger, Monday at 8:30 AM.
   departures: { ...SHEET_DEPARTURES, WED: "17:00", MON: "21:00", TUE: "08:30", WEDR: "08:30" },

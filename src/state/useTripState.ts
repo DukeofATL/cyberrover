@@ -19,6 +19,7 @@ const HOME_EARLY_KEY = "cyberrover-home-early-v1";
 const ABERDEEN_AM_KEY = "cyberrover-aberdeen-am-v1";
 const SUNDAY_EIGHT_KEY = "cyberrover-sunday-8am-v1";
 const SUNDAY_830_KEY = "cyberrover-sunday-830-v1";
+const SUNDAY_SPLIT_KEY = "rover.sundaySplit.v1";
 
 function load(): PlanInput {
   try {
@@ -69,6 +70,11 @@ function load(): PlanInput {
     if (localStorage.getItem(SUNDAY_830_KEY) !== "done") {
       parsed.departures = { ...APP_DEFAULTS.departures, ...(parsed.departures ?? {}), TUE: "08:30" };
       localStorage.setItem(SUNDAY_830_KEY, "done");
+    }
+    // Dec 27, 12:16 AM: Sunday's long break splits for the Carolinas rain: an hour's lunch at Potomac Mills, an hour's dinner at Florence.
+    if (localStorage.getItem(SUNDAY_SPLIT_KEY) !== "done") {
+      parsed.halftime = { ...(parsed.halftime ?? {}), TUE: 60 };
+      localStorage.setItem(SUNDAY_SPLIT_KEY, "done");
     }
     return parseInput(parsed);
   } catch {

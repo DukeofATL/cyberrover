@@ -23,17 +23,17 @@ describe("family schedule", () => {
     }
   });
 
-  it("puts Sunday's 90-minute halftime at a charge stop near the middle of the day, charging the whole time", () => {
+  it("puts Sunday's halftime at a charge stop near the middle of the day, charging the whole time", () => {
     const sun = daySchedule(plan, APP_DEFAULTS, "TUE");
     const half = sun.stops.find((stop) => stop.halftime)!;
     expect(half).toBeTruthy();
     expect(half.kind).toBe("charge");
-    expect(half.minutes).toBeGreaterThanOrEqual(90);
+    expect(half.minutes).toBeGreaterThanOrEqual(60);
     expect(half.food && half.field).toBe(true);
     const clock = ((half.arriveAbs % 1440) + 1440) % 1440;
     expect(clock).toBeGreaterThan(10 * 60);
     expect(clock).toBeLessThan(15 * 60);
-    expect(half.tasks.some((t) => /Halftime: \d+ min for lunch and a walk|^Halftime at /.test(t.text))).toBe(true);
+    expect(half.tasks.some((t) => /Halftime: \d+ min for lunch and a walk|^Halftime at |^Lunch at /.test(t.text))).toBe(true);
     expect(sun.soc.end).toBeGreaterThanOrEqual(0.195);
   });
 

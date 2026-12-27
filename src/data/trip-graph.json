@@ -1129,7 +1129,7 @@
         "chargerMile": 12.0,
         "toChargerMin": 13,
         "toSoc": 0.9,
-        "breakfast": "Breakfast at the Wendy's inside Chesapeake House (opens 6 AM) and coffee at Peet's while the truck charges. Walk Nash in the pet area."
+        "breakfast": "Breakfast at the Wendy's inside Chesapeake House (opens 6 AM) and coffee at Peet's while the truck charges to 90%. Walk Nash in the pet area. Before you leave, check the hourly forecast and radar for North Carolina: a flood watch runs there from 1 PM, with storms likely after 4 PM."
       }
     },
     {
@@ -1152,7 +1152,7 @@
       "address": "2700 Potomac Mills Cir, Woodbridge, VA 22192",
       "kw": 150,
       "halftime_pick": true,
-      "halftime_note": "Halftime at Potomac Mills (indoor mall, open 11 AM to 6 PM Sunday). Park toward the AMC entrance, the closest door. Walk the mall with Nash and Brody, lunch at The Cheesecake Factory by the main entrance or the Dining Pavilion. The truck charges to 100% the whole time.",
+      "halftime_note": "Lunch at Potomac Mills, about an hour (indoor mall, open 11 AM to 6 PM Sunday). Park toward the AMC entrance, the closest door. Walk the mall with Nash and Brody, lunch at The Cheesecake Factory by the main entrance or the Dining Pavilion. Unplug at about 95%.",
       "geo_quality": "Google Places, Dec 26 2026",
       "role": "Sunday halftime from Elkton (Dec 26 2026, Nate)"
     }

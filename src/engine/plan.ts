@@ -313,6 +313,7 @@ function runDay(args: {
       nodeId: sketchIds[i] ?? null,
       minDepart: Math.max((sketchDetail[i]?.charge_to_min as number | undefined) ?? 0, rover && args.fuller ? 0.6 : 0) || undefined,
       floor: sketchDetail[i]?.arrive_floor as number | undefined,
+      stayMin: sketchDetail[i]?.stay_min as number | undefined,
     }));
     // Leaving under 100% can put the first sketched stop out of reach; stop where the battery still holds 20%.
     const reach = reachStop({
@@ -323,7 +324,7 @@ function runDay(args: {
     });
     if (reach) {
       if (reach.dropIndex != null) charge.splice(reach.dropIndex, 1);
-      charge.push({ mile: reach.mile, kind: "charge", minutes: 1, name: "a charge stop Tesla picks", nodeId: null, minDepart: undefined, floor: undefined });
+      charge.push({ mile: reach.mile, kind: "charge", minutes: 1, name: "a charge stop Tesla picks", nodeId: null, minDepart: undefined, floor: undefined, stayMin: undefined });
     }
     const all = [...charge, ...(args.leg2 ? [{ mile: leg1Miles, kind: "work" as const, minutes: 0, name: args.viaName ?? "the work stop", nodeId: args.leg1.to }] : [])].sort(
       (a, b) => a.mile - b.mile,
@@ -346,7 +347,8 @@ function runDay(args: {
         return;
       }
       const onFirst = !args.leg2 || stop.mile < leg1Miles;
-      const minutes = chargeMinutes(arrive, depart, onFirst ? kw1 : kw2);
+      // A stop Nate planned a set stay for (Sunday's dinner at Florence) takes at least that long.
+      const minutes = Math.max(chargeMinutes(arrive, depart, onFirst ? kw1 : kw2), (stop as { stayMin?: number }).stayMin ?? 0);
       if (onFirst) before += minutes;
       else after += minutes;
       roverStops.push({ mile: stop.mile, minutes, nodeId: stop.nodeId, work: false });

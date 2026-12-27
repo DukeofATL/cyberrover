@@ -1784,6 +1784,66 @@
           "source": "Google Places, Dec 16"
         }
       ]
+    },
+    "SC_FLORENCE_MALL": {
+      "food": [
+        {
+          "name": "Texas Roadhouse",
+          "address": "2691 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1898,
+          "lon": -79.8302,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "11:30 AM to 10 PM",
+          "known": "Sit-down steakhouse at the mall, steps from the chargers: steaks, ribs, rolls; good for a family dinner",
+          "verified": true,
+          "source": "Web search Dec 27 (restaurant and booking sites)"
+        },
+        {
+          "name": "Red Lobster",
+          "address": "2540 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1884,
+          "lon": -79.8352,
+          "miles": 0.3,
+          "minutes": 2,
+          "hours": "11 AM to 10 PM",
+          "known": "Sit-down seafood across from the mall; takes reservations",
+          "verified": true,
+          "source": "Web search Dec 27 (restaurant and booking sites)"
+        },
+        {
+          "name": "IHOP",
+          "address": "2699 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1893,
+          "lon": -79.8291,
+          "miles": 0.3,
+          "minutes": 1,
+          "hours": "24 hours",
+          "known": "Sit-down diner at the mall, open 24 hours",
+          "verified": true,
+          "source": "Web search Dec 27 (restaurant and booking sites)"
+        },
+        {
+          "name": "Buffalo Wild Wings",
+          "address": "2599 David H McLeod Blvd, Florence, SC",
+          "lat": 34.1889,
+          "lon": -79.8325,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "11 AM to 11:30 PM",
+          "known": "Wings and burgers, sit-down sports bar",
+          "verified": true,
+          "source": "Web search Dec 27 (restaurant and booking sites)"
+        }
+      ],
+      "field": [
+        {
+          "name": "Mall lot edge by the chargers",
+          "note": "Leashed walk on the grass at the lot's edge. The mall closes at 6 PM Sunday, so no indoor walk here.",
+          "verified": false,
+          "source": "Web search Dec 27 (restaurant and booking sites)"
+        }
+      ]
     }
   }
 }
