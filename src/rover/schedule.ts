@@ -1304,7 +1304,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     }
     if (stop.morning === "charge" && morning) {
       tasks.unshift({ who: "Everyone", text: morning.breakfast });
-      tasks.push({ who: "Brody", text: "Breakfast feed here, on the charger." });
+      tasks.push({ who: "Brody", text: /before leaving/.test(morning.breakfast) ? "Fed at the hotel; a stretch and a diaper check here." : "Breakfast feed here, on the charger." });
     }
     if (stop.kind === "arrive" && morningAt(stop.nodeId)) {
       tasks.push({

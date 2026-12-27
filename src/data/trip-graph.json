@@ -1124,13 +1124,24 @@
       "phone": "410-994-7571",
       "role": "Saturday night A on the way home (Dec 26, 11:10 PM: Nate picked it for about a 2:05 AM arrival; 4.4, 24-hour desk, cats and dogs, free hot breakfast)",
       "morning": {
-        "note": "Dec 26 2026, Nate: leave 8:00, drive 25 mi to Aberdeen, breakfast at IHOP while the truck charges at Royal Farms. No charge the night before.",
-        "charger": "SC_ABERDEEN_RF",
-        "chargerMile": 25.0,
-        "toChargerMin": 26,
+        "note": "Dec 26 2026, 11:16 PM, Nate: breakfast first, then charge and go (no drop-offs). Free hot breakfast at the La Quinta, leave 8:00, charge at Chesapeake House 12 mi down I-95.",
+        "charger": "SC_CHESAPEAKE_HOUSE",
+        "chargerMile": 12.0,
+        "toChargerMin": 13,
         "toSoc": 0.9,
-        "breakfast": "Breakfast at IHOP (980 Hospitality Way, Aberdeen, opens 6 AM): drop everyone at IHOP, one adult takes the truck to Royal Farms (3 minutes), plugs in and comes back. It charges while you eat."
+        "breakfast": "Breakfast is done: you ate the La Quinta's free hot breakfast before leaving. Here: restrooms, Peet's Coffee for the road and a pet area for Nash while it charges."
       }
+    },
+    {
+      "id": "SC_CHESAPEAKE_HOUSE",
+      "name": "Supercharger North East, MD - Chesapeake House (I-95 mile 97)",
+      "type": "charger",
+      "lat": 39.611943,
+      "lon": -76.010013,
+      "address": "Chesapeake House Travel Plaza, I-95 mile 97, North East, MD 21901",
+      "kw": 250,
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Sunday morning charge from Elkton, on I-95 south; restrooms, Peet's Coffee, pet exercise area"
     }
   ],
   "legs": [

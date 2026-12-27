@@ -28,7 +28,7 @@ describe("overnight charge", () => {
     expect(n!.totalMin).toBeGreaterThan(40);
   });
 
-  it("skips the night trip at the La Quinta Elkton and charges at Aberdeen's Royal Farms over breakfast at IHOP before Sunday's road, with no other stop", () => {
+  it("skips the night trip at the La Quinta Elkton: breakfast at the hotel, then a charge at Chesapeake House on the way, with no other stop", () => {
     const sat = night("MON");
     expect(sat.n).toBeUndefined();
     expect(sat.s.stops[sat.s.stops.length - 1].tasks.some((t) => t.text.startsWith("No charge tonight"))).toBe(true);
@@ -37,9 +37,10 @@ describe("overnight charge", () => {
     expect(start.departSoc).toBeCloseTo(sat.s.soc.end, 5);
     expect(sun.soc.start).toBeCloseTo(sat.s.soc.end, 5);
     expect(charge.morning).toBe("charge");
-    expect(charge.name).toMatch(/Royal Farms/);
+    expect(charge.name).toMatch(/Chesapeake House/);
     expect(charge.departSoc).toBeCloseTo(0.9, 5);
-    expect(charge.tasks.some((t) => /IHOP/.test(t.text))).toBe(true);
+    expect(charge.tasks.some((t) => /La Quinta's free hot breakfast/.test(t.text))).toBe(true);
+    expect(charge.tasks.some((t) => /IHOP|drop/i.test(t.text))).toBe(false);
     expect(sun.stops.some((s) => s.morning === "errand" || /dispensary/i.test(s.name))).toBe(false);
     expect(next.arriveAbs).toBeGreaterThan(charge.departAbs);
     expect(next.arriveSoc).toBeLessThan(0.9);
