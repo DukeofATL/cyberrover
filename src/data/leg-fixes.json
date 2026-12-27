@@ -2747,6 +2747,264 @@
         ]
       },
       "note": "Dec 26 2026: Sunday from the La Quinta Aberdeen, next door to the Hampton, so the Aberdeen legs."
+    },
+    {
+      "id": "DEST>MON_EL",
+      "from": "DEST",
+      "to": "MON_EL",
+      "fixed": true,
+      "miles": 218.7,
+      "base_minutes": 262.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 117.7,
+            "arrive_soc": 0.27,
+            "charge_to_soc": 0.75,
+            "charge_to_min": 0.75
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 117.7,
+            "arrive_soc": 0.27,
+            "charge_to_soc": 0.75,
+            "charge_to_min": 0.75
+          }
+        ]
+      },
+      "note": "Dec 26 2026: I-95 variant of the La Quinta Elkton leg."
+    },
+    {
+      "id": "MON_EL>TUE_A",
+      "from": "MON_EL",
+      "to": "TUE_A",
+      "fixed": true,
+      "miles": 492.6,
+      "base_minutes": 536.2,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 181.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 282.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 412.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 181.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 282.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 412.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ]
+      },
+      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85."
+    },
+    {
+      "id": "MON_EL>TUE_B",
+      "from": "MON_EL",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 661.6,
+      "base_minutes": 720.9,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 181.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 282.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 412.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 492.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 631.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 181.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 282.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 412.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 492.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 631.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ]
+      },
+      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85."
+    },
+    {
+      "id": "MON_EL>TUE_C",
+      "from": "MON_EL",
+      "to": "TUE_C",
+      "fixed": true,
+      "miles": 782.9,
+      "base_minutes": 853.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 181.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 282.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 412.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 492.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 631.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 181.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 282.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 412.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 492.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 631.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ]
+      },
+      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85."
     }
   ]
 }

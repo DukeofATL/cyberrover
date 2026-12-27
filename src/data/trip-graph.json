@@ -1112,6 +1112,25 @@
         "toSoc": 0.9,
         "breakfast": "Breakfast at IHOP next door (980 Hospitality Way, opens 6 AM): everyone walks over, one adult drives the truck to Royal Farms (3 minutes), plugs in and comes back. It charges while you eat."
       }
+    },
+    {
+      "id": "MON_EL",
+      "name": "La Quinta Inn & Suites Newark-Elkton",
+      "type": "hotel",
+      "lat": 39.6373305,
+      "lon": -75.8033212,
+      "address": "304 Belle Hill Rd, Elkton, MD 21921",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "phone": "410-994-7571",
+      "role": "Saturday night A on the way home (Dec 26, 11:10 PM: Nate picked it for about a 2:05 AM arrival; 4.4, 24-hour desk, cats and dogs, free hot breakfast)",
+      "morning": {
+        "note": "Dec 26 2026, Nate: leave 8:00, drive 25 mi to Aberdeen, breakfast at IHOP while the truck charges at Royal Farms. No charge the night before.",
+        "charger": "SC_ABERDEEN_RF",
+        "chargerMile": 25.0,
+        "toChargerMin": 26,
+        "toSoc": 0.9,
+        "breakfast": "Breakfast at IHOP (980 Hospitality Way, Aberdeen, opens 6 AM): drop everyone at IHOP, one adult takes the truck to Royal Farms (3 minutes), plugs in and comes back. It charges while you eat."
+      }
     }
   ],
   "legs": [

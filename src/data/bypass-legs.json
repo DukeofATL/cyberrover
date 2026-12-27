@@ -545,6 +545,39 @@
         ]
       },
       "note": "Dec 26 2026, 11:06 PM: the truck's route (Cuomo Bridge, no GWB), North Brunswick Milltown Rd at about 11:45 PM with 27%, charge to 75%, La Quinta Aberdeen at about 2:30 AM with about 22%."
+    },
+    {
+      "id": "DEST>MON_EL",
+      "from": "DEST",
+      "to": "MON_EL",
+      "variant": "BYPASS",
+      "miles": 257.0,
+      "base_minutes": 310.0,
+      "i95_miles": 218.7,
+      "i95_base_minutes": 262.0,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 155.0,
+            "arrive_soc": 0.27,
+            "charge_to_soc": 0.75,
+            "charge_to_min": 0.75
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "North Brunswick Township, NJ - Milltown Road",
+            "route_mile": 155.0,
+            "arrive_soc": 0.27,
+            "charge_to_soc": 0.75,
+            "charge_to_min": 0.75
+          }
+        ]
+      },
+      "note": "Dec 26 2026, 11:10 PM: Cuomo Bridge (no GWB), North Brunswick Milltown Rd at about 11:52 PM with 27%, charge to 75%, La Quinta Newark-Elkton at about 2:05 AM with about 33%."
     }
   ]
 }

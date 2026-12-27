@@ -28,7 +28,7 @@ describe("overnight charge", () => {
     expect(n!.totalMin).toBeGreaterThan(40);
   });
 
-  it("skips the night trip at the La Quinta Aberdeen and charges at Royal Farms over breakfast at IHOP before Sunday's road, with no other stop", () => {
+  it("skips the night trip at the La Quinta Elkton and charges at Aberdeen's Royal Farms over breakfast at IHOP before Sunday's road, with no other stop", () => {
     const sat = night("MON");
     expect(sat.n).toBeUndefined();
     expect(sat.s.stops[sat.s.stops.length - 1].tasks.some((t) => t.text.startsWith("No charge tonight"))).toBe(true);
@@ -63,7 +63,7 @@ describe("overnight charge", () => {
   });
 });
 
-describe("Saturday night to the La Quinta Aberdeen", () => {
+describe("Saturday night to the La Quinta Elkton", () => {
   it("charges at North Brunswick Milltown Rd to Nate's 75%, with no second stop", () => {
     const sat = daySchedule(plan, APP_DEFAULTS, "MON");
     const charges = sat.stops.filter((s) => s.kind === "charge");
