@@ -472,8 +472,8 @@ function runDay(args: {
  * the charge over breakfast from last night's arrival, and the stop on the way out. Rover's schedule shows the same
  * morning stop by stop. Zero for any other hotel.
  */
-export function morningMinutes(hotelId: string, fromSoc: number, departAbs: number, scenarioId: ScenarioId): number {
-  type Morning = { charger: string; toChargerMin: number; toSoc: number; errand?: { opens: string; minutes: number; driveMin: number; rejoinMin: number } };
+export function morningMinutes(hotelId: string, fromSoc: number, departAbs: number, scenarioId: ScenarioId, scale = 1): number {
+  type Morning = { charger: string; chargerMile?: number; toChargerMin: number; toSoc: number; errand?: { opens: string; minutes: number; driveMin: number; rejoinMin: number } };
   const nodes = (graphJson as unknown as { nodes: { id: string; type?: string; kw?: number; morning?: Morning }[] }).nodes;
   const hotel = nodes.find((n) => n.id === hotelId);
   const morning = hotel?.type === "hotel" ? hotel.morning : undefined;
@@ -482,7 +482,8 @@ export function morningMinutes(hotelId: string, fromSoc: number, departAbs: numb
   if (!charger) return 0;
   const sc = SCENARIOS[scenarioId];
   const rate = (charger.kw ?? V2_PEAK_KW) <= V2_PEAK_KW ? sc.florenceKw : sc.chargeKw;
-  let done = departAbs + morning.toChargerMin + chargeMinutes(fromSoc, morning.toSoc, rate);
+  const atCharger = fromSoc - (morning.chargerMile ?? 0) / (sc.eff * scale) / PACK_KWH;
+  let done = departAbs + morning.toChargerMin + chargeMinutes(atCharger, morning.toSoc, rate);
   if (morning.errand) {
     const opens = departAbs - clockOf(departAbs) + parseClock(morning.errand.opens);
     done = Math.max(done + morning.errand.driveMin, opens) + morning.errand.minutes + morning.errand.rejoinMin;
@@ -607,7 +608,7 @@ function buildMath(input: PlanInput): BuiltDays {
   const tueSun = sunFor(monNode, tueNode);
   const tueLeg = leg(monNode, tueNode);
   // A morning charge at the hotel leaves at its own level, not the overnight one.
-  const tueMorning = input.model === "ROVER" && input.startSocByDay?.TUE == null ? morningMinutes(monNode, mon.arrivalSoc, tueReq, dayScenario(input, "TUE")) : 0;
+  const tueMorning = input.model === "ROVER" && input.startSocByDay?.TUE == null ? morningMinutes(monNode, mon.arrivalSoc, tueReq, dayScenario(input, "TUE"), effScale(input)) : 0;
   const tue = runDay({
     id: "TUE",
     leg1: tueLeg,

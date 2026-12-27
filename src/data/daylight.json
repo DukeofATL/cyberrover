@@ -246,5 +246,21 @@
   "DEST>MON_ED": {
     "sunrise": 440.7,
     "sunset": 1002.2
+  },
+  "MON_NW>TUE_A": {
+    "sunrise": 441.0,
+    "sunset": 1026.7
+  },
+  "MON_NW>TUE_B": {
+    "sunrise": 442.3,
+    "sunset": 1031.6
+  },
+  "MON_NW>TUE_C": {
+    "sunrise": 442.1,
+    "sunset": 1033.1
+  },
+  "DEST>MON_NW": {
+    "sunrise": 440.7,
+    "sunset": 1002.2
   }
 }

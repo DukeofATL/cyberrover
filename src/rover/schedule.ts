@@ -966,7 +966,9 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       morningFrom = fromSoc;
       const sc = SCENARIOS[dayScenario(input, dayId)];
       const rate = (charger.kw ?? V2_PEAK_KW) <= V2_PEAK_KW ? sc.florenceKw : sc.chargeKw;
-      const chargeMin = chargeMinutes(fromSoc, morning.toSoc, rate);
+      // The charger can be down the road (Sunday from Newark: the Abingdon Wawa, 37 miles on).
+      const atChargerSoc = fromSoc - kwhBetween(socLegs, 0, morning.chargerMile) / PACK_KWH;
+      const chargeMin = chargeMinutes(atChargerSoc, morning.toSoc, rate);
       const leave = stops[0].departAbs;
       const atCharger = leave + morning.toChargerMin;
       const added: ScheduleStop[] = [
@@ -984,7 +986,7 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
           food: false,
           field: false,
           tasks: [],
-          arriveSoc: fromSoc,
+          arriveSoc: atChargerSoc,
           departSoc: morning.toSoc,
           care: [],
           morning: "charge",

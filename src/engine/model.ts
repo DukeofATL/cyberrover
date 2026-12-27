@@ -268,7 +268,7 @@ const NODE: Record<ChoiceDayId, Record<Letter, string>> = {
   THU: { A: "THU_DE", B: "THU_MD", C: "THU_C" },
   // Dec 26: leaving Bethany at 9 PM Saturday, the first night is short: Columbia MD, Newark DE or Cranbury NJ.
   // Dec 26, 9:16 PM: A about 2:00 to 2:30 AM (Aberdeen MD), B about 1:30 to 1:45 (Newark DE), C about 12:45 to 1:00 (Mount Laurel NJ).
-  MON: { A: "MON_ED", B: "THU_DE", C: "MON_ML" },
+  MON: { A: "MON_ED", B: "MON_NW", C: "MON_ML" },
   TUE: { A: "TUE_A", B: "TUE_B", C: "TUE_C" },
 };
 

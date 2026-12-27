@@ -77,3 +77,20 @@ describe("Saturday night to Edgewood", () => {
     expect(sat.soc.end).toBeGreaterThan(0.25);
   });
 });
+
+describe("Saturday night B, Newark DE", () => {
+  it("ends at the Hilton, then drives to the Abingdon Wawa for breakfast and RISE Joppa on Sunday", () => {
+    const input = { ...APP_DEFAULTS, selections: { ...APP_DEFAULTS.selections, MON: "B" as const } };
+    const p = planTrip(input);
+    const sat = daySchedule(p, input, "MON");
+    expect(sat.stops[sat.stops.length - 1].name).toMatch(/Hilton Wilmington/);
+    expect(sat.stops.filter((s) => s.kind === "charge")[0].departSoc).toBeCloseTo(0.75, 5);
+    const sun = daySchedule(p, input, "TUE");
+    const [, charge, errand] = sun.stops;
+    expect(charge.name).toMatch(/Abingdon/);
+    expect(charge.mile).toBeCloseTo(37, 5);
+    expect(charge.arriveSoc).toBeLessThan(sat.soc.end - 0.1);
+    expect(charge.arriveSoc).toBeGreaterThanOrEqual(0.195);
+    expect(errand.name).toMatch(/RISE Joppa/);
+  });
+});

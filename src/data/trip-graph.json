@@ -1088,6 +1088,32 @@
       "kw": 250,
       "geo_quality": "Google Places, Dec 26 2026",
       "role": "Sunday breakfast charge from Edgewood"
+    },
+    {
+      "id": "MON_NW",
+      "name": "Hilton Wilmington/Christiana",
+      "type": "hotel",
+      "lat": 39.6878007,
+      "lon": -75.6567646,
+      "address": "100 Continental Dr, Newark, DE 19713",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Saturday night B on the way home (Dec 26: Hilton in place of the Hampton next door on reviews; on Hilton's pet-friendly list)",
+      "phone": "302-454-1500",
+      "morning": {
+        "note": "Dec 26 2026, Nate's B: no charge the night before or in Newark (Delaware's dispensaries open at noon Sunday). Leave 7:30, drive 37 mi to the Abingdon Wawa, charge over breakfast, then RISE Joppa and I-95 at exit 74.",
+        "charger": "SC_ABINGDON_WAWA",
+        "chargerMile": 37.0,
+        "toChargerMin": 38,
+        "toSoc": 0.9,
+        "breakfast": "Breakfast: eat at the Wawa while the truck charges.",
+        "errand": {
+          "label": "RISE Joppa (dispensary), opens 8:00 AM, 702 Pulaski Hwy, then I-95 at exit 74",
+          "opens": "08:00",
+          "minutes": 15,
+          "driveMin": 8,
+          "rejoinMin": 3
+        }
+      }
     }
   ],
   "legs": [
