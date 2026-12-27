@@ -190,6 +190,10 @@ interface GraphStop {
   stay_min?: number;
   /** Nate's notes for this stop: the charge level to watch for and the weather. */
   notes?: string[];
+  /** Nate's planned meal stop (Sunday's Emporia lunch, Florence dinner): the food run goes here. */
+  meal?: boolean;
+  /** How the meal works at this stop, in place of the generic food-run line (Cracker Barrel picked up on the way). */
+  meal_note?: string;
 }
 
 export interface GraphLeg {
@@ -411,10 +415,10 @@ export const SHEET_DEPARTURES: Record<DayId, string> = {
 /** App default. Wednesday is 5:00 PM; the stress-test workbook used 4:15 PM. */
 export const APP_DEFAULTS: PlanInput = {
   selections: { WED: "A", THU: "B", MON: "A", TUE: "B" },
-  halftime: { TUE: 60 },
+  halftime: { TUE: 0 },
   // Dec 26: the drive home starts Saturday at 9:00 PM. Saturday night is Aberdeen (A); Sunday leaves the hotel at 8:00 AM
   // for breakfast on the charger, Monday at 8:30 AM.
-  departures: { ...SHEET_DEPARTURES, WED: "17:00", MON: "21:00", TUE: "08:30", WEDR: "08:30" },
+  departures: { ...SHEET_DEPARTURES, WED: "17:00", MON: "21:00", TUE: "07:30", WEDR: "08:30" },
   startSocWednesday: 1,
   morningSoc: 1,
   scenario: "BASE",

@@ -20,6 +20,7 @@ const ABERDEEN_AM_KEY = "cyberrover-aberdeen-am-v1";
 const SUNDAY_EIGHT_KEY = "cyberrover-sunday-8am-v1";
 const SUNDAY_830_KEY = "cyberrover-sunday-830-v1";
 const SUNDAY_SPLIT_KEY = "rover.sundaySplit.v1";
+const SUNDAY_730_KEY = "rover.sunday730.v1";
 
 function load(): PlanInput {
   try {
@@ -75,6 +76,12 @@ function load(): PlanInput {
     if (localStorage.getItem(SUNDAY_SPLIT_KEY) !== "done") {
       parsed.halftime = { ...(parsed.halftime ?? {}), TUE: 60 };
       localStorage.setItem(SUNDAY_SPLIT_KEY, "done");
+    }
+    // Dec 27, 1:08 AM: Sunday leaves at 7:30 AM with no halftime, to take the Carolinas rain mostly in daylight.
+    if (localStorage.getItem(SUNDAY_730_KEY) !== "done") {
+      parsed.departures = { ...APP_DEFAULTS.departures, ...(parsed.departures ?? {}), TUE: "07:30" };
+      parsed.halftime = { ...(parsed.halftime ?? {}), TUE: 0 };
+      localStorage.setItem(SUNDAY_730_KEY, "done");
     }
     return parseInput(parsed);
   } catch {

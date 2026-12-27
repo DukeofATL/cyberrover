@@ -65,6 +65,10 @@ export interface ScheduleStop {
   stayMin?: number;
   /** Nate's notes for this stop: the charge level to watch for and the weather. */
   notes?: string[];
+  /** Nate's planned meal stop: the food run goes here and nowhere else that day. */
+  meal?: boolean;
+  /** How that meal works, in place of the generic food-run line. */
+  mealNote?: string;
   tasks: FamilyTask[];
   /** State of charge (0 to 1) when the truck pulls in, and when it leaves. Same value at home and the hotel. */
   arriveSoc: number;
@@ -335,6 +339,8 @@ interface Raw {
   floor?: number;
   stayMin?: number;
   notes?: string[];
+  meal?: boolean;
+  mealNote?: string;
 }
 
 export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): DaySchedule {
@@ -382,6 +388,8 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         floor: stop.arrive_floor,
         stayMin: stop.stay_min,
         notes: stop.notes,
+        meal: stop.meal,
+        mealNote: stop.meal_note,
       });
     }
     legStart += leg.miles;
@@ -688,6 +696,8 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       floor: raw.floor,
       stayMin: raw.stayMin,
       notes: raw.notes,
+      meal: raw.meal,
+      mealNote: raw.mealNote,
       food: false,
       field: false,
       tasks: [],
@@ -916,6 +926,10 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     shift(foodStop, TAKEOUT_MIN);
   } else {
     stops[stops.length - 1].food = true;
+  }
+  // Meal stops Nate planned (Sunday's Emporia lunch and Florence dinner) take the food run from wherever the engine put it.
+  if (!windowed && stops.some((stop) => stop.meal)) {
+    for (const stop of stops) stop.food = !!stop.meal;
   }
   if (!windowed && !famFits && fieldStop) {
     fieldStop.field = true;
@@ -1357,6 +1371,18 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         who: "Everyone",
         text: "No charge tonight. Straight to bed: the truck charges in the morning at the Supercharger nearby, over breakfast.",
       });
+    }
+    // A meal picked up on the way (Cracker Barrel before the Emporia charger): no split food run, no throw, just a pee break at the pickup.
+    if (stop.mealNote) {
+      for (let t = tasks.length - 1; t >= 0; t -= 1) {
+        const task = tasks[t];
+        if (task.who === "Everyone" && /^Food run:/.test(task.text)) tasks.splice(t, 1);
+        else if (task.who === "Everyone" && /min on the charger/.test(task.text))
+          task.text = `${Math.round(stop.minutes)} min on the charger: you eat the lunch you picked up while the truck charges.`;
+        else if (task.who === "Nash") task.text = "His pee break is on the grass at the pickup, before the charger. A quick potty break here only if he needs it.";
+      }
+      stop.field = false;
+      tasks.splice(tasks[0]?.stretch ? 1 : 0, 0, { who: "Everyone", text: stop.mealNote });
     }
     if (stop.notes?.length) {
       const at = tasks[0]?.stretch ? 1 : 0;

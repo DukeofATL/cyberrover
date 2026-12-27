@@ -24,7 +24,8 @@ describe("family schedule", () => {
   });
 
   it("puts Sunday's halftime at a charge stop near the middle of the day, charging the whole time", () => {
-    const sun = daySchedule(plan, APP_DEFAULTS, "TUE");
+    const withHalf = { ...APP_DEFAULTS, halftime: { TUE: 60 } };
+    const sun = daySchedule(planTrip(withHalf), withHalf, "TUE");
     const half = sun.stops.find((stop) => stop.halftime)!;
     expect(half).toBeTruthy();
     expect(half.kind).toBe("charge");

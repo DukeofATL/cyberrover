@@ -1844,6 +1844,66 @@
           "source": "Web search Dec 27 (restaurant and booking sites)"
         }
       ]
+    },
+    "SC_EMPORIA": {
+      "food": [
+        {
+          "name": "Cracker Barrel",
+          "address": "103 Sadler Ln, Emporia, VA",
+          "lat": 36.7022,
+          "lon": -77.5432,
+          "miles": 0.25,
+          "minutes": 1,
+          "hours": "7 AM to 9 PM",
+          "known": "Nate's lunch pick: order ahead on the app, pick up on the way to the charger, grass around it for Nash",
+          "verified": true,
+          "source": "Web and Google Places, Dec 27"
+        },
+        {
+          "name": "The Twisted Crab",
+          "address": "105 Sadler Ln, Emporia, VA",
+          "lat": 36.702,
+          "lon": -77.5429,
+          "miles": 0.25,
+          "minutes": 1,
+          "hours": "12 PM to 9:30 PM",
+          "known": "Seafood boils and fried baskets, next to Cracker Barrel",
+          "verified": true,
+          "source": "Web and Google Places, Dec 27"
+        },
+        {
+          "name": "Restaurant Latin Bar Grill",
+          "address": "301 Market Dr, Emporia, VA",
+          "lat": 36.706,
+          "lon": -77.5466,
+          "miles": 0.2,
+          "minutes": 1,
+          "hours": "11 AM to 8 PM",
+          "known": "Latin and Mexican plates in the same plaza as the charger",
+          "verified": true,
+          "source": "Web and Google Places, Dec 27"
+        },
+        {
+          "name": "El Ranchero IV",
+          "address": "1201 W Atlantic St, Emporia, VA",
+          "lat": 36.7042,
+          "lon": -77.5548,
+          "miles": 0.7,
+          "minutes": 2,
+          "hours": "11:30 AM to 9 PM",
+          "known": "Mexican sit-down, a short drive",
+          "verified": true,
+          "source": "Web and Google Places, Dec 27"
+        }
+      ],
+      "field": [
+        {
+          "name": "Grass at Cracker Barrel",
+          "note": "Nash's pee break at the Cracker Barrel pickup, before the charger.",
+          "verified": false,
+          "source": "Web and Google Places, Dec 27"
+        }
+      ]
     }
   }
 }

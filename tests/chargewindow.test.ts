@@ -23,13 +23,25 @@ describe("family time fits inside each charge", () => {
   });
 
   it("puts the food run and the throw at one long charge with no extra wait when the charge covers them", () => {
-    for (const id of ["FRI", "TUE"] as const) {
+    for (const id of ["FRI"] as const) {
       const s = daySchedule(plan, BASE, id);
       const stop = s.stops.find((st) => st.food && st.field)!;
       expect(stop).toBeTruthy();
       expect(stop.minutes).toBeCloseTo(stop.chargeMin, 0);
       expect(stop.tasks.some((t) => /food run .* while the other takes Nash for his throw/.test(t.text))).toBe(true);
     }
+  });
+
+  it("puts Sunday's lunch at Emporia as Nate planned: Cracker Barrel picked up on the way, no throw, and dinner at Florence", () => {
+    const sun = daySchedule(plan, BASE, "TUE");
+    const meals = sun.stops.filter((st) => st.food).map((st) => st.name);
+    expect(meals).toEqual(["Emporia, VA", "Florence, SC"]);
+    const emporia = sun.stops.find((st) => st.name === "Emporia, VA")!;
+    expect(emporia.field).toBe(false);
+    expect(emporia.departSoc).toBeGreaterThanOrEqual(0.795);
+    expect(emporia.tasks.some((t) => /Cracker Barrel/.test(t.text))).toBe(true);
+    expect(emporia.tasks.some((t) => /^Food run:/.test(t.text))).toBe(false);
+    expect(sun.stops.some((st) => st.name.startsWith("Halifax"))).toBe(false);
   });
 
   it("gives every charge stop a line on what fills the time", () => {
