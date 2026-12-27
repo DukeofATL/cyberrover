@@ -980,6 +980,50 @@
       "geo_quality": "Google Places, Dec 26 2026",
       "role": "Saturday night C on the way home (added Dec 26)",
       "phone": "609-642-6440"
+    },
+    {
+      "id": "MON_ML",
+      "name": "Hampton Inn & Suites Mount Laurel/Moorestown",
+      "type": "hotel",
+      "lat": 39.967339,
+      "lon": -74.897645,
+      "address": "2020 Briggs Rd, Mount Laurel, NJ 08054",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Saturday night C on the way home (added Dec 26)",
+      "phone": "856-733-0020"
+    },
+    {
+      "id": "MON_AB",
+      "name": "Hampton Inn & Suites Baltimore/Aberdeen",
+      "type": "hotel",
+      "lat": 39.523255,
+      "lon": -76.18799,
+      "address": "795 W Bel Air Ave, Aberdeen, MD 21001",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Saturday night A on the way home (added Dec 26)",
+      "phone": "410-273-0202"
+    },
+    {
+      "id": "SC_MTLAUREL",
+      "name": "Supercharger Mount Laurel, NJ - Route 73",
+      "type": "charger",
+      "lat": 39.933893,
+      "lon": -74.963378,
+      "address": "915 NJ-73, Mount Laurel, NJ 08054",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": null,
+      "kw": 325
+    },
+    {
+      "id": "SC_ABERDEEN_RF",
+      "name": "Supercharger Aberdeen, MD - Churchville Rd (Royal Farms)",
+      "type": "charger",
+      "lat": 39.529581,
+      "lon": -76.194161,
+      "address": "3710 Churchville Rd, Aberdeen, MD 21001",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": null,
+      "kw": 250
     }
   ],
   "legs": [

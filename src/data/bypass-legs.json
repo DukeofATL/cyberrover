@@ -389,6 +389,58 @@
         "base": [],
         "cold": []
       }
+    },
+    {
+      "id": "DEST>MON_AB",
+      "from": "DEST",
+      "to": "MON_AB",
+      "variant": "BYPASS",
+      "miles": 253.5,
+      "base_minutes": 321.2,
+      "i95_miles": 242.7,
+      "i95_base_minutes": 305.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 135.5,
+            "arrive_soc": 0.4,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 135.5,
+            "arrive_soc": 0.3,
+            "charge_to_soc": 0.8
+          }
+        ]
+      }
+    },
+    {
+      "id": "DEST>MON_ML",
+      "from": "DEST",
+      "to": "MON_ML",
+      "variant": "BYPASS",
+      "miles": 177.0,
+      "base_minutes": 222.7,
+      "i95_miles": 166.0,
+      "i95_base_minutes": 208.9,
+      "planned_stops_detail": {
+        "base": [],
+        "cold": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 135.5,
+            "arrive_soc": 0.4,
+            "charge_to_soc": 0.5
+          }
+        ]
+      }
     }
   ]
 }

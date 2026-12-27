@@ -1425,6 +1425,552 @@
         "cold": []
       },
       "note": "Dec 26 2026: Bethany to Cranbury NJ, Turnpike exit 8A."
+    },
+    {
+      "id": "MON_AB>TUE_A",
+      "from": "MON_AB",
+      "to": "TUE_A",
+      "fixed": true,
+      "miles": 468.6,
+      "base_minutes": 512.2,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 157.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 258.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 388.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 157.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 258.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 388.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel; stops at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "MON_AB>TUE_B",
+      "from": "MON_AB",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 637.6,
+      "base_minutes": 696.9,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 157.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 258.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 388.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 468.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 607.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 157.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 258.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 388.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 468.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 607.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel; stops at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "MON_AB>TUE_C",
+      "from": "MON_AB",
+      "to": "TUE_C",
+      "fixed": true,
+      "miles": 758.9,
+      "base_minutes": 829.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 157.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 258.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 388.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 468.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 607.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 157.7,
+            "arrive_soc": 0.325,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 258.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 388.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 468.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 607.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel; stops at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "MON_ML>TUE_A",
+      "from": "MON_ML",
+      "to": "TUE_A",
+      "fixed": true,
+      "miles": 543.6,
+      "base_minutes": 594.1,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 125.2,
+            "arrive_soc": 0.464,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 232.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 333.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 463.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 125.2,
+            "arrive_soc": 0.464,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 232.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 333.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 463.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.544
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel; stops at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "MON_ML>TUE_B",
+      "from": "MON_ML",
+      "to": "TUE_B",
+      "fixed": true,
+      "miles": 712.6,
+      "base_minutes": 778.8,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 125.2,
+            "arrive_soc": 0.464,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 232.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 333.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 463.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 543.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 682.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 125.2,
+            "arrive_soc": 0.464,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 232.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 333.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 463.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 543.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 682.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.329
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel; stops at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "MON_ML>TUE_C",
+      "from": "MON_ML",
+      "to": "TUE_C",
+      "fixed": true,
+      "miles": 833.9,
+      "base_minutes": 911.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 125.2,
+            "arrive_soc": 0.464,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 232.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 333.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 463.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 543.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 682.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": null,
+            "name": "Laurel, MD - Van Dusen Rd (Royal Farms)",
+            "route_mile": 125.2,
+            "arrive_soc": 0.464,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3719,
+            "name": "Ashland, VA",
+            "route_mile": 232.7,
+            "arrive_soc": 0.34,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 3618,
+            "name": "Halifax, NC",
+            "route_mile": 333.2,
+            "arrive_soc": 0.37,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 7395,
+            "name": "Hope Mills, NC",
+            "route_mile": 463.1,
+            "arrive_soc": 0.244,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": null,
+            "name": "Florence, SC",
+            "route_mile": 543.0,
+            "arrive_soc": 0.458,
+            "charge_to_soc": 0.8
+          },
+          {
+            "supercharge_info_id": 8727,
+            "name": "Ridgeland, SC - E Main St",
+            "route_mile": 682.4,
+            "arrive_soc": 0.204,
+            "charge_to_soc": 0.848
+          }
+        ]
+      },
+      "note": "Dec 26 2026: way home, Saturday night hotel to Sunday night hotel; stops at 1.9 mi/kWh with a 20% buffer."
+    },
+    {
+      "id": "DEST>MON_AB",
+      "from": "DEST",
+      "to": "MON_AB",
+      "fixed": true,
+      "miles": 242.7,
+      "base_minutes": 305.4,
+      "planned_stops_detail": {
+        "base": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 124.7,
+            "arrive_soc": 0.4,
+            "charge_to_soc": 0.8
+          }
+        ],
+        "cold": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 124.7,
+            "arrive_soc": 0.3,
+            "charge_to_soc": 0.8
+          }
+        ]
+      },
+      "note": "Dec 26 2026: Bethany to Aberdeen MD, Newark DE leg plus about 35 I-95 miles."
+    },
+    {
+      "id": "DEST>MON_ML",
+      "from": "DEST",
+      "to": "MON_ML",
+      "fixed": true,
+      "miles": 166.0,
+      "base_minutes": 208.9,
+      "planned_stops_detail": {
+        "base": [],
+        "cold": [
+          {
+            "supercharge_info_id": 5795,
+            "name": "Cranbury, NJ - Forsgate Drive",
+            "route_mile": 124.7,
+            "arrive_soc": 0.4,
+            "charge_to_soc": 0.5
+          }
+        ]
+      },
+      "note": "Dec 26 2026: Bethany to Mount Laurel NJ, Turnpike exit 4."
     }
   ]
 }

@@ -198,5 +198,37 @@
  "DEST>MON_NJ": {
   "sunrise": 440.7,
   "sunset": 1002.2
+ },
+ "MON_AB>TUE_A": {
+  "sunrise": 441.0,
+  "sunset": 1026.7
+ },
+ "MON_AB>TUE_B": {
+  "sunrise": 442.3,
+  "sunset": 1031.6
+ },
+ "MON_AB>TUE_C": {
+  "sunrise": 442.1,
+  "sunset": 1033.1
+ },
+ "MON_ML>TUE_A": {
+  "sunrise": 441.0,
+  "sunset": 1026.7
+ },
+ "MON_ML>TUE_B": {
+  "sunrise": 442.3,
+  "sunset": 1031.6
+ },
+ "MON_ML>TUE_C": {
+  "sunrise": 442.1,
+  "sunset": 1033.1
+ },
+ "DEST>MON_AB": {
+  "sunrise": 440.7,
+  "sunset": 1002.2
+ },
+ "DEST>MON_ML": {
+  "sunrise": 440.7,
+  "sunset": 1002.2
  }
 }
