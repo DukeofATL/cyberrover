@@ -16,6 +16,7 @@ const LIVE_SHORT_KEY = "cyberrover-live-santee-v1";
 const LIVE_130_KEY = "cyberrover-live-130-v1";
 const THU_PUSH_KEY = "cyberrover-thu-push-v1";
 const HOME_EARLY_KEY = "cyberrover-home-early-v1";
+const ABERDEEN_AM_KEY = "cyberrover-aberdeen-am-v1";
 
 function load(): PlanInput {
   try {
@@ -49,6 +50,13 @@ function load(): PlanInput {
       parsed.selections = { ...APP_DEFAULTS.selections, ...(parsed.selections ?? {}), MON: "B", TUE: "B" };
       parsed.halftime = { TUE: 90 };
       localStorage.setItem(HOME_EARLY_KEY, "done");
+    }
+    // Dec 26, 9:28 PM: Nate picked Aberdeen (A) tonight. Sunday leaves the hotel at 7:30 AM: charge over breakfast at
+    // Royal Farms, then Ascend before the road. Applied once to every phone.
+    if (localStorage.getItem(ABERDEEN_AM_KEY) !== "done") {
+      parsed.selections = { ...APP_DEFAULTS.selections, ...(parsed.selections ?? {}), MON: "A" };
+      parsed.departures = { ...APP_DEFAULTS.departures, ...(parsed.departures ?? {}), TUE: "07:30" };
+      localStorage.setItem(ABERDEEN_AM_KEY, "done");
     }
     return parseInput(parsed);
   } catch {

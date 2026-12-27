@@ -10,7 +10,8 @@ const night = (id: Parameters<typeof daySchedule>[2]) => {
 
 describe("overnight charge", () => {
   it("schedules a Supercharger trip after each hotel arrival, up to the morning level", () => {
-    for (const id of ["WED", "THU", "MON", "TUE"] as const) {
+    // Saturday's Aberdeen hotel charges in the morning instead (its own test below).
+    for (const id of ["WED", "THU", "TUE"] as const) {
       const { s, n } = night(id);
       expect(n, id).toBeDefined();
       expect(n!.toSoc).toBe(APP_DEFAULTS.morningSoc);
@@ -25,6 +26,28 @@ describe("overnight charge", () => {
     const { n } = night("WED");
     expect(n!.name).toMatch(/Jacksonville/);
     expect(n!.totalMin).toBeGreaterThan(40);
+  });
+
+  it("skips the night trip at Aberdeen and charges over breakfast, then Ascend, before Sunday's road", () => {
+    const sat = night("MON");
+    expect(sat.n).toBeUndefined();
+    expect(sat.s.stops[sat.s.stops.length - 1].tasks.some((t) => t.text.startsWith("No charge tonight"))).toBe(true);
+    const sun = daySchedule(plan, APP_DEFAULTS, "TUE");
+    const [start, charge, errand] = sun.stops;
+    expect(start.departSoc).toBeCloseTo(sat.s.soc.end, 5);
+    expect(sun.soc.start).toBeCloseTo(sat.s.soc.end, 5);
+    expect(charge.morning).toBe("charge");
+    expect(charge.name).toMatch(/Royal Farms/);
+    expect(charge.departSoc).toBeCloseTo(0.9, 5);
+    expect(charge.tasks.some((t) => /breakfast/i.test(t.text))).toBe(true);
+    expect(errand.morning).toBe("errand");
+    expect(errand.name).toMatch(/Ascend/);
+    const clock = ((errand.arriveAbs % 1440) + 1440) % 1440;
+    expect(clock).toBeGreaterThanOrEqual(8 * 60);
+    expect(errand.arriveAbs).toBeGreaterThanOrEqual(charge.departAbs);
+    expect(sun.stops[3].arriveAbs).toBeGreaterThan(errand.departAbs);
+    expect(sun.stops[3].arriveSoc).toBeLessThan(0.9);
+    expect(sun.checklist.find((c) => c.who === "Truck")!.text).toMatch(/not charged last night/);
   });
 
   it("skips Bethany and home", () => {

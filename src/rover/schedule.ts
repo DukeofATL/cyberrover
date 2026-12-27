@@ -55,6 +55,8 @@ export interface ScheduleStop {
   field: boolean;
   /** The day's long midday break (lunch and a walk) is here. */
   halftime?: boolean;
+  /** Part of a morning planned at the hotel: the breakfast charge, or the stop on the way out. */
+  morning?: "charge" | "errand";
   tasks: FamilyTask[];
   /** State of charge (0 to 1) when the truck pulls in, and when it leaves. Same value at home and the hotel. */
   arriveSoc: number;
@@ -168,6 +170,25 @@ function milesBetween(a: LatLon, b: LatLon): number {
   return 2 * 3958.8 * Math.asin(Math.sqrt(h));
 }
 
+/** A morning planned at a hotel: the truck charges over breakfast at a Supercharger nearby instead of the night before. */
+export interface MorningPlan {
+  charger: string;
+  chargerMile: number;
+  toChargerMin: number;
+  toSoc: number;
+  breakfast: string;
+  errand?: { label: string; opens: string; minutes: number; driveMin: number; rejoinMin: number };
+}
+
+export function morningAt(hotelId: string | null): MorningPlan | undefined {
+  if (!hotelId) return undefined;
+  const node = maybeNode(hotelId) as { type?: string; morning?: MorningPlan } | undefined;
+  return node?.type === "hotel" ? node.morning : undefined;
+}
+
+/** The day before, for a morning that starts from the last night's arrival. */
+const PREV_DAY: Partial<Record<DayId, DayId>> = { TUE: "MON", WEDR: "TUE" };
+
 /** The Supercharger trip after a hotel arrival that brings the truck back up for the next morning. */
 export function overnightCharge(
   hotelId: string | null,
@@ -179,6 +200,7 @@ export function overnightCharge(
   if (!hotelId) return undefined;
   const hotel = maybeNode(hotelId);
   if (!hotel || hotel.type !== "hotel") return undefined;
+  if (morningAt(hotelId)) return undefined;
   const toSoc = input.morningSoc;
   if (toSoc <= fromSoc + 0.005) return undefined;
   const here = { lat: hotel.lat, lon: hotel.lon };
@@ -919,6 +941,78 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       stop.departSoc += d;
     }
   };
+  // 0. A morning planned at the hotel (Sunday from Aberdeen): no charge the night before, so the day starts from last
+  //    night's arrival. The truck charges over breakfast at the Supercharger nearby, then the stop on the way out, and
+  //    the road starts after both. The rest of the day was traced from a full battery; it moves to the morning's level.
+  const morning = morningAt(chain[0]);
+  const prevDayId = PREV_DAY[dayId];
+  let morningFrom: number | null = null;
+  if (morning && prevDayId && stops.length > 2 && !(anchor && anchor.dayId === dayId) && chainsForPlan(input)[prevDayId].at(-1) === chain[0]) {
+    const charger = maybeNode(morning.charger) as ({ id: string; name: string; lat: number; lon: number; kw?: number } | undefined);
+    const fromSoc = daySchedule(plan, input, prevDayId).soc.end;
+    if (charger && fromSoc < morning.toSoc - 0.005) {
+      morningFrom = fromSoc;
+      const sc = SCENARIOS[dayScenario(input, dayId)];
+      const rate = (charger.kw ?? V2_PEAK_KW) <= V2_PEAK_KW ? sc.florenceKw : sc.chargeKw;
+      const chargeMin = chargeMinutes(fromSoc, morning.toSoc, rate);
+      const leave = stops[0].departAbs;
+      const atCharger = leave + morning.toChargerMin;
+      const added: ScheduleStop[] = [
+        {
+          id: "",
+          nodeId: charger.id,
+          kind: "charge",
+          name: nameOnly(charger.name),
+          mile: morning.chargerMile,
+          arriveAbs: atCharger,
+          minutes: chargeMin,
+          chargeMin,
+          departAbs: atCharger + chargeMin,
+          point: { lat: charger.lat, lon: charger.lon },
+          food: false,
+          field: false,
+          tasks: [],
+          arriveSoc: fromSoc,
+          departSoc: morning.toSoc,
+          care: [],
+          morning: "charge",
+        },
+      ];
+      let rejoin = atCharger + chargeMin;
+      const errand = morning.errand;
+      if (errand) {
+        const opens = leave - clockOf(leave) + parseClock(errand.opens);
+        const arriveAbs = Math.max(rejoin + errand.driveMin, opens);
+        added.push({
+          id: "",
+          nodeId: null,
+          kind: "extra",
+          name: errand.label,
+          mile: morning.chargerMile,
+          arriveAbs,
+          minutes: errand.minutes,
+          chargeMin: 0,
+          departAbs: arriveAbs + errand.minutes,
+          point: null,
+          food: false,
+          field: false,
+          tasks: [],
+          arriveSoc: morning.toSoc,
+          departSoc: morning.toSoc,
+          care: [],
+          morning: "errand",
+        });
+        rejoin = arriveAbs + errand.minutes + errand.rejoinMin;
+      }
+      stops[0].arriveSoc = fromSoc;
+      stops[0].departSoc = fromSoc;
+      soc.start = fromSoc;
+      stops.splice(1, 0, ...added);
+      const after = 1 + added.length;
+      moveTimes(after, rejoin - atCharger);
+      carry(after, morning.toSoc - startSoc);
+    }
+  }
   // 1. Stops added on the road.
   for (const extra of (input.extraStops ?? []).filter((e) => e.dayId === dayId).sort((a, b) => a.mile - b.mile)) {
     const nextIndex = stops.findIndex((stop, i) => i > 0 && stop.mile >= extra.mile);
@@ -1183,6 +1277,16 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
         });
       }
     }
+    if (stop.morning === "charge" && morning) {
+      tasks.unshift({ who: "Everyone", text: morning.breakfast });
+      tasks.push({ who: "Brody", text: "Breakfast feed here, on the charger." });
+    }
+    if (stop.kind === "arrive" && morningAt(stop.nodeId)) {
+      tasks.push({
+        who: "Everyone",
+        text: "No charge tonight. Straight to bed: the truck charges in the morning at the Supercharger nearby, over breakfast.",
+      });
+    }
     stop.tasks = tasks;
     stop.care = careFor(stop, i > 0 ? stop.arriveAbs - stops[i - 1].departAbs : 0, tasks, day, windowedWork(stop));
   });
@@ -1196,11 +1300,17 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     },
     { who: "Minnie", text: "Minnie's carrier latched and belted" },
     { who: "Nash", text: "Nash clipped into his harness" },
-    {
-      who: "Truck",
-      text: `Truck charged to ${Math.round(startSoc * 100)}%`,
-      sub: dayId === "WED" ? "Charged at home" : dayId === "MON" ? "Charged in Bethany during the stay" : "Charged last night near the hotel",
-    },
+    morningFrom != null && morning
+      ? {
+          who: "Truck",
+          text: `Truck at about ${Math.round(morningFrom * 100)}%, not charged last night`,
+          sub: `It charges to ${Math.round(morning.toSoc * 100)}% over breakfast, first stop of the day`,
+        }
+      : {
+          who: "Truck",
+          text: `Truck charged to ${Math.round(startSoc * 100)}%`,
+          sub: dayId === "WED" ? "Charged at home" : dayId === "MON" ? "Charged in Bethany during the stay" : "Charged last night near the hotel",
+        },
     { who: "Supplies", text: "Water, food and litter pan in reach" },
   ];
   if (windowed && workStop) {

@@ -402,10 +402,11 @@ export const SHEET_DEPARTURES: Record<DayId, string> = {
 
 /** App default. Wednesday is 5:00 PM; the stress-test workbook used 4:15 PM. */
 export const APP_DEFAULTS: PlanInput = {
-  selections: { WED: "A", THU: "B", MON: "B", TUE: "B" },
+  selections: { WED: "A", THU: "B", MON: "A", TUE: "B" },
   halftime: { TUE: 90 },
-  // Dec 26: the drive home starts Saturday at 9:00 PM; Sunday and Monday leave at 8:30 AM.
-  departures: { ...SHEET_DEPARTURES, WED: "17:00", MON: "21:00", TUE: "08:30", WEDR: "08:30" },
+  // Dec 26: the drive home starts Saturday at 9:00 PM. Saturday night is Aberdeen (A); Sunday leaves the hotel at 7:30 AM
+  // for breakfast on the charger and the dispensary, Monday at 8:30 AM.
+  departures: { ...SHEET_DEPARTURES, WED: "17:00", MON: "21:00", TUE: "07:30", WEDR: "08:30" },
   startSocWednesday: 1,
   morningSoc: 1,
   scenario: "BASE",

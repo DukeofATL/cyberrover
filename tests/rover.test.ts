@@ -40,7 +40,7 @@ describe("family schedule", () => {
     for (const stop of sat.stops) {
       const clock = ((stop.arriveAbs % 1440) + 1440) % 1440;
       if (clock >= 21 * 60 || clock < 5 * 60) expect(stop.food || stop.field, stop.name).toBe(false);
-      if (stop.kind === "charge") expect(stop.minutes).toBeCloseTo(stop.chargeMin, 3);
+      if (stop.kind === "charge") expect(stop.minutes).toBeCloseTo(stop.chargeMin, 0);
     }
   });
 

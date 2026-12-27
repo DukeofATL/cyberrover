@@ -1,4 +1,5 @@
 import placesJson from "../data/places.json";
+import graphJson from "../data/trip-graph.json";
 import { addRanges, legRange } from "./ranges";
 import { chargeMinutes, fillStopMiles, reachStop, traceSoc } from "./soc";
 import { MIN_PARK_MIN, SETUP_MIN, chargeAfter, corridorMiles, planAfterWork } from "./afterwork";
@@ -256,6 +257,8 @@ function runDay(args: {
   /** The truck's real efficiency over the planning figures (1 keeps them). */
   scale?: number;
   rover?: boolean;
+  /** Minutes at the hotel before the road (a morning charge over breakfast), counted in the day. */
+  morningMinutes?: number;
 }): DayMath {
   const scenario = SCENARIOS[args.scenario];
   const k = args.scale ?? 1;
@@ -403,7 +406,7 @@ function runDay(args: {
         })
       : null;
   const familyMinutes = args.workWindow ? 0 : family ? family.extraMinutes : TAKEOUT_MIN + FIELD_MIN;
-  const elapsedMinutes = driveMinutes.likely + enrouteChargeMinutes + florenceBlock + familyMinutes;
+  const elapsedMinutes = driveMinutes.likely + enrouteChargeMinutes + florenceBlock + familyMinutes + (args.morningMinutes ?? 0);
   const arriveAbs = args.departAbs + elapsedMinutes;
   const arrivalSoc = args.leg2 ? second.arriveSoc : first.arriveSoc;
   const minSoc = roverLowest ?? (args.leg2 ? Math.min(first.arriveSoc, second.arriveSoc) : first.arriveSoc);
@@ -459,6 +462,35 @@ function runDay(args: {
             windowEnd: args.workWindow?.end ?? null,
           },
   };
+}
+
+/**
+ * Minutes before the road on a morning planned at the hotel (Sunday from Aberdeen): the drive to the Supercharger,
+ * the charge over breakfast from last night's arrival, and the stop on the way out. Rover's schedule shows the same
+ * morning stop by stop. Zero for any other hotel.
+ */
+export function morningMinutes(hotelId: string, fromSoc: number, departAbs: number, scenarioId: ScenarioId): number {
+  type Morning = { charger: string; toChargerMin: number; toSoc: number; errand?: { opens: string; minutes: number; driveMin: number; rejoinMin: number } };
+  const nodes = (graphJson as unknown as { nodes: { id: string; type?: string; kw?: number; morning?: Morning }[] }).nodes;
+  const hotel = nodes.find((n) => n.id === hotelId);
+  const morning = hotel?.type === "hotel" ? hotel.morning : undefined;
+  if (!morning || fromSoc >= morning.toSoc - 0.005) return 0;
+  const charger = nodes.find((n) => n.id === morning.charger);
+  if (!charger) return 0;
+  const sc = SCENARIOS[scenarioId];
+  const rate = (charger.kw ?? V2_PEAK_KW) <= V2_PEAK_KW ? sc.florenceKw : sc.chargeKw;
+  let done = departAbs + morning.toChargerMin + chargeMinutes(fromSoc, morning.toSoc, rate);
+  if (morning.errand) {
+    const opens = departAbs - clockOf(departAbs) + parseClock(morning.errand.opens);
+    done = Math.max(done + morning.errand.driveMin, opens) + morning.errand.minutes + morning.errand.rejoinMin;
+  }
+  // The road from the hotel past the charger was already counted.
+  return done - departAbs - morning.toChargerMin;
+}
+
+function morningToSoc(hotelId: string): number {
+  const nodes = (graphJson as unknown as { nodes: { id: string; morning?: { toSoc: number } }[] }).nodes;
+  return nodes.find((n) => n.id === hotelId)?.morning?.toSoc ?? 1;
 }
 
 function scheduledAbs(id: DayId, departures: PlanInput["departures"], scenario: ScenarioId): number {
@@ -571,16 +603,19 @@ function buildMath(input: PlanInput): BuiltDays {
   const tueReq = scheduledAbs("TUE", input.departures, dayScenario(input, "TUE"));
   const tueSun = sunFor(monNode, tueNode);
   const tueLeg = leg(monNode, tueNode);
+  // A morning charge at the hotel leaves at its own level, not the overnight one.
+  const tueMorning = input.model === "ROVER" && input.startSocByDay?.TUE == null ? morningMinutes(monNode, mon.arrivalSoc, tueReq, dayScenario(input, "TUE")) : 0;
   const tue = runDay({
     id: "TUE",
     leg1: tueLeg,
-    startSoc: startSocFor(input, "TUE"),
+    startSoc: tueMorning > 0 ? morningToSoc(monNode) : startSocFor(input, "TUE"),
     scenario: dayScenario(input, "TUE"),
     workMinutes: input.florenceMinutes,
     departAbs: tueReq,
     requestedDepartAbs: tueReq,
     ...tueSun,
     ...tuned(tueLeg),
+    morningMinutes: tueMorning,
   });
 
   const homeReq = scheduledAbs("WEDR", input.departures, dayScenario(input, "WEDR"));

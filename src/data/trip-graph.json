@@ -1001,7 +1001,22 @@
       "address": "795 W Bel Air Ave, Aberdeen, MD 21001",
       "geo_quality": "Google Places, Dec 26 2026",
       "role": "Saturday night A on the way home (added Dec 26)",
-      "phone": "410-273-0202"
+      "phone": "410-273-0202",
+      "morning": {
+        "note": "Dec 26 2026, Nate: leave the hotel 7:30, breakfast eaten on the charger, then the dispensary before the road. No charge the night before.",
+        "charger": "SC_ABERDEEN_RF",
+        "chargerMile": 0.7,
+        "toChargerMin": 3,
+        "toSoc": 0.9,
+        "breakfast": "Breakfast: grab the Hampton's breakfast to go and eat it here while the truck charges.",
+        "errand": {
+          "label": "Ascend Aberdeen (dispensary), opens 8:00 AM, 226 S Philadelphia Blvd",
+          "opens": "08:00",
+          "minutes": 15,
+          "driveMin": 7,
+          "rejoinMin": 7
+        }
+      }
     },
     {
       "id": "SC_MTLAUREL",
