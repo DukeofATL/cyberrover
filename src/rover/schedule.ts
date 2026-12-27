@@ -1101,10 +1101,13 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
     stops.forEach((stop, i) => {
       if (stop.kind === "charge" && (best < 0 || score(stop) < score(stops[best]))) best = i;
     });
+    // A charger Nate picked for halftime (Potomac Mills) wins over the timing score.
+    const picked = stops.findIndex((stop) => stop.kind === "charge" && (maybeNode(stop.nodeId) as { halftime_pick?: boolean } | undefined)?.halftime_pick);
+    if (picked > 0) best = picked;
     if (best > 0) {
       const stop = stops[best];
       for (const other of stops) {
-        if (other !== stop && Math.abs(other.arriveAbs - stop.arriveAbs) < 180) {
+        if (other !== stop && Math.abs(other.arriveAbs - stop.arriveAbs) < 240) {
           other.food = false;
           other.field = false;
         }
@@ -1255,7 +1258,9 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
       if (stop.halftime) {
         tasks.splice(tasks[0]?.stretch ? 1 : 0, 0, {
           who: "Everyone",
-          text: `Halftime: ${Math.round(stop.minutes)} min for lunch and a walk. The truck charges the whole time, so the stops after it get shorter.`,
+          text:
+            (maybeNode(stop.nodeId) as { halftime_note?: string } | undefined)?.halftime_note ??
+            `Halftime: ${Math.round(stop.minutes)} min for lunch and a walk. The truck charges the whole time, so the stops after it get shorter.`,
         });
         tasks.push({ who: "Nash", text: dark ? "Leashed walk in a lit area." : "A real walk on a park path (Find a park, above), plus a few throws if there's grass." });
       } else if (stop.kind === "work" && day.workArrive?.windowEnd != null) {
@@ -1300,6 +1305,17 @@ export function daySchedule(plan: TripPlan, input: PlanInput, dayId: DayId): Day
             dinnerDuringCharge(night.doneAbs - night.totalMin) +
             (night.hotelEv ? " Or plug in at the hotel's own EV charger overnight." : ""),
         });
+      }
+    }
+    // A halftime Nate planned for a place (Potomac Mills): everyone stays together, so no split food run or field throw.
+    const pickNote = stop.halftime ? (maybeNode(stop.nodeId) as { halftime_note?: string } | undefined)?.halftime_note : undefined;
+    if (pickNote) {
+      for (let t = tasks.length - 1; t >= 0; t -= 1) {
+        const task = tasks[t];
+        if (task.who === "Everyone" && /^Food run:/.test(task.text)) tasks.splice(t, 1);
+        else if (task.who === "Everyone" && /min on the charger/.test(task.text)) task.text = `${Math.round(stop.minutes)} min on the charger: you stay together the whole time, and the truck is full before you leave.`;
+        else if (task.who === "Nash") task.text = "Walks the mall with you on the leash; a bathroom break on the grass by the lot before you go in and before you leave.";
+        else if (task.who === "Minnie") task.text = "Water and the litter pan first, then she stays in the truck with Pet Mode on while you're inside. Pet Mode needs cell signal on both the truck and the phone.";
       }
     }
     if (stop.morning === "charge" && morning) {

@@ -1142,6 +1142,19 @@
       "kw": 250,
       "geo_quality": "Google Places, Dec 26 2026",
       "role": "Sunday morning charge from Elkton, on I-95 south; restrooms, Peet's Coffee, pet exercise area"
+    },
+    {
+      "id": "SC_POTOMAC_MILLS",
+      "name": "Supercharger Woodbridge, VA - Potomac Mills",
+      "type": "charger",
+      "lat": 38.6408335,
+      "lon": -77.2963436,
+      "address": "2700 Potomac Mills Cir, Woodbridge, VA 22192",
+      "kw": 150,
+      "halftime_pick": true,
+      "halftime_note": "Halftime at Potomac Mills (indoor mall, open 11 AM to 6 PM Sunday). Park toward the AMC entrance, the closest door. Walk the mall with Nash and Brody, lunch at The Cheesecake Factory by the main entrance or the Dining Pavilion. The truck charges to 100% the whole time.",
+      "geo_quality": "Google Places, Dec 26 2026",
+      "role": "Sunday halftime from Elkton (Dec 26 2026, Nate)"
     }
   ],
   "legs": [

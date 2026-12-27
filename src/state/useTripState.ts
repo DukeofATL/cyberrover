@@ -18,6 +18,7 @@ const THU_PUSH_KEY = "cyberrover-thu-push-v1";
 const HOME_EARLY_KEY = "cyberrover-home-early-v1";
 const ABERDEEN_AM_KEY = "cyberrover-aberdeen-am-v1";
 const SUNDAY_EIGHT_KEY = "cyberrover-sunday-8am-v1";
+const SUNDAY_830_KEY = "cyberrover-sunday-830-v1";
 
 function load(): PlanInput {
   try {
@@ -63,6 +64,11 @@ function load(): PlanInput {
     if (localStorage.getItem(SUNDAY_EIGHT_KEY) !== "done") {
       parsed.departures = { ...APP_DEFAULTS.departures, ...(parsed.departures ?? {}), TUE: "08:00" };
       localStorage.setItem(SUNDAY_EIGHT_KEY, "done");
+    }
+    // Dec 26, 11:42 PM: Sunday leaves Elkton at 8:30 AM, halftime at Potomac Mills.
+    if (localStorage.getItem(SUNDAY_830_KEY) !== "done") {
+      parsed.departures = { ...APP_DEFAULTS.departures, ...(parsed.departures ?? {}), TUE: "08:30" };
+      localStorage.setItem(SUNDAY_830_KEY, "done");
     }
     return parseInput(parsed);
   } catch {

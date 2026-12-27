@@ -2789,11 +2789,12 @@
       "planned_stops_detail": {
         "base": [
           {
-            "supercharge_info_id": 3719,
-            "name": "Ashland, VA",
-            "route_mile": 181.7,
-            "arrive_soc": 0.325,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "Woodbridge, VA - Potomac Mills",
+            "route_mile": 116.0,
+            "arrive_soc": 0.46,
+            "charge_to_soc": 1.0,
+            "charge_to_min": 1.0
           },
           {
             "supercharge_info_id": 3618,
@@ -2812,11 +2813,12 @@
         ],
         "cold": [
           {
-            "supercharge_info_id": 3719,
-            "name": "Ashland, VA",
-            "route_mile": 181.7,
-            "arrive_soc": 0.325,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "Woodbridge, VA - Potomac Mills",
+            "route_mile": 116.0,
+            "arrive_soc": 0.46,
+            "charge_to_soc": 1.0,
+            "charge_to_min": 1.0
           },
           {
             "supercharge_info_id": 3618,
@@ -2834,7 +2836,7 @@
           }
         ]
       },
-      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85."
+      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85. Dec 26 2026, 11:42 PM: Nate's halftime is Potomac Mills (indoor mall) at about 11 AM, charged to 100%; Ashland dropped."
     },
     {
       "id": "MON_EL>TUE_B",
@@ -2846,11 +2848,12 @@
       "planned_stops_detail": {
         "base": [
           {
-            "supercharge_info_id": 3719,
-            "name": "Ashland, VA",
-            "route_mile": 181.7,
-            "arrive_soc": 0.325,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "Woodbridge, VA - Potomac Mills",
+            "route_mile": 116.0,
+            "arrive_soc": 0.46,
+            "charge_to_soc": 1.0,
+            "charge_to_min": 1.0
           },
           {
             "supercharge_info_id": 3618,
@@ -2883,11 +2886,12 @@
         ],
         "cold": [
           {
-            "supercharge_info_id": 3719,
-            "name": "Ashland, VA",
-            "route_mile": 181.7,
-            "arrive_soc": 0.325,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "Woodbridge, VA - Potomac Mills",
+            "route_mile": 116.0,
+            "arrive_soc": 0.46,
+            "charge_to_soc": 1.0,
+            "charge_to_min": 1.0
           },
           {
             "supercharge_info_id": 3618,
@@ -2919,7 +2923,7 @@
           }
         ]
       },
-      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85."
+      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85. Dec 26 2026, 11:42 PM: Nate's halftime is Potomac Mills (indoor mall) at about 11 AM, charged to 100%; Ashland dropped."
     },
     {
       "id": "MON_EL>TUE_C",
@@ -2931,11 +2935,12 @@
       "planned_stops_detail": {
         "base": [
           {
-            "supercharge_info_id": 3719,
-            "name": "Ashland, VA",
-            "route_mile": 181.7,
-            "arrive_soc": 0.325,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "Woodbridge, VA - Potomac Mills",
+            "route_mile": 116.0,
+            "arrive_soc": 0.46,
+            "charge_to_soc": 1.0,
+            "charge_to_min": 1.0
           },
           {
             "supercharge_info_id": 3618,
@@ -2968,11 +2973,12 @@
         ],
         "cold": [
           {
-            "supercharge_info_id": 3719,
-            "name": "Ashland, VA",
-            "route_mile": 181.7,
-            "arrive_soc": 0.325,
-            "charge_to_soc": 0.8
+            "supercharge_info_id": null,
+            "name": "Woodbridge, VA - Potomac Mills",
+            "route_mile": 116.0,
+            "arrive_soc": 0.46,
+            "charge_to_soc": 1.0,
+            "charge_to_min": 1.0
           },
           {
             "supercharge_info_id": 3618,
@@ -3004,7 +3010,7 @@
           }
         ]
       },
-      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85."
+      "note": "Dec 26 2026: Sunday from Elkton MD, the Aberdeen legs plus the 24 I-95 miles from exit 109 to exit 85. Dec 26 2026, 11:42 PM: Nate's halftime is Potomac Mills (indoor mall) at about 11 AM, charged to 100%; Ashland dropped."
     }
   ]
 }
