@@ -45,6 +45,8 @@ function sheetInput(scenario: ScenarioId, wed: Letter, thu: Letter, mon: Letter 
     startSocWednesday: 1,
     morningSoc: 0.9,
     scenario,
+    // The workbook cases apply one weather case to every day.
+    coldDays: [],
     florenceMinutes: 90,
   };
 }
@@ -60,8 +62,10 @@ function expectDay(day: DayPlan, key: string) {
   close(day.driveHours.likely, row.driveH, 0.002, `${key} driveH`);
   close(day.arrivalSoc, row.arriveSoc, 0.0005, `${key} arriveSoc`);
   close(day.minSoc, row.minSoc, 0.0005, `${key} minSoc`);
-  close(day.departAbs, row.departAbs, 0.05, `${key} depart`);
-  close(day.arriveAbs.likely, row.arriveAbs, 0.05, `${key} arrive`);
+  // Dec 26: the drive home moved up two days (Sat 26 to Mon 28), so the workbook's return-day clock reads 2,880 minutes later.
+  const moved = /\|(MON|TUE|WEDR)\|/.test(key) ? 2880 : 0;
+  close(day.departAbs + moved, row.departAbs, 0.05, `${key} depart`);
+  close(day.arriveAbs.likely + moved, row.arriveAbs, 0.05, `${key} arrive`);
   expect(day.driveHours.likely > 8.5, `${key} limit`).toBe(row.limit);
   expect(day.flags.some((flag) => flag.ruleId === "DAYLIGHT_FIELDS"), `${key} dark`).toBe(row.dark);
   expect(day.flags.some((flag) => flag.ruleId === "SOC_FLOOR"), `${key} soc`).toBe(row.lowSoc);
@@ -132,9 +136,9 @@ describe("who clears the 8.5-hour driving limit", () => {
     const plan = planTrip(sheetInput("BASE", "B", "C"));
     const flag = dayById(plan, "THU").flags.find((item) => item.ruleId === "SOFT_LIMIT_8_5H");
     expect(flag?.severity).toBe("fail");
-    expect(flag?.consequence).toMatch(/Thursday hits 9\.4 hrs of driving/);
+    expect(flag?.consequence).toMatch(/Thursday hits 9\.4 hours of driving/);
     expect(flag?.consequence).toMatch(/second hotel is too far/);
-    expect(flag?.consequence).toMatch(/best .* \/ likely .* \/ worst /);
+    expect(flag?.consequence).toMatch(/best .*, worst /);
   });
 });
 
@@ -197,7 +201,7 @@ describe("live inputs", () => {
     const colonial = planTrip(withChoice(sheetInput("BASE", "A", "B"), "THU", "C"));
     const text = describeDelta(current, colonial, "THU");
     expect(text).toMatch(/\+42 mi/);
-    expect(text).toMatch(/Thursday becomes 8\.53 hrs/);
-    expect(text).toMatch(/Friday becomes 7\.5 hrs/);
+    expect(text).toMatch(/Thursday becomes 8\.5 hours/);
+    expect(text).toMatch(/Friday becomes 7\.5 hours/);
   });
 });

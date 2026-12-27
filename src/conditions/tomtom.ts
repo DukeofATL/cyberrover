@@ -1,5 +1,5 @@
 import { tomtomKey } from "./env";
-import { bboxAreaKm2, distanceToPolyline, haversine, routeBoxes } from "./geo";
+import { bboxAreaKm2, haversine, indexLine, routeBoxes, type LineIndex } from "./geo";
 import { fetchJson, mapPool, type Fetcher } from "./http";
 import { legLinks } from "./links";
 import type { BBox, LatLon } from "./types";
@@ -144,14 +144,19 @@ function incidentPoints(geometry: TomTomIncident["geometry"]): LatLon[] {
   return dense;
 }
 
-export function incidentsNearRoute(payload: unknown, polyline: LatLon[], radiusMiles = INCIDENT_RADIUS_MILES): RouteIncident[] {
+export function incidentsNearRoute(
+  payload: unknown,
+  polyline: LatLon[],
+  radiusMiles = INCIDENT_RADIUS_MILES,
+  index: LineIndex = indexLine(polyline),
+): RouteIncident[] {
   const features = (payload as { incidents?: TomTomIncident[] }).incidents ?? [];
   const kept: RouteIncident[] = [];
   for (const feature of features) {
     const points = incidentPoints(feature.geometry);
     if (points.length === 0 || polyline.length === 0) continue;
     let miles = Infinity;
-    for (const point of points) miles = Math.min(miles, distanceToPolyline(point, polyline));
+    for (const point of points) miles = Math.min(miles, index.within(point, radiusMiles));
     if (miles > radiusMiles) continue;
     const props = feature.properties ?? {};
     const description = props.events?.map((event) => event.description).filter(Boolean).join("; ") || "Incident";
@@ -237,10 +242,11 @@ export async function fetchTraffic(
 
 async function fetchIncidents(polyline: LatLon[], key: string, fetcher: Fetcher): Promise<RouteIncident[]> {
   const boxes = routeBoxes(polyline).filter((box) => bboxAreaKm2(box) <= 10000);
+  const index = indexLine(polyline);
   const batches = await mapPool(boxes, 3, async (box) => {
     try {
       const payload = await fetchJson(incidentUrl(box, key), undefined, fetcher);
-      return incidentsNearRoute(payload, polyline);
+      return incidentsNearRoute(payload, polyline, INCIDENT_RADIUS_MILES, index);
     } catch {
       return [];
     }

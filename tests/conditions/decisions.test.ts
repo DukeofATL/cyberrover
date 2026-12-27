@@ -45,3 +45,23 @@ describe("decision deadlines", () => {
     expect(late?.clock).toMatch(/PM/);
   });
 });
+
+describe("split search on full road geometry", () => {
+  it("finds where two dense routes part without scanning the whole trip", async () => {
+    const { lastNear } = await import("../../src/conditions/decisions");
+    // Two 400-mile routes heading north with a point every 30 feet; they share the first 150 miles.
+    const step = 30 / 5280 / 69;
+    const shared = Array.from({ length: Math.round(150 / 69 / step) }, (_, i) => ({ lat: 27 + i * step, lon: -80.5 }));
+    const top = shared[shared.length - 1];
+    const tail = (dLon: number) =>
+      Array.from({ length: Math.round(250 / 69 / step) }, (_, i) => ({ lat: top.lat + (i + 1) * step, lon: -80.5 + (dLon * (i + 1)) / 2000 }));
+    const east = [...shared, ...tail(0.5)];
+    const west = [...shared, ...tail(-0.5)];
+    expect(east.length).toBeGreaterThan(60000);
+    const t = performance.now();
+    const near = lastNear(east, west, 1);
+    expect(performance.now() - t).toBeLessThan(1500);
+    expect(near.miles).toBeGreaterThan(148);
+    expect(near.miles).toBeLessThan(160);
+  });
+});
