@@ -561,9 +561,9 @@
             "supercharge_info_id": null,
             "name": "North Brunswick Township, NJ - Milltown Road",
             "route_mile": 155.0,
-            "arrive_soc": 0.27,
-            "charge_to_soc": 0.75,
-            "charge_to_min": 0.75
+            "arrive_soc": 0.35,
+            "charge_to_soc": 0.65,
+            "charge_to_min": 0.65
           }
         ],
         "cold": [
@@ -571,13 +571,13 @@
             "supercharge_info_id": null,
             "name": "North Brunswick Township, NJ - Milltown Road",
             "route_mile": 155.0,
-            "arrive_soc": 0.27,
-            "charge_to_soc": 0.75,
-            "charge_to_min": 0.75
+            "arrive_soc": 0.35,
+            "charge_to_soc": 0.65,
+            "charge_to_min": 0.65
           }
         ]
       },
-      "note": "Dec 26 2026, 11:10 PM: Cuomo Bridge (no GWB), North Brunswick Milltown Rd at about 11:52 PM with 27%, charge to 75%, La Quinta Newark-Elkton at about 2:05 AM with about 33%."
+      "note": "Dec 26 2026, 11:59 PM: Nate arrived at North Brunswick Milltown Rd with 35% and charges to 65% (about 20 min on the truck), reaching the La Quinta Elkton around 2 AM with about 24%. Sunday's Chesapeake House charge covers the difference."
     }
   ]
 }

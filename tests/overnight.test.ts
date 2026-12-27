@@ -65,12 +65,13 @@ describe("overnight charge", () => {
 });
 
 describe("Saturday night to the La Quinta Elkton", () => {
-  it("charges at North Brunswick Milltown Rd to Nate's 75%, with no second stop", () => {
+  it("charges at North Brunswick Milltown Rd to 65%, with no second stop", () => {
     const sat = daySchedule(plan, APP_DEFAULTS, "MON");
     const charges = sat.stops.filter((s) => s.kind === "charge");
     expect(charges).toHaveLength(1);
     expect(charges[0].name).toMatch(/North Brunswick/);
-    expect(charges[0].departSoc).toBeCloseTo(0.75, 5);
+    expect(charges[0].departSoc).toBeGreaterThanOrEqual(0.65);
+    expect(charges[0].departSoc).toBeLessThan(0.68);
     expect(sat.soc.end).toBeGreaterThan(0.195);
   });
 });
